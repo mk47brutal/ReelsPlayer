@@ -34,3 +34,6 @@ ReelPlay_Audit.txt
 src-tauri/gen/android/.gradle/
 src-tauri/gen/android/**/build/
 local.properties
+
+/Tools/
+/ReelPlay_Fix.ps1

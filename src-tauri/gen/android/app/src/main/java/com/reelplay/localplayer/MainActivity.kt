@@ -1,7 +1,9 @@
 package com.reelplay.localplayer
 
+import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -29,6 +31,9 @@ class MainActivity : TauriActivity() {
   @Volatile private var vidH = 16
   private var lastTitle = ""
   private var pendingMode = ""
+  private var askedNotifPermission = false
+  // Only these section names are accepted from outside the app (widgets / other apps).
+  private val validModes = setOf("video", "music", "photos")
   private val thumbPool = Executors.newFixedThreadPool(3)
 
   // Small cached JPEG thumbnail for a MediaStore photo, then tell the page (window.__thumb).
@@ -65,14 +70,15 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-    pendingMode = intent?.getStringExtra("mode") ?: ""
+    val startMode = intent?.getStringExtra("mode") ?: ""
+    pendingMode = if (startMode in validModes) startMode else ""
   }
 
   // Home-screen widget tapped while the app is already running -> switch section
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     val m = intent.getStringExtra("mode")
-    if (!m.isNullOrEmpty()) {
+    if (m != null && m in validModes) {
       webView?.onResume()
       webView?.evaluateJavascript("window.__openMode && window.__openMode('$m')", null)
     }
@@ -128,6 +134,22 @@ class MainActivity : TauriActivity() {
 
   private var lastKey = ""
 
+  // Android 13+ hides the music notification (and its lock-screen buttons) until the user allows notifications.
+  // Ask once, the first time music plays, so it never collides with the media-library permission prompt at startup.
+  private fun askNotificationPermission() {
+    if (askedNotifPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    askedNotifPermission = true
+    runOnUiThread {
+      try {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+          requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
+      } catch (e: Exception) {
+        // never crash the app because of a permission prompt
+      }
+    }
+  }
+
   inner class NativeBridge {
     // Page asks for thumbnails of the photos it is about to show
     @JavascriptInterface
@@ -181,6 +203,7 @@ class MainActivity : TauriActivity() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         runOnUiThread { try { setPictureInPictureParams(pipParams()) } catch (e: Exception) { } }
       }
+      if (musicActive) askNotificationPermission()
       val t = title ?: ""
       val a = artist ?: ""
       val key = "$musicActive|$playing|$t|$a"

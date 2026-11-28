@@ -797,6 +797,11 @@ document.addEventListener("click", (e) => { if (e.target.closest("button")) e.ta
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
+  // Don't steal keys while the user is typing in a text box or choosing from a dropdown
+  const t = e.target;
+  const typing = t && (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT" ||
+    (t.tagName === "INPUT" && t.type !== "range"));
+  if (typing && k !== "Escape") return;
   let handled = true;
   switch (k) {
     case "ArrowDown": case "j": case "J": go(1); break;

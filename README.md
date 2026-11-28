@@ -1,80 +1,103 @@
 # ReelPlay
 
-A cross-platform local video player with a vertical, Reels-style feed. Built with Rust, Tauri 2, Vite and vanilla JavaScript.
+A local media player with a vertical, Reels-style feed. Swipe (or scroll) through the videos stored on your device.
+Built with Rust, Tauri 2, Vite and vanilla JavaScript. Runs on Windows desktop and Android.
 
-## Included in this starter
+## Features
 
-- Vertical snap-scrolling feed
-- Auto-play the visible video and pause off-screen videos
-- Import individual videos
-- Recursively scan a selected folder
-- Favourites stored locally
-- Shuffle, seek bar, mute, fullscreen
-- Keyboard shortcuts
-- Remembers imported file paths in local browser storage
+**Videos**
+- Vertical feed: swipe up/down, mouse wheel, or Up/Down keys
+- Auto-plays the current video, loops it, or moves on automatically (Auto-next)
+- Resume where you left off, plus a "Continue" tab
+- Shorts tab (videos of 60 seconds or less)
+- Gestures: tap to play/pause, double-tap to like, double-tap the left/right edge to skip 10 s, hold for 2x speed
+- Playback speed, sleep timer, "Fill screen" mode, fullscreen on desktop
+
+**Music and Photos (Android)**
+- Music mode with a spinning-disc player, artist/album info, and background playback with notification and lock-screen controls
+- Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
+
+**Library**
+- Likes, playlists (separate for videos and music), search, folder tabs
+- Sorting: folder, newest, oldest, name, artist, longest, shortest, largest
+- Share any item with the Android share sheet
+- Picture-in-Picture when you leave the app while a video plays
+- Home-screen widgets (now-playing and quick launcher) on Android
+
+## Platform differences
+
+| | Windows | Android |
+|---|---|---|
+| Finding media | You add folders; they are scanned recursively | Reads the phone's media library automatically (asks for permission) |
+| Video / Music / Photos | Videos only for now | All three |
+| Duration, size, "newest" sorting, Shorts | Not available yet (the scanner only returns names and paths) | Available |
+
+## Keyboard shortcuts (desktop)
+
+| Key | Action |
+|---|---|
+| Up / K, Down / J | Previous / next |
+| Space | Play / pause |
+| Left / Right | Seek 5 s |
+| L (or double-click) | Like |
+| M | Mute |
+| R | Random mode |
+| F | Fullscreen |
+| B | Open / close library |
+| S | Share |
+| Esc | Close library / leave fullscreen |
 
 ## Requirements
 
-- Rust stable toolchain
-- Node.js 20 or newer and npm
-- Tauri 2 platform prerequisites:
-  - Windows: Microsoft C++ Build Tools and WebView2 Runtime
-  - macOS: Xcode Command Line Tools
-  - Linux: Tauri's WebKitGTK and system-library prerequisites
-
-See the official Tauri prerequisites guide: https://v2.tauri.app/start/prerequisites/
+- Rust (stable) and Node.js 20 or newer
+- Tauri 2 prerequisites for your platform: https://v2.tauri.app/start/prerequisites/
+  - Windows: Microsoft C++ Build Tools and WebView2
+  - Android: Android Studio with SDK and NDK, `JAVA_HOME`, `ANDROID_HOME`, and the Rust Android targets (see the Tauri mobile guide)
 
 ## Run on Windows
-
-1. Extract the project folder.
-2. Install Rust from https://rustup.rs/ if it is not installed.
-3. Install Node.js LTS from https://nodejs.org/.
-4. Open PowerShell in the extracted `ReelPlay` folder.
-5. Run:
 
 ```powershell
 npm install
 npm run dev
 ```
 
-The first Rust build can take several minutes while dependencies compile.
+The first Rust build can take several minutes.
 
-## Build an installer
+## Build
+
+Windows installer:
 
 ```powershell
 npm run build
 ```
 
-Tauri writes platform bundles under:
+The output is in `src-tauri/target/release/bundle/`.
 
-`src-tauri/target/release/bundle/`
+Android:
 
-## How to use
+```powershell
+npm run tauri android build
+```
 
-- **Add videos** imports one or more files.
-- **Import folder** scans the selected folder and its subfolders.
-- Scroll inside the feed to move between videos.
-- Press Up/Down to move one item, Space to play/pause, M to mute and F for fullscreen.
-- Tap the heart to add a video to Favourites.
+A GitHub Actions workflow (`.github/workflows/release.yml`) builds a Windows installer and publishes a release whenever you push a tag that starts with `v`, for example `v0.1.1`.
 
-## Notes and current limitations
+## Project layout
 
-- The library stores file paths, not copies of your videos. Moving or deleting a source file will break its saved entry; import it again after moving it.
-- Playback depends on codecs available to the operating system webview. MP4 with H.264 video and AAC audio is the safest initial test format. MKV/AVI containers may appear in the picker but may not play.
-- This is a starter, not a finished production release. It does not yet generate thumbnails, extract metadata, scan removable drives automatically, or include a database.
-- The asset protocol is enabled so the webview can load user-selected local files. Before distributing a production build, tighten file access and review Tauri's security guidance.
-- The first version uses a simple localStorage library. A later version should migrate library data and watch progress to SQLite.
+- `index.html`, `src/main.js`: the whole interface (UI, feed, gestures, library, music and photo modes)
+- `src-tauri/src/lib.rs`: Rust entry point and the desktop folder scanner
+- `src-tauri/tauri-plugin-media-store/`: local plugin that reads the Android media library and prepares files for playback
+- `src-tauri/gen/android/`: the Android app shell (activity, background-playback service, widgets)
 
-## Suggested roadmap
+## Known limitations
 
-### V0.1 — Starter
-Feed, local imports, auto-play, favourites, keyboard controls.
+- Library data (likes, playlists, watch history, folders) is stored in the webview's localStorage. Moving or deleting a source file breaks its saved entry. A database is planned.
+- Playback depends on the codecs of the system webview. MP4 (H.264 video, AAC audio) is the safest format; MKV and AVI may not play.
+- The asset protocol is enabled with a wide scope so the webview can load local files. Tighten it before wide distribution.
+- On Android, files the webview cannot open directly are copied into the app cache for playback (cleaned after 3 days).
 
-### V0.2 — Library
-SQLite database, thumbnails, duration/resolution metadata, resume playback, duplicate detection, missing-file handling.
+## Roadmap
 
-### V0.3 — Polish
-Drag-and-drop, subtitle selection, playback speed, audio track selection, mini-player, better empty/error states.
-
-### V1.0 — Release
-Installer signing, app icons, platform testing, accessibility, performance profiling and security review.
+- Desktop: music and photos, plus duration and size metadata
+- SQLite database for library, likes and watch progress, with thumbnails
+- Subtitle and audio-track selection, drag-and-drop, better empty and error states
+- Installer signing, accessibility, performance profiling and a security review
