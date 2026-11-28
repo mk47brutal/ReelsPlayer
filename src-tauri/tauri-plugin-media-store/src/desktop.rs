@@ -1,0 +1,27 @@
+use serde::de::DeserializeOwned;
+use tauri::{plugin::PluginApi, AppHandle, Runtime};
+
+use crate::models::VideoFile;
+
+pub fn init<R: Runtime, C: DeserializeOwned>(
+    app: &AppHandle<R>,
+    _api: PluginApi<R, C>,
+) -> crate::Result<MediaStore<R>> {
+    Ok(MediaStore(app.clone()))
+}
+
+pub struct MediaStore<R: Runtime>(AppHandle<R>);
+
+impl<R: Runtime> MediaStore<R> {
+    pub fn scan_videos(&self) -> crate::Result<Vec<VideoFile>> {
+        Ok(Vec::new())
+    }
+
+    pub fn request_video_permissions(&self) -> crate::Result<serde_json::Value> {
+        Ok(serde_json::json!({ "granted": true }))
+    }
+
+    pub fn prepare_video(&self, uri: String) -> crate::Result<String> {
+        Ok(uri)
+    }
+}

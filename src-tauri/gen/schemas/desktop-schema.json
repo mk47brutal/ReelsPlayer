@@ -5857,6 +5857,36 @@
           "type": "string",
           "const": "fs:scope-video-recursive",
           "markdownDescription": "This scope permits recursive access to the complete `$VIDEO` folder, including sub directories and files."
+        },
+        {
+          "description": "Default permissions for Android video discovery\n#### This default permission set includes:\n\n- `allow-scan-videos`",
+          "type": "string",
+          "const": "media-store:default",
+          "markdownDescription": "Default permissions for Android video discovery\n#### This default permission set includes:\n\n- `allow-scan-videos`"
+        },
+        {
+          "description": "Enables the ping command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:allow-ping",
+          "markdownDescription": "Enables the ping command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the scan_videos command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:allow-scan-videos",
+          "markdownDescription": "Enables the scan_videos command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the ping command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:deny-ping",
+          "markdownDescription": "Denies the ping command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the scan_videos command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:deny-scan-videos",
+          "markdownDescription": "Denies the scan_videos command without any pre-configured scope."
         }
       ]
     },

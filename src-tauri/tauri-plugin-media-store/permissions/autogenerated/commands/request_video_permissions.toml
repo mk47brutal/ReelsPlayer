@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-request-video-permissions"
+description = "Enables the request_video_permissions command without any pre-configured scope."
+commands.allow = ["request_video_permissions"]
+
+[[permission]]
+identifier = "deny-request-video-permissions"
+description = "Denies the request_video_permissions command without any pre-configured scope."
+commands.deny = ["request_video_permissions"]

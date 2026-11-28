@@ -1,0 +1,199 @@
+package com.reelplay.localplayer
+
+import android.app.PictureInPictureParams
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Size
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import android.content.res.Configuration
+import android.os.Build
+import android.util.Rational
+import android.os.Bundle
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
+
+class MainActivity : TauriActivity() {
+  private var webView: WebView? = null
+
+  @Volatile private var musicPlaying = false
+  @Volatile private var videoPlaying = false
+  @Volatile private var vidW = 9
+  @Volatile private var vidH = 16
+  private var lastTitle = ""
+  private var pendingMode = ""
+  private val thumbPool = Executors.newFixedThreadPool(3)
+
+  // Small cached JPEG thumbnail for a MediaStore photo, then tell the page (window.__thumb).
+  private fun makeThumb(uriStr: String) {
+    try {
+      val dir = File(cacheDir, "thumbs")
+      dir.mkdirs()
+      val f = File(dir, uriStr.substringAfterLast('/') + ".jpg")
+      if (!f.exists() || f.length() == 0L) {
+        val uri = Uri.parse(uriStr)
+        val bmp: Bitmap? =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.loadThumbnail(uri, Size(320, 320), null)
+          else decodeSampled(uri, 320)
+        if (bmp == null) return
+        FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+        bmp.recycle()
+      }
+      val js = "window.__thumb && window.__thumb(" + JSONObject.quote(uriStr) + "," + JSONObject.quote(f.absolutePath) + ")"
+      runOnUiThread { webView?.evaluateJavascript(js, null) }
+    } catch (e: Throwable) {
+      // skip this photo
+    }
+  }
+
+  private fun decodeSampled(uri: Uri, target: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= target && bounds.outHeight / (sample * 2) >= target) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+  }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
+    super.onCreate(savedInstanceState)
+    pendingMode = intent?.getStringExtra("mode") ?: ""
+  }
+
+  // Home-screen widget tapped while the app is already running -> switch section
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    val m = intent.getStringExtra("mode")
+    if (!m.isNullOrEmpty()) {
+      webView?.onResume()
+      webView?.evaluateJavascript("window.__openMode && window.__openMode('$m')", null)
+    }
+  }
+
+  override fun onWebViewCreate(webView: WebView) {
+    this.webView = webView
+    // Allow video.play() without a prior tap
+    webView.settings.mediaPlaybackRequiresUserGesture = false
+    // Lets the page tell us when music is playing (see syncNative() in main.js)
+    webView.addJavascriptInterface(NativeBridge(), "ReelNative")
+    // Notification / lock-screen buttons -> page
+    PlaybackService.onAction = { action ->
+      runOnUiThread {
+        this.webView?.onResume() // the WebView may be paused while the app is in the background
+        this.webView?.evaluateJavascript("window.__media && window.__media('$action')", null)
+      }
+    }
+  }
+
+  private fun pipParams(): PictureInPictureParams {
+    val ratio = (vidW.toFloat() / vidH.toFloat()).coerceIn(0.42f, 2.39f)
+    val b = PictureInPictureParams.Builder().setAspectRatio(Rational((ratio * 1000).toInt(), 1000))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(videoPlaying)
+    return b.build()
+  }
+
+  // Leaving the app (home button / gesture) while a video plays -> small floating window
+  override fun onUserLeaveHint() {
+    super.onUserLeaveHint()
+    if (videoPlaying && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try { enterPictureInPictureMode(pipParams()) } catch (e: Exception) { }
+    }
+  }
+
+  override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+    super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+    webView?.evaluateJavascript("window.__pip && window.__pip($isInPictureInPictureMode)", null)
+  }
+
+  // WryActivity pauses the WebView in onPause(), which stops playback when you leave the app.
+  // While music/video is playing (or in the PiP window), resume it right away so it keeps going.
+  override fun onPause() {
+    super.onPause()
+    if (musicPlaying || videoPlaying || isInPictureInPictureMode) webView?.onResume()
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    PlaybackService.onAction = null
+    stopService(Intent(this, PlaybackService::class.java))
+  }
+
+  private var lastKey = ""
+
+  inner class NativeBridge {
+    // Page asks for thumbnails of the photos it is about to show
+    @JavascriptInterface
+    fun requestThumbs(json: String) {
+      try {
+        val arr = JSONArray(json)
+        for (i in 0 until arr.length()) {
+          val u = arr.getString(i)
+          thumbPool.execute { makeThumb(u) }
+        }
+      } catch (e: Exception) { }
+    }
+
+    // Section requested by a home-screen widget on a cold start ("video" | "music" | "photos" | "")
+    @JavascriptInterface
+    fun consumeLaunchMode(): String {
+      val m = pendingMode
+      pendingMode = ""
+      return m
+    }
+
+    // Android share sheet for a video / song / photo (content:// URI from MediaStore)
+    @JavascriptInterface
+    fun share(uri: String, kind: String, title: String?) {
+      runOnUiThread {
+        try {
+          val u = Uri.parse(uri)
+          val mime = contentResolver.getType(u) ?: when (kind) {
+            "audio" -> "audio/*"
+            "image" -> "image/*"
+            else -> "video/*"
+          }
+          val send = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, u)
+            putExtra(Intent.EXTRA_TITLE, title ?: "")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          }
+          startActivity(Intent.createChooser(send, title ?: "Share"))
+        } catch (e: Exception) {
+          // nothing to share with
+        }
+      }
+    }
+
+    @JavascriptInterface
+    fun setMedia(musicActive: Boolean, playing: Boolean, video: Boolean, title: String?, artist: String?, w: Int, h: Int) {
+      videoPlaying = video
+      musicPlaying = musicActive && playing
+      if (w > 0 && h > 0) { vidW = w; vidH = h }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runOnUiThread { try { setPictureInPictureParams(pipParams()) } catch (e: Exception) { } }
+      }
+      val t = title ?: ""
+      val a = artist ?: ""
+      val key = "$musicActive|$playing|$t|$a"
+      if (key == lastKey) return
+      lastKey = key
+      val intent = Intent(this@MainActivity, PlaybackService::class.java)
+        .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
+      try {
+        if (musicActive) ContextCompat.startForegroundService(this@MainActivity, intent)
+        else stopService(intent)
+      } catch (e: Exception) {
+        // never crash the app because of the notification helper
+      }
+    }
+  }
+}

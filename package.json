@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
-    "vite": "vite --host 127.0.0.1",
+    "vite": "vite --host 0.0.0.0",
     "build": "tauri build",
-    "frontend-build": "vite build"
+    "frontend-build": "vite build",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
