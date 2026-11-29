@@ -726,15 +726,23 @@ async function buildContent(d, L) {
 /* ====================================================================== */
 /*  Reader interface                                                      */
 /* ====================================================================== */
-const DEFAULTS = { theme: "dusk", size: 18, font: "serif", lh: 1.7, margin: "normal", justify: false };
+const DEFAULTS = { theme: "dusk", size: 17, font: "sans", lh: 1.6, margin: "normal", justify: false };
 const KEY = "reelplay.reader";
-function loadSettings() { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) { return { ...DEFAULTS }; } }
+// "look: 2" marks settings saved since the plain redesign. Older ones had the serif font saved
+// automatically, so they move to the new default once; choosing Serif afterwards is kept.
+function loadSettings() {
+  try {
+    const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    if (s.look !== 2) { s.font = DEFAULTS.font; s.look = 2; }
+    return s;
+  } catch (e) { return { ...DEFAULTS, look: 2 }; }
+}
 function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ } }
 
 const THEMES = [
   { id: "paper", name: "Paper", bg: "#fbf8f2", fg: "#2a2520" },
   { id: "sepia", name: "Sepia", bg: "#f0e2c4", fg: "#3b2d1b" },
-  { id: "dusk", name: "Dusk", bg: "#17110e", fg: "#e9dfd2" },
+  { id: "dusk", name: "Dark", bg: "#121212", fg: "#e0e0e0" },
   { id: "black", name: "Black", bg: "#000000", fg: "#c9c4bb" },
 ];
 const FONTS = {
@@ -754,7 +762,7 @@ const ICO = {
 };
 
 const RR_CSS = `
-.rr{--bg:#17110e;--fg:#e9dfd2;--mut:#9d8e80;--link:#f0b35a;--rule:rgba(255,236,214,.16);--mark:rgba(240,179,90,.38);--cur:#ff6a4d;--chrome:rgba(29,22,18,.94);--cfg:#f4e9db;--btn:rgba(255,236,214,.1);
+.rr{--bg:#121212;--fg:#e0e0e0;--mut:#9aa0a6;--link:#8ab4f8;--rule:rgba(255,255,255,.12);--mark:rgba(138,180,248,.35);--cur:#8ab4f8;--chrome:#1e1e1e;--cfg:#e8eaed;--btn:rgba(255,255,255,.07);
   position:absolute;inset:0;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-tap-highlight-color:transparent}
 .rr.t-paper{--bg:#fbf8f2;--fg:#2a2520;--mut:#7a7066;--link:#b4491f;--rule:rgba(40,30,20,.16);--mark:rgba(255,205,60,.55);--cur:#ff8a3d;--chrome:rgba(255,251,242,.95);--cfg:#2a2520;--btn:rgba(40,30,20,.07)}
 .rr.t-sepia{--bg:#f0e2c4;--fg:#3b2d1b;--mut:#7d6a4f;--link:#9a4a1c;--rule:rgba(59,45,27,.18);--mark:rgba(255,190,50,.55);--cur:#ff8a3d;--chrome:rgba(246,235,211,.95);--cfg:#3b2d1b;--btn:rgba(59,45,27,.08)}
@@ -807,7 +815,7 @@ const RR_CSS = `
 .rr-bot{bottom:0;padding:8px 14px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--rule)}
 .rr.hide .rr-top,.rr.hide .rr-find{transform:translateY(-130%);opacity:0;pointer-events:none}
 .rr.hide .rr-bot{transform:translateY(110%);opacity:0;pointer-events:none}
-.rr-b{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:38px;padding:0 10px;border:0;border-radius:12px;background:var(--btn);color:var(--cfg);font:600 15px system-ui,sans-serif;cursor:pointer}
+.rr-b{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--cfg);font:600 15px system-ui,sans-serif;cursor:pointer}
 .rr-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rr-b:active{opacity:.7}.rr-sp{flex:1}
 .rr-ttl{flex:1;min-width:0;font:600 14px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75;padding:0 4px}

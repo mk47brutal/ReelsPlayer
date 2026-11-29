@@ -239,7 +239,7 @@ function badges(d) {
 function docRow(d, extra) {
   const b = el("button", "dx-row");
   const frac = Math.round((d.readFrac || 0) * 100);
-  b.innerHTML = `<div class="dx-fmt">${esc((d.format || "").toUpperCase().slice(0, 4))}</div><div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}${badges(d)}</div><div class="dx-sub">${esc(subline(d))}</div>${extra ? `<div class="dx-snip">${extra}</div>` : ""}${ready(d) && frac > 1 && frac < 97 ? `<div class="dx-bar"><i style="width:${frac}%"></i></div>` : ""}</div>`;
+  b.innerHTML = `<div class="dx-fmt" data-f="${esc(d.format || "")}">${esc((d.format || "").toUpperCase().slice(0, 4))}</div><div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}${badges(d)}</div><div class="dx-sub">${esc(subline(d))}</div>${extra ? `<div class="dx-snip">${extra}</div>` : ""}${ready(d) && frac > 1 && frac < 97 ? `<div class="dx-bar"><i style="width:${frac}%"></i></div>` : ""}</div>`;
   b.onclick = () => (ready(d) ? push({ t: "doc", id: d.id }) : d.state === "failed" ? push({ t: "doc", id: d.id }) : toast("Still being organized\u2026"));
   return b;
 }
