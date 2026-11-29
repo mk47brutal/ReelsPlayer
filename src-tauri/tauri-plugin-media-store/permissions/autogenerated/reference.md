@@ -20,84 +20,6 @@ Allows scanning videos, requesting video library access, and preparing a selecte
 <tr>
 <td>
 
-`media-store:allow-clear-saved-folder`
-
-</td>
-<td>
-
-Enables the clear_saved_folder command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:deny-clear-saved-folder`
-
-</td>
-<td>
-
-Denies the clear_saved_folder command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:allow-pick-folder`
-
-</td>
-<td>
-
-Enables the pick_folder command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:deny-pick-folder`
-
-</td>
-<td>
-
-Denies the pick_folder command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:allow-ping`
-
-</td>
-<td>
-
-Enables the ping command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:deny-ping`
-
-</td>
-<td>
-
-Denies the ping command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
 `media-store:allow-prepare-video`
 
 </td>
@@ -143,32 +65,6 @@ Enables the request_video_permissions command without any pre-configured scope.
 <td>
 
 Denies the request_video_permissions command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:allow-scan-saved-folder`
-
-</td>
-<td>
-
-Enables the scan_saved_folder command without any pre-configured scope.
-
-</td>
-</tr>
-
-<tr>
-<td>
-
-`media-store:deny-scan-saved-folder`
-
-</td>
-<td>
-
-Denies the scan_saved_folder command without any pre-configured scope.
 
 </td>
 </tr>

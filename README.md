@@ -17,6 +17,13 @@ Built with Rust, Tauri 2, Vite and vanilla JavaScript. Runs on Windows desktop a
 - Music mode with a spinning-disc player, artist/album info, and background playback with notification and lock-screen controls
 - Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
 
+**Documents (new)**
+- Tap **Docs** at the top to open a self-organizing document library: add PDF, Word (.docx), EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files with the **+** button
+- Everything is read on your device and nothing is uploaded: each file is read, its language, keywords and a short summary are found, and it is filed automatically into a category (Education, Research, Manuals & Guides, Business, Books & Reading, and so on) and a subject
+- Search by words, topic or plain phrases such as "notes about networking" or "pdfs I haven't read" (it also searches inside the full text)
+- A **Needs review** list for files it isn't sure about: pick the right category once and it learns from your choice
+- Related documents, duplicate finder, your own collections, notes and bookmarks, and a reader that remembers where you stopped (page view for PDFs, text view with adjustable size for everything)
+
 **Library**
 - Likes, playlists (separate for videos and music), search, folder tabs
 - Sorting: folder, newest, oldest, name, artist, longest, shortest, largest
@@ -31,6 +38,13 @@ Built with Rust, Tauri 2, Vite and vanilla JavaScript. Runs on Windows desktop a
 | Finding media | You add folders; they are scanned recursively | Reads the phone's media library automatically (asks for permission) |
 | Video / Music / Photos | Videos only for now | All three |
 | Duration, size, "newest" sorting, Shorts | Not available yet (the scanner only returns names and paths) | Available |
+
+## Documents notes
+
+- Scanned or image-only PDFs have no selectable text. They are put in "Needs review" because text recognition (OCR) is not included yet.
+- Only the first 150 pages of a PDF are analysed for filing and search; the full file is still readable.
+- Documents are stored inside the app's local database. Clearing the app's data removes them.
+- On Windows, drag-and-drop into the window may not work. Use the **+** button.
 
 ## Keyboard shortcuts (desktop)
 

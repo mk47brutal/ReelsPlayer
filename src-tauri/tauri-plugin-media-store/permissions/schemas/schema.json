@@ -295,42 +295,6 @@
       "type": "string",
       "oneOf": [
         {
-          "description": "Enables the clear_saved_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-clear-saved-folder",
-          "markdownDescription": "Enables the clear_saved_folder command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the clear_saved_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-clear-saved-folder",
-          "markdownDescription": "Denies the clear_saved_folder command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the pick_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-pick-folder",
-          "markdownDescription": "Enables the pick_folder command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the pick_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-pick-folder",
-          "markdownDescription": "Denies the pick_folder command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the ping command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-ping",
-          "markdownDescription": "Enables the ping command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the ping command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-ping",
-          "markdownDescription": "Denies the ping command without any pre-configured scope."
-        },
-        {
           "description": "Enables the prepare_video command without any pre-configured scope.",
           "type": "string",
           "const": "allow-prepare-video",
@@ -353,18 +317,6 @@
           "type": "string",
           "const": "deny-request-video-permissions",
           "markdownDescription": "Denies the request_video_permissions command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the scan_saved_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-scan-saved-folder",
-          "markdownDescription": "Enables the scan_saved_folder command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the scan_saved_folder command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-scan-saved-folder",
-          "markdownDescription": "Denies the scan_saved_folder command without any pre-configured scope."
         },
         {
           "description": "Enables the scan_videos command without any pre-configured scope.",

@@ -5859,16 +5859,22 @@
           "markdownDescription": "This scope permits recursive access to the complete `$VIDEO` folder, including sub directories and files."
         },
         {
-          "description": "Default permissions for Android video discovery\n#### This default permission set includes:\n\n- `allow-scan-videos`",
+          "description": "Allows scanning videos, requesting video library access, and preparing a selected video for playback.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`",
           "type": "string",
           "const": "media-store:default",
-          "markdownDescription": "Default permissions for Android video discovery\n#### This default permission set includes:\n\n- `allow-scan-videos`"
+          "markdownDescription": "Allows scanning videos, requesting video library access, and preparing a selected video for playback.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`"
         },
         {
-          "description": "Enables the ping command without any pre-configured scope.",
+          "description": "Enables the prepare_video command without any pre-configured scope.",
           "type": "string",
-          "const": "media-store:allow-ping",
-          "markdownDescription": "Enables the ping command without any pre-configured scope."
+          "const": "media-store:allow-prepare-video",
+          "markdownDescription": "Enables the prepare_video command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the request_video_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:allow-request-video-permissions",
+          "markdownDescription": "Enables the request_video_permissions command without any pre-configured scope."
         },
         {
           "description": "Enables the scan_videos command without any pre-configured scope.",
@@ -5877,10 +5883,16 @@
           "markdownDescription": "Enables the scan_videos command without any pre-configured scope."
         },
         {
-          "description": "Denies the ping command without any pre-configured scope.",
+          "description": "Denies the prepare_video command without any pre-configured scope.",
           "type": "string",
-          "const": "media-store:deny-ping",
-          "markdownDescription": "Denies the ping command without any pre-configured scope."
+          "const": "media-store:deny-prepare-video",
+          "markdownDescription": "Denies the prepare_video command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the request_video_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "media-store:deny-request-video-permissions",
+          "markdownDescription": "Denies the request_video_permissions command without any pre-configured scope."
         },
         {
           "description": "Denies the scan_videos command without any pre-configured scope.",

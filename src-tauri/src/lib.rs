@@ -41,7 +41,12 @@ fn scan_folder(path: String) -> Result<Vec<VideoFile>, String> {
         return Err(format!("Not a folder: {}", path));
     }
 
-    let exts = ["mp4", "mkv", "webm", "mov", "avi", "m4v"];
+    // videos, music and photos (main.js sorts them into Videos / Music / Photos by file type)
+    let exts = [
+        "mp4", "mkv", "webm", "mov", "avi", "m4v",
+        "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "wma", "amr",
+        "jpg", "jpeg", "png", "webp", "gif", "bmp", "avif", "heic", "heif",
+    ];
     let mut out = Vec::new();
 
     walk(p, &exts, &mut out, 0);
