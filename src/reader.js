@@ -599,8 +599,45 @@ async function buildPptx(buf, out) {
   }
 }
 
+// XML as an indented outline. The file's own tabs and spacing are replaced by small even steps, and
+// long lines wrap under their own indent, so nothing runs off the side of the screen.
+function buildXml(text, out) {
+  if (text.length > 600000) return false; // very large files are shown as they are (still wrapped)
+  const parts = text.match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<!DOCTYPE[^>\[]*(\[[\s\S]*?\])?\s*>|<(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+|</g);
+  if (!parts) return false;
+  const box = mk("div", "xml");
+  let depth = 0, lines = 0;
+  const line = (level, items) => {
+    const row = mk("div", "xl");
+    row.style.setProperty("--d", String(Math.min(level, 8)));
+    items.forEach(([s, isTag]) => row.appendChild(mk("span", isTag ? "xt" : "", s)));
+    box.appendChild(row);
+    lines++;
+  };
+  const isOpen = (s) => /^<[^!?\/]/.test(s) && !/\/>$/.test(s);
+  for (let i = 0; i < parts.length; i++) {
+    const s = parts[i].trim();
+    if (!s) continue;
+    if (lines > 12000) return false;
+    if (/^<\//.test(s)) { depth = Math.max(0, depth - 1); line(depth, [[s, true]]); continue; }
+    if (isOpen(s)) {
+      // keep short "<name>value</name>" and "<name></name>" together on one line
+      const a = (parts[i + 1] || "").trim(), b = (parts[i + 2] || "").trim();
+      if (/^<\//.test(a)) { line(depth, [[s, true], [a, true]]); i += 1; continue; }
+      if (a && a[0] !== "<" && /^<\//.test(b)) { line(depth, [[s, true], [a, false], [b, true]]); i += 2; continue; }
+      line(depth, [[s, true]]);
+      depth++;
+      continue;
+    }
+    line(depth, [[s, s[0] === "<" && !s.startsWith("<![CDATA[")]]);
+  }
+  out.root.appendChild(box);
+  return true;
+}
+
 function buildText(text, out, kind) {
   if (kind === "json") { try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* show as is */ } }
+  if (kind === "xml" && buildXml(text, out)) return;
   if (kind === "json" || kind === "xml" || kind === "log") { const pre = mk("pre", "raw"); pre.textContent = text; out.root.appendChild(pre); return; }
   if (kind === "csv") {
     const rows = [];
@@ -713,7 +750,10 @@ const RR_CSS = `
 .rr-page code{font-family:${FONTS.mono};font-size:.88em;background:var(--btn);padding:.1em .35em;border-radius:5px}
 .rr-page pre{background:var(--btn);padding:12px 14px;border-radius:10px;overflow:auto;font-size:.85em;line-height:1.5;margin:1em 0}
 .rr-page pre code{background:none;padding:0}
-.rr-page pre.raw{white-space:pre;font-family:${FONTS.mono}}
+.rr-page pre.raw{white-space:pre-wrap;overflow-wrap:anywhere;hyphens:none;-webkit-hyphens:none;tab-size:2;font-family:${FONTS.mono}}
+.rr-page .xml{font-family:${FONTS.mono};font-size:.74em;line-height:1.55;text-align:left;hyphens:none;-webkit-hyphens:none}
+.rr-page .xl{padding:1px 0 1px calc(var(--d) * 1.2em + 1.2em);text-indent:-1.2em;white-space:pre-wrap;overflow-wrap:anywhere}
+.rr-page .xl .xt{color:var(--link)}
 .rr-page img{max-width:100%;height:auto;display:block;margin:.8em auto;border-radius:6px}
 .rr-page p.figure{text-align:center}
 .rr-page .alt,.rr-page .note{color:var(--mut)}

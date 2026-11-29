@@ -962,7 +962,7 @@ function ico(name, size = 24) {
 }
 
 const THEME_CSS = `
-:root{--accent:#fe2c55;--glass:rgba(18,18,26,.58);--glass-b:rgba(255,255,255,.09);--panel:#14141b;--panel2:#1f1f29;--mut:#9a9aa8;--top:calc(max(env(safe-area-inset-top,0px),24px) + 8px);--bot:env(safe-area-inset-bottom,0px)}
+:root{--accent:#ff6a4d;--glass:rgba(18,18,26,.58);--glass-b:rgba(255,255,255,.09);--panel:#14141b;--panel2:#1f1f29;--mut:#9a9aa8;--top:calc(max(env(safe-area-inset-top,0px),24px) + 8px);--bot:env(safe-area-inset-bottom,0px)}
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .btn{border-radius:12px;padding:11px 18px}
 .rbtn{width:52px;padding:11px 0 8px;border-radius:20px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glass-b);font-size:0;gap:5px}
@@ -2975,9 +2975,9 @@ function openPlaybackSheet() {
     swRow(b, "Fill screen", "Crop videos to cover the screen", () => settings.fill, (x) => { settings.fill = x; saveSettings(); updateUI(); });
   });
 }
-const ACCENTS = [["#fe2c55", "Pink"], ["#7a5cff", "Violet"], ["#2f8cff", "Blue"], ["#22c37b", "Green"], ["#ff9f1c", "Amber"], ["#ffffff", "White"]];
+const ACCENTS = [["#ff6a4d", "Ember"], ["#7a5cff", "Violet"], ["#2f8cff", "Blue"], ["#22c37b", "Green"], ["#ff9f1c", "Amber"], ["#ffffff", "White"]];
 function applyAccent() {
-  document.documentElement.style.setProperty("--accent", settings.accent || "#fe2c55");
+  document.documentElement.style.setProperty("--accent", settings.accent || "#ff6a4d");
   document.documentElement.classList.toggle("calm", !!settings.calm);
 }
 function openAppearanceSheet() {
@@ -2985,7 +2985,7 @@ function openAppearanceSheet() {
     b.append(h(`<div class="lbl">Accent color</div>`));
     const sw = div("swatches");
     ACCENTS.forEach(([c, n]) => {
-      const s = h(`<button class="swatch${(settings.accent || "#fe2c55") === c ? " on" : ""}" style="background:${c}" aria-label="${n}"></button>`);
+      const s = h(`<button class="swatch${(settings.accent || "#ff6a4d") === c ? " on" : ""}" style="background:${c}" aria-label="${n}"></button>`);
       s.onclick = () => { settings.accent = c; saveSettings(); applyAccent(); haptic(8); sw.querySelectorAll(".swatch").forEach((x) => x.classList.remove("on")); s.classList.add("on"); };
       sw.append(s);
     });

@@ -1,7 +1,7 @@
 // Visual theme: a warm, hand-finished look for the music player, Library, Photos, Docs and sheets.
 //
-// This file only adds CSS. It never changes how the app works, and it deliberately leaves the reels
-// feed alone: the video player, the Videos/Music/Photos/Docs tabs at the top and the Like/Share rail.
+// This file only adds CSS. It never changes how the app works. The video screen (tabs, side rail,
+// title and playback bar) gets colours only: its sizes and positions come from main.js.
 //
 // Design notes (so later edits keep the feel):
 //  - Warm "ink" blacks and cream "paper" text instead of cold greys and pure white.
@@ -23,7 +23,7 @@ const LOOK_CSS = `
 }
 /* album colours come from each song's name; blend them toward warm tones so they never look neon */
 #music{--a1:color-mix(in srgb,var(--c1,#ff6a4d) 52%,#c98a62);--a2:color-mix(in srgb,var(--c2,#f0b35a) 48%,#b9803f)}
-/* the new palette, scoped to the screens being restyled so the reels feed keeps its own colours */
+/* the palette for the panels and screens */
 #music,#drawer,#gallery,#docsApp,#plsheet,#empty,#sheets{
   --accent:var(--ember);--card:var(--ink2);--card2:var(--ink3);--panel:var(--ink);--panel2:var(--ink3);
   --line:var(--rule);--mut:var(--clay);--bg:var(--ink);
@@ -36,6 +36,34 @@ body .btn.ghost{background:rgba(255,236,214,.08);color:var(--paper);border-radiu
 body #toast{background:rgba(36,27,22,.94);border:1px solid var(--rule);border-radius:16px 16px 16px 5px;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--paper);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
 body #searchIn,body #speedSel,body #sleepSel,body #sortSel{background:var(--ink3);border:1px solid var(--rule);color:var(--paper);border-radius:14px}
 body #searchIn:focus,body #speedSel:focus,body #sleepSel:focus,body #sortSel:focus{border-color:rgba(255,106,77,.65)}
+
+/* ---------- video screen: colours and shadows only, nothing that changes size or position ---------- */
+body #stage:not(.fs):not(.music),body #stage:not(.fs):not(.music) #vwrap{background:#100b09}
+body #stage:not(.fs):not(.music) #v{background:#100b09}
+body #stage::before{background:linear-gradient(rgba(16,9,6,.55),transparent)}
+body #modebar button{color:rgba(244,233,219,.56);text-shadow:0 1px 4px rgba(16,9,6,.7)}
+body #modebar button.active{color:var(--paper)}
+body #mind{background:var(--accent)}
+body #searchTop:not(.on){color:var(--paper)}
+body #searchTop{filter:drop-shadow(0 1px 4px rgba(16,9,6,.65))}
+body #rail .rbtn{filter:drop-shadow(0 1px 4px rgba(16,9,6,.65))}
+body #rail .rbtn:not(.on){color:var(--paper)}
+body #rail .rbtn.on{color:var(--accent)}
+body #rail .rbtn small{text-shadow:0 1px 3px rgba(16,9,6,.75)}
+body #heartpop{color:var(--accent)}
+body #pausehint{color:var(--paper)}
+body #vtitle{color:var(--paper);text-shadow:0 1px 8px rgba(16,9,6,.65)}
+body #vsub{color:#cbbba9;opacity:1;text-shadow:0 1px 6px rgba(16,9,6,.65)}
+body #info #vav{background:var(--ink3);color:var(--accent);border-color:rgba(244,233,219,.82);box-shadow:0 6px 18px rgba(10,5,2,.45)}
+body #stage:not(.music) #bar{background:linear-gradient(transparent,rgba(16,9,6,.8) 58%)}
+body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--accent) var(--p,0%),rgba(244,233,219,.2) var(--p,0%))}
+body #stage:not(.music) #bar #seek::-webkit-slider-thumb{background:var(--paper);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 26%,transparent),0 3px 12px rgba(10,5,2,.5)}
+body #stage:not(.music) #bar #playBtn,body #stage:not(.music) #bar #playBtn:hover{background:rgba(244,233,219,.1);border-color:rgba(244,233,219,.2);color:var(--paper)}
+body #stage:not(.music) #bar #muteBtn,body #stage:not(.music) #bar #fsBtn{color:var(--paper)}
+body #stage:not(.music) #bar #time{color:#ddcdbb}
+body #vol::-webkit-slider-runnable-track{background:rgba(244,233,219,.22)}
+body #vol::-webkit-slider-thumb{background:var(--paper)}
+body #scopepill{background:rgba(36,27,22,.9);border-color:var(--rule);color:var(--paper)}
 
 /* ---------- music player ---------- */
 body #music{
@@ -108,6 +136,7 @@ body #stage.music #time{color:var(--clay)}
 
 /* ---------- Library drawer ---------- */
 body #drawer{background:var(--grain),var(--ink);box-shadow:14px 0 50px rgba(0,0,0,.6)}
+body #drawer:not(.open){box-shadow:none} /* closed, its shadow would darken the left edge of the screen */
 body .dsec{border-bottom-color:var(--rule)}
 body .dhead h3{font-family:var(--serif);font-weight:600;font-size:27px;letter-spacing:-.01em;color:var(--paper)}
 body .dhead .mark{background:var(--ember);color:#24130d;box-shadow:none;border-radius:11px 11px 11px 4px}
