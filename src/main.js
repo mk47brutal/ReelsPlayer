@@ -1,6 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { applyLook } from "./look.js";
 
 const $ = (id) => document.getElementById(id);
 const player = $("v");
@@ -3227,6 +3228,7 @@ try {
   if (lm && MODE_KIND[lm]) { settings.mode = lm; settings.filter = "all"; saveSettings(); }
 } catch (e) { /* not on Android */ }
 injectMusicUI();
+applyLook(); // warm visual theme; must come after every other style is injected
 if (MODERN_SHELL) buildShell();
 player.addEventListener("pause", () => stage.classList.remove("idle"));
 player.volume = settings.volume;

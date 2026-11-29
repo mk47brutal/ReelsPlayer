@@ -36,7 +36,7 @@
             android:singleLine="true"
             android:ellipsize="end"
             android:text="ReelPlay"
-            android:textColor="#FFFFFFFF"
+            android:textColor="#FFF4E9DB"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
             android:singleLine="true"
             android:ellipsize="end"
             android:text="Tap to play music"
-            android:textColor="#B3FFFFFF"
+            android:textColor="#CCF0B35A"
             android:textSize="12sp" />
 
         <LinearLayout

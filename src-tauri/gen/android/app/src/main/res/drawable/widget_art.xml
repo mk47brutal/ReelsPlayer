@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#FFFE2C55" android:endColor="#FF7A2CFF" android:type="linear" />
-    <corners android:radius="16dp" />
-</shape>
+<!-- A tiny vinyl record: dark disc, two grooves, ember label (the note icon sits on top of the label) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FF0F0A08" />
+        </shape>
+    </item>
+    <item android:top="4dp" android:bottom="4dp" android:left="4dp" android:right="4dp">
+        <shape android:shape="oval">
+            <stroke android:width="1dp" android:color="#2EFFE9D6" />
+        </shape>
+    </item>
+    <item android:top="9dp" android:bottom="9dp" android:left="9dp" android:right="9dp">
+        <shape android:shape="oval">
+            <stroke android:width="1dp" android:color="#1FFFE9D6" />
+        </shape>
+    </item>
+    <item android:top="15dp" android:bottom="15dp" android:left="15dp" android:right="15dp">
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:startColor="#FFFF8A5C" android:endColor="#FFE04E3A" android:type="linear" />
+            <stroke android:width="1dp" android:color="#59FFF1E0" />
+        </shape>
+    </item>
+</layer-list>
