@@ -1636,6 +1636,7 @@ function injectTheme() {
   ind.id = "mind";
   bar.appendChild(ind);
   addEventListener("resize", moveModeIndicator);
+  if (document.fonts) document.fonts.ready.then(moveModeIndicator);
   requestAnimationFrame(moveModeIndicator);
 
   // video follows your finger while you swipe, then settles
@@ -1844,9 +1845,29 @@ function updateMusicView() {
   $("mAlbum").textContent = current.album && current.album !== "<unknown>" ? current.album : current.folder || "";
 }
 
+// On narrow phones, or with a large system font, the centred tabs can run under the search button.
+// Only then are they moved to the left and, if still needed, made a little tighter and smaller.
+function fitModeBar() {
+  const bar = $("modebar"), search = $("searchTop");
+  if (!bar || !search || !bar.offsetWidth || !search.offsetWidth) return;
+  const tabs = [...bar.querySelectorAll("button")];
+  bar.classList.remove("tight");
+  bar.style.gap = "";
+  tabs.forEach((t) => (t.style.fontSize = ""));
+  const full = bar.parentNode.clientWidth;
+  const limit = search.offsetLeft + 4; // the search icon starts a few pixels inside its button
+  if ((full + bar.offsetWidth) / 2 <= limit) return;
+  bar.classList.add("tight");
+  const room = limit - bar.offsetLeft;
+  let gap = parseFloat(getComputedStyle(bar).columnGap) || 20;
+  while (bar.offsetWidth > room && gap > 10) bar.style.gap = (gap -= 1) + "px";
+  let size = parseFloat(getComputedStyle(tabs[0]).fontSize) || 16.5;
+  while (bar.offsetWidth > room && size > 11) { size -= 0.5; tabs.forEach((t) => (t.style.fontSize = size + "px")); }
+}
 function moveModeIndicator() {
   const bar = $("modebar"), ind = $("mind");
   if (!bar || !ind) return;
+  fitModeBar();
   const b = bar.querySelector("button.active");
   if (!b || !b.offsetWidth) return;
   ind.style.left = b.offsetLeft + b.offsetWidth * 0.22 + "px";
@@ -2433,7 +2454,12 @@ function setThumb(el, path) {
   const img = new Image();
   img.decoding = "async";
   img.alt = "";
-  img.onload = () => img.classList.add("loaded");
+  img.onload = () => {
+    img.classList.add("loaded");
+    el.classList.add("ld");
+    const ph = el.querySelector(":scope > .ph"); // the picture is there now, so drop the placeholder icon
+    if (ph) ph.remove();
+  };
   img.src = convertFileSrc(path);
   el.prepend(img);
 }
