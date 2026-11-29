@@ -1,0 +1,22 @@
+name: Attach APK to release (one-off)
+on:
+  push:
+    branches: [tmp/attach-apk]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download APK from the successful build
+        run: gh run download 46241337483 -n ReelPlay-android-apk -D apk
+      - name: Upload to v0.1.0
+        run: |
+          mapfile -t files < <(find apk -name '*.apk')
+          test "${#files[@]}" -eq 1
+          mv "${files[0]}" ReelPlay_0.1.0_android-arm64-debug.apk
+          gh release upload v0.1.0 ReelPlay_0.1.0_android-arm64-debug.apk
