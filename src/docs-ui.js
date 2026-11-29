@@ -97,7 +97,7 @@ function build() {
   css();
   root = el("div");
   root.id = "docsApp";
-  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple accept="${ACCEPT}" hidden>`;
+  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple${IS_ANDROID ? "" : ` accept="${ACCEPT}"`} hidden>`;
   document.body.appendChild(root);
   body = root.querySelector("#dxBody");
   titleEl = root.querySelector("#dxTitle");
@@ -282,7 +282,7 @@ async function renderHome(out) {
   }
   if (query) return renderSearch(out);
   if (!all.length) {
-    const em = empty("Your document library is empty", "Add PDFs, Word files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
+    const em = empty("Your document library is empty", "Add PDFs, Word and PowerPoint files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
     if (IS_ANDROID) {
       const sb = el("button", "dx-btn ghost", "Scan a folder");
       sb.onclick = scanFolder;
