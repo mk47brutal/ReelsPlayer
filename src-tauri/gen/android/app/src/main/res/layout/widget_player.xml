@@ -1,49 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Now Playing: title and controls on the left, a big vinyl record on the right (ids unchanged) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:padding="14dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
     android:background="@drawable/widget_bg">
-
-    <FrameLayout
-        android:layout_width="64dp"
-        android:layout_height="64dp">
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:src="@drawable/widget_art" />
-        <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_w_note" />
-    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="12dp"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/w_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:singleLine="true"
+            android:maxLines="2"
             android:ellipsize="end"
+            android:fontFamily="serif"
             android:text="ReelPlay"
             android:textColor="#FFF4E9DB"
-            android:textSize="15sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/w_artist"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:singleLine="true"
             android:ellipsize="end"
             android:text="Tap to play music"
@@ -53,7 +44,7 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -67,11 +58,11 @@
 
             <ImageView
                 android:id="@+id/w_toggle"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_marginStart="10dp"
                 android:layout_marginEnd="10dp"
-                android:padding="10dp"
+                android:padding="11dp"
                 android:background="@drawable/widget_btn_primary"
                 android:src="@drawable/ic_w_play" />
 
@@ -84,4 +75,19 @@
                 android:src="@drawable/ic_w_next" />
         </LinearLayout>
     </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_marginStart="6dp">
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/widget_art" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_w_note" />
+    </FrameLayout>
 </LinearLayout>
