@@ -1,6 +1,6 @@
 # ReelPlay: Offline Video, Music, Photo and Document App
 
-ReelPlay brings your videos, music, photos and documents together in one app. Scroll through your videos in a Reels-style feed, play music, browse photos and read documents stored on your device. Music and Photos are currently available on Android only. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
+ReelPlay brings your videos, music, photos and documents together in one app. Scroll through your videos in a Reels-style feed, play music, browse photos and read documents stored on your device. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
 
 ## Download
 
@@ -21,8 +21,8 @@ The Android APK was built from newer code than the Windows installer, so some fe
 - Gestures: tap to play/pause, double-tap to like, double-tap the left/right edge to skip 10 s, hold for 2x speed
 - Playback speed, sleep timer, "Fill screen" mode, fullscreen on desktop
 
-**Music and Photos (Android)**
-- Music mode with a spinning-disc player, artist/album info, and background playback with notification and lock-screen controls
+**Music and Photos**
+- Music mode with a spinning-disc player, artist/album info; background playback with notification and lock-screen controls on Android
 - Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
 
 **Documents (new)**
@@ -44,7 +44,7 @@ The Android APK was built from newer code than the Windows installer, so some fe
 | | Windows | Android |
 |---|---|---|
 | Finding media | You add folders; they are scanned recursively | Reads the phone's media library automatically (asks for permission) |
-| Video / Music / Photos | Videos only for now | All three |
+| Video / Music / Photos | All three in the latest source code (not yet tested in a new Windows build) | All three |
 | Duration, size, "newest" sorting, Shorts | Not available yet (the scanner only returns names and paths) | Available |
 
 ## Documents notes
@@ -103,6 +103,19 @@ npm run tauri android build
 
 You can also build a debug APK on GitHub: open **Actions**, choose **Build Android APK**, then select **Run workflow**.
 
+### Signed Android release
+
+**Actions → Build signed Android release** builds an APK signed with your own key and attaches it to the release for the current version (a new release starts as a draft). Add these repository secrets first, under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Your keystore file, Base64 encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Never commit the keystore or passwords. Keep a private backup: future updates must be signed with the same key.
+
 A GitHub Actions workflow (`.github/workflows/release.yml`) builds a Windows installer and publishes a release whenever you push a tag that starts with `v`, for example `v0.1.1`.
 
 ## Project layout
@@ -121,7 +134,7 @@ A GitHub Actions workflow (`.github/workflows/release.yml`) builds a Windows ins
 
 ## Roadmap
 
-- Desktop: music and photos, plus duration and size metadata
+- Desktop: duration and size metadata
 - SQLite database for library, likes and watch progress, with thumbnails
 - Subtitle and audio-track selection, drag-and-drop, better empty and error states
 - Installer signing, accessibility, performance profiling and a security review
