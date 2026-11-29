@@ -12,13 +12,13 @@ export function loadPdfJs() {
   return pdfP;
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
-export const SUPPORTED = ["pdf", "txt", "md", "markdown", "html", "htm", "docx", "pptx", "epub", "csv", "log", "json", "xml", "rtf"];
+export const SUPPORTED = ["pdf", "txt", "md", "markdown", "html", "htm", "docx", "pptx", "xlsx", "epub", "csv", "log", "json", "xml", "rtf"];
 export function detectFormat(name, bytes) {
   const ext = (String(name).split(".").pop() || "").toLowerCase();
   const b = bytes || new Uint8Array();
   const s = (n) => String.fromCharCode(...b.slice(0, n));
   if (s(5) === "%PDF-") return "pdf";
-  if (s(2) === "PK") return ext === "epub" ? "epub" : ext === "docx" ? "docx" : ext === "pptx" ? "pptx" : "zip";
+  if (s(2) === "PK") return ext === "epub" ? "epub" : ext === "docx" ? "docx" : ext === "pptx" ? "pptx" : ext === "xlsx" ? "xlsx" : "zip";
   return SUPPORTED.includes(ext) ? (ext === "markdown" ? "md" : ext === "htm" ? "html" : ext) : "unknown";
 }
 const parsePdfDate = (d) => {
@@ -167,6 +167,88 @@ async function extractPptx(buf) {
   const headings = slides.filter((s) => s.title).slice(0, 40).map((s) => ({ text: s.title, size: 24 }));
   return { text, meta: { title: g("title"), author: g("creator") }, headings, pages: Math.max(1, slides.length) };
 }
+// Excel: each sheet as rows of the values Excel last saved (formulas are not recalculated).
+const XLSX_MAX_ROWS = 2000, XLSX_MAX_COLS = 100;
+function excelDate(serial, date1904) {
+  const ms = Math.round((serial + (date1904 ? 1462 : 0) - 25569) * 86400000);
+  if (!isFinite(ms) || Math.abs(ms) > 8.6e15) return String(serial);
+  const iso = new Date(ms).toISOString();
+  if (serial >= 0 && serial < 1 && !date1904) return iso.slice(11, 16);
+  return Number.isInteger(serial) ? iso.slice(0, 10) : iso.slice(0, 10) + " " + iso.slice(11, 16);
+}
+// which kind of number a cell style shows: "date", "percent" or neither
+function numberKind(id, code) {
+  if (code != null) {
+    const bare = code.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, "");
+    if (bare.includes("%")) return "percent";
+    return /[ymdhs]/i.test(bare) && !/general/i.test(bare) ? "date" : "";
+  }
+  if (id === 9 || id === 10) return "percent";
+  return (id >= 14 && id <= 22) || (id >= 45 && id <= 47) ? "date" : "";
+}
+const columnIndex = (ref) => { let n = 0; for (const ch of /^[A-Z]*/.exec(ref)[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+export async function readXlsx(buf) {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(buf);
+  const parse = async (path) => { const f = zip.file(path); return f ? new DOMParser().parseFromString(await f.async("string"), "application/xml") : null; };
+  const all = (node, name) => (node ? [...node.getElementsByTagNameNS("*", name)] : []);
+  const book = await parse("xl/workbook.xml");
+  if (!book) throw new Error("This Excel file has no readable sheets");
+  const rels = new Map(all(await parse("xl/_rels/workbook.xml.rels"), "Relationship").map((r) => [r.getAttribute("Id"), r.getAttribute("Target")]));
+  // rich text is split into runs; phonetic guides (rPh) are not part of the cell's text
+  const richText = (node) => all(node, "t").filter((t) => t.parentNode.localName !== "rPh").map((t) => t.textContent).join("");
+  const shared = all(await parse("xl/sharedStrings.xml"), "si").map(richText);
+  const styles = await parse("xl/styles.xml");
+  const codes = new Map(all(styles, "numFmt").map((f) => [+f.getAttribute("numFmtId"), f.getAttribute("formatCode")]));
+  const xfList = all(styles, "cellXfs")[0];
+  const kinds = all(xfList, "xf").map((x) => { const id = +x.getAttribute("numFmtId"); return numberKind(id, codes.has(id) ? codes.get(id) : null); });
+  const pr = all(book, "workbookPr")[0];
+  const date1904 = !!pr && /^(1|true)$/.test(pr.getAttribute("date1904") || "");
+  const sheets = [];
+  for (const s of all(book, "sheet")) {
+    if (/hidden/i.test(s.getAttribute("state") || "")) continue;
+    const target = rels.get(s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"));
+    if (!target) continue;
+    const doc = await parse(target.startsWith("/") ? target.slice(1) : "xl/" + target);
+    if (!doc) continue;
+    const rows = [];
+    let cut = false;
+    for (const row of all(doc, "row")) {
+      if (rows.length >= XLSX_MAX_ROWS) { cut = true; break; }
+      const cells = [];
+      let next = 0;
+      for (const c of all(row, "c")) {
+        const ref = c.getAttribute("r");
+        const col = ref ? columnIndex(ref) : next;
+        next = col + 1;
+        if (col >= XLSX_MAX_COLS) { cut = true; continue; }
+        const type = c.getAttribute("t") || "n";
+        const v = all(c, "v")[0];
+        let value = v ? v.textContent : "";
+        if (type === "s") value = shared[+value] || "";
+        else if (type === "inlineStr") value = richText(c);
+        else if (type === "b" && v) value = value === "1" ? "TRUE" : "FALSE";
+        else if (type === "n" && value !== "" && isFinite(+value)) {
+          const kind = kinds[+(c.getAttribute("s") || 0)];
+          if (kind === "date") value = excelDate(+value, date1904);
+          else if (kind === "percent") value = String(+(+value * 100).toFixed(2)) + "%";
+          else value = String(+(+value).toPrecision(12)); // hides rounding noise such as 0.30000000000000004
+        }
+        if (value !== "") cells[col] = value;
+      }
+      if (cells.length) rows.push(Array.from(cells, (x) => x || ""));
+    }
+    sheets.push({ name: s.getAttribute("name") || `Sheet ${sheets.length + 1}`, rows, cut });
+    await tick();
+  }
+  return { sheets, core: await parse("docProps/core.xml") };
+}
+async function extractXlsx(buf) {
+  const { sheets, core } = await readXlsx(buf);
+  const g = (name) => { const e = core && core.getElementsByTagNameNS("*", name)[0]; return e ? e.textContent : ""; };
+  const text = sheets.map((s) => [s.name, ...s.rows.map((r) => r.filter(Boolean).join("  "))].join("\n")).join("\n\n").slice(0, 600000);
+  return { text, meta: { title: g("title"), author: g("creator") }, headings: [], pages: Math.max(1, sheets.length) };
+}
 async function extractEpub(buf) {
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(buf);
@@ -205,6 +287,7 @@ export async function extractDocument(blob, name, progress) {
   else if (format === "html") r = extractHtml(buf);
   else if (format === "docx") r = await extractDocx(buf);
   else if (format === "pptx") r = await extractPptx(buf);
+  else if (format === "xlsx") r = await extractXlsx(buf);
   else if (format === "epub") r = await extractEpub(buf);
   else if (["txt", "md", "csv", "log", "json", "xml", "rtf"].includes(format)) r = extractPlain(buf, format);
   else throw new Error("This file type isn't supported yet");

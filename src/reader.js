@@ -8,9 +8,9 @@
 // Everything is built with DOM calls (never innerHTML from a file), scripts and remote images
 // are never loaded, and nothing leaves the phone.
 
-export const RICH_FORMATS = new Set(["pptx", "docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
+export const RICH_FORMATS = new Set(["xlsx", "pptx", "docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
 
-import { readPptx } from "./extract.js";
+import { readPptx, readXlsx } from "./extract.js";
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const mk = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -635,6 +635,37 @@ function buildXml(text, out) {
   return true;
 }
 
+// A spreadsheet-style table: each column is as wide as its content (up to a limit, then it wraps)
+// and the table scrolls sideways instead of squeezing or stretching the columns.
+function sheetTable(rows) {
+  const wrap = mk("div", "tblwrap sheet"), table = mk("table", "tbl");
+  const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
+  rows.forEach((r, ri) => {
+    const tr = mk("tr");
+    for (let i = 0; i < width; i++) {
+      const cell = mk(ri ? "td" : "th");
+      cell.appendChild(mk("div", "cv", r[i] || ""));
+      tr.appendChild(cell);
+    }
+    table.appendChild(tr);
+  });
+  wrap.appendChild(table);
+  return wrap;
+}
+
+async function buildXlsx(buf, out) {
+  const { sheets } = await readXlsx(buf);
+  for (const s of sheets) {
+    const sec = mk("section", "ep-ch");
+    sec.appendChild(mk("h2", "", s.name));
+    if (s.rows.length) sec.appendChild(sheetTable(s.rows));
+    else sec.appendChild(mk("p", "note", "This sheet is empty."));
+    if (s.cut) sec.appendChild(mk("p", "note", "Large sheet: showing up to 2000 rows and 100 columns."));
+    out.root.appendChild(sec);
+    await tick();
+  }
+}
+
 function buildText(text, out, kind) {
   if (kind === "json") { try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* show as is */ } }
   if (kind === "xml" && buildXml(text, out)) return;
@@ -651,10 +682,7 @@ function buildText(text, out, kind) {
       else cur += ch;
     }
     if (cur || row.length) { row.push(cur); rows.push(row); }
-    const wrap = mk("div", "tblwrap"), table = mk("table", "tbl");
-    rows.slice(0, 2000).forEach((r, ri) => { const tr = mk("tr"); r.forEach((x) => tr.appendChild(mk(ri ? "td" : "th", "", x))); table.appendChild(tr); });
-    wrap.appendChild(table);
-    out.root.appendChild(wrap);
+    out.root.appendChild(sheetTable(rows.slice(0, 2000)));
     if (rows.length > 2000) out.root.appendChild(mk("p", "note", "Showing the first 2000 rows."));
     return;
   }
@@ -675,7 +703,8 @@ async function buildContent(d, L) {
   const blob = await L.getBlob(d.id);
   const f = d.format;
   try {
-    if (f === "pptx") await buildPptx(await blob.arrayBuffer(), out);
+    if (f === "xlsx") await buildXlsx(await blob.arrayBuffer(), out);
+    else if (f === "pptx") await buildPptx(await blob.arrayBuffer(), out);
     else if (f === "docx") await buildDocx(await blob.arrayBuffer(), out);
     else if (f === "epub") await buildEpub(await blob.arrayBuffer(), out);
     else if (f === "html") buildHtml(decode(await blob.arrayBuffer()), out);
@@ -762,6 +791,9 @@ const RR_CSS = `
 .rr-page th,.rr-page td{border:1px solid var(--rule);padding:.45em .7em;vertical-align:top;text-align:left}
 .rr-page th{background:var(--btn);font-weight:700}
 .rr-page td p,.rr-page th p{margin:0}
+.rr-page .sheet{font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:.76em;line-height:1.4;hyphens:none;-webkit-hyphens:none}
+.rr-page .sheet table{min-width:0;width:max-content}
+.rr-page .sheet .cv{width:max-content;max-width:15em;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
 .rr-page .ep-ch{padding-top:1.6em;margin-top:2em;border-top:1px solid var(--rule)}.rr-page .ep-ch:first-child{border-top:0;margin-top:0}
 .rr-page .ep-ch p{margin:0 0 .85em}
 .rr-page mark.f{background:var(--mark);color:inherit;border-radius:3px}

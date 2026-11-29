@@ -41,6 +41,9 @@ body #searchIn:focus,body #speedSel:focus,body #sleepSel:focus,body #sortSel:foc
 body #stage:not(.fs):not(.music),body #stage:not(.fs):not(.music) #vwrap{background:#100b09}
 body #stage:not(.fs):not(.music) #v{background:#100b09}
 body #stage::before{background:linear-gradient(rgba(16,9,6,.55),transparent)}
+body #modebar{width:max-content}
+body #modebar.tight{left:10px;transform:none}
+body #stage.idle #modebar.tight{transform:translateY(-10px)}
 body #modebar button{color:rgba(244,233,219,.56);text-shadow:0 1px 4px rgba(16,9,6,.7)}
 body #modebar button.active{color:var(--paper)}
 body #mind{background:var(--accent)}

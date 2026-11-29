@@ -26,7 +26,7 @@ The Android APK was built from newer code than the Windows installer, so some fe
 - Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
 
 **Documents (new)**
-- Tap **Docs** at the top to open a self-organizing document library: add PDF, Word (.docx), PowerPoint (.pptx, text and pictures), EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files with the **+** button
+- Tap **Docs** at the top to open a self-organizing document library: add PDF, Word (.docx), PowerPoint (.pptx, text and pictures), Excel (.xlsx, sheets as tables), EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files with the **+** button
 - Everything is read on your device and nothing is uploaded: each file is read, its language, keywords and a short summary are found, and it is filed automatically into a category (Education, Research, Manuals & Guides, Business, Books & Reading, and so on) and a subject
 - **Android:** tap the folder button (📂) in Docs to scan one folder. You choose it once; ReelPlay imports the supported documents inside it and its subfolders (up to 500 new files per scan, each under 200 MB), skips ones already in your library, and never gets access to the rest of your files
 - Search by words, topic or plain phrases such as "notes about networking" or "pdfs I haven't read" (it also searches inside the full text)

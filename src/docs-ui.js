@@ -118,6 +118,7 @@ function build() {
   // While files are being processed, changes arrive many times a second: redraw at most every 700 ms.
   let drawnAt = 0, drawT = 0;
   const redraw = () => { clearTimeout(drawT); drawT = 0; drawnAt = Date.now(); if (root.classList.contains("open")) render(true); };
+  window.addEventListener("resize", () => { if (root.classList.contains("open")) fitTitle(); });
   L.on(() => {
     if (!scanning && !docsList().some(L.isWorking)) return redraw();
     if (!drawT) drawT = setTimeout(redraw, Math.max(0, drawnAt + 700 - Date.now()));
@@ -259,10 +260,18 @@ function render(fromEvent) {
   const top = body.scrollTop;
   body.innerHTML = "";
   body.style.position = "";
-  backBtn.style.visibility = stack.length > 1 ? "visible" : "hidden";
+  backBtn.style.display = stack.length > 1 ? "" : "none"; // on the first screen the heading gets that room
   root.querySelector("#dxAdd").style.display = v.t === "doc" ? "none" : "";
   ({ home: viewHome, cat: viewList, col: viewList, review: viewReview, dups: viewDups, cols: viewCollections, doc: viewDoc })[v.t](v);
   if (fromEvent || v.keep) body.scrollTop = top;
+  fitTitle();
+}
+// Shrink the heading a little rather than cutting it off (very long names still end in an ellipsis).
+function fitTitle() {
+  titleEl.style.paddingLeft = backBtn.style.display === "none" ? "8px" : "";
+  titleEl.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(titleEl).fontSize) || 24;
+  while (titleEl.scrollWidth > titleEl.clientWidth && size > 17) titleEl.style.fontSize = (size -= 1) + "px";
 }
 
 function viewHome() {
@@ -289,7 +298,7 @@ async function renderHome(out) {
   }
   if (query) return renderSearch(out);
   if (!all.length) {
-    const em = empty("Your document library is empty", "Add PDFs, Word and PowerPoint files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
+    const em = empty("Your document library is empty", "Add PDFs, Word, Excel and PowerPoint files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
     if (IS_ANDROID) {
       const sb = el("button", "dx-btn ghost", "Scan a folder");
       sb.onclick = scanFolder;
@@ -522,7 +531,7 @@ async function viewReader(v) {
   if (!d) { stack.pop(); render(); return; }
   endReader(); // leaving a previous reader view (e.g. switching between page and text view)
   titleEl.textContent = d.title || d.name;
-  backBtn.style.visibility = "visible";
+  backBtn.style.display = "";
   root.querySelector("#dxAdd").style.display = "none";
   body.innerHTML = "";
   body.style.position = "relative";
