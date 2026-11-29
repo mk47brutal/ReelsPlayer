@@ -1,7 +1,7 @@
 use serde::de::DeserializeOwned;
 use tauri::{plugin::PluginApi, AppHandle, Runtime};
 
-use crate::models::VideoFile;
+use crate::models::{PickFolderResponse, VideoFile};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     app: &AppHandle<R>,
@@ -23,5 +23,10 @@ impl<R: Runtime> MediaStore<R> {
 
     pub fn prepare_video(&self, uri: String) -> crate::Result<String> {
         Ok(uri)
+    }
+
+    pub fn pick_document_folder(&self, _extensions: Vec<String>) -> crate::Result<PickFolderResponse> {
+        // Desktop uses the normal file picker in the Docs screen instead.
+        Ok(PickFolderResponse { cancelled: true, files: Vec::new(), limit_reached: false, too_big: 0 })
     }
 }

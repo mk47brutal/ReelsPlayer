@@ -3,9 +3,13 @@ package com.plugin.media_store
 import android.Manifest
 import android.app.Activity
 import android.content.ContentUris
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
@@ -24,6 +28,11 @@ import org.json.JSONArray
 @InvokeArg
 class PrepareVideoArgs {
     lateinit var uri: String
+}
+
+@InvokeArg
+class PickFolderArgs {
+    var extensions: Array<String> = arrayOf()
 }
 
 @TauriPlugin(
@@ -250,6 +259,124 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
             } catch (e: Exception) {
                 invoke.reject("Could not prepare video for playback: ${e.message}")
             }
+        }
+    }
+
+    // ---- Docs: choose one folder and import the supported documents inside it ----
+    // Uses Android's folder picker, so ReelPlay only gets the folder the person picks (no all-files access).
+    private var wantedExtensions: Set<String> = emptySet()
+
+    @Command
+    fun pickDocumentFolder(invoke: Invoke) {
+        val args = invoke.parseArgs(PickFolderArgs::class.java)
+        wantedExtensions = args.extensions.map { it.lowercase().trim('.') }.filter { it.isNotEmpty() }.toSet()
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        startActivityForResult(invoke, intent, "pickDocumentFolderResult")
+    }
+
+    @ActivityCallback
+    fun pickDocumentFolderResult(invoke: Invoke, result: ActivityResult) {
+        val treeUri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || treeUri == null) {
+            val cancelled = JSObject()
+            cancelled.put("cancelled", true)
+            cancelled.put("files", JSONArray())
+            invoke.resolve(cancelled)
+            return
+        }
+        scope.launch {
+            try {
+                val outDir = File(activity.cacheDir, "reelplay_docs")
+                // Start clean so old copies from earlier scans never pile up.
+                outDir.deleteRecursively()
+                if (!outDir.mkdirs()) throw IllegalStateException("Could not create temporary folder")
+
+                val files = JSONArray()
+                val limits = ScanLimits()
+                val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+                walkFolder(treeUri, rootId, outDir, files, limits, 0)
+
+                val response = JSObject()
+                response.put("cancelled", false)
+                response.put("files", files)
+                response.put("limitReached", limits.hitLimit)
+                response.put("tooBig", limits.tooBig)
+                invoke.resolve(response)
+            } catch (e: Exception) {
+                invoke.reject("Could not scan the folder: ${e.message}")
+            }
+        }
+    }
+
+    private class ScanLimits {
+        var count = 0
+        var hitLimit = false
+        var tooBig = 0
+    }
+
+    private fun walkFolder(
+        treeUri: Uri,
+        parentDocId: String,
+        outDir: File,
+        files: JSONArray,
+        limits: ScanLimits,
+        depth: Int
+    ) {
+        if (depth > 8 || limits.hitLimit) return
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+        // Read the whole folder first, then close the cursor before going deeper.
+        data class Entry(val id: String, val name: String, val mime: String, val size: Long, val modified: Long)
+        val entries = ArrayList<Entry>()
+        activity.contentResolver.query(childrenUri, projection, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                entries.add(
+                    Entry(
+                        c.getString(0) ?: continue,
+                        c.getString(1) ?: "file",
+                        c.getString(2) ?: "",
+                        if (c.isNull(3)) 0L else c.getLong(3),
+                        if (c.isNull(4)) 0L else c.getLong(4)
+                    )
+                )
+            }
+        }
+        for (e in entries) {
+            if (limits.hitLimit) return
+            if (e.mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                if (!e.name.startsWith(".")) walkFolder(treeUri, e.id, outDir, files, limits, depth + 1)
+                continue
+            }
+            val ext = e.name.substringAfterLast('.', "").lowercase()
+            if (ext.isEmpty() || !wantedExtensions.contains(ext)) continue
+            if (e.size > 200L * 1024L * 1024L) { limits.tooBig++; continue }
+            if (limits.count >= 500) { limits.hitLimit = true; return }
+
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id)
+            val safeName = e.name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            val target = File(outDir, "${limits.count}_$safeName")
+            try {
+                val input = activity.contentResolver.openInputStream(docUri) ?: continue
+                input.use { stream ->
+                    FileOutputStream(target).use { out -> stream.copyTo(out, 256 * 1024) }
+                }
+            } catch (ex: Exception) {
+                target.delete()
+                continue
+            }
+            limits.count++
+            val item = JSObject()
+            item.put("name", e.name)
+            item.put("path", target.absolutePath)
+            item.put("size", target.length())
+            item.put("modified", e.modified)
+            files.put(item)
         }
     }
 

@@ -1,5 +1,6 @@
 // Documents screen: self-organizing library, search, review queue, duplicates, collections and a reader.
 // It is a full-screen overlay on top of the player, so it never touches the reels code.
+import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import * as L from "./lib.js";
 import { CATEGORIES, TYPES, ONTOLOGY } from "./classify.js";
 import { SUPPORTED, loadPdfJs } from "./extract.js";
@@ -10,6 +11,8 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const SUBJECTS = ONTOLOGY.map((o) => o.subject);
 const WORKING_LABEL = { queued: "Waiting\u2026", extracting: "Reading the file\u2026", analyzing: "Understanding the content\u2026", organizing: "Filing it\u2026" };
 const ACCEPT = SUPPORTED.map((e) => "." + e).join(",");
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+let scanning = false;
 
 let root = null, body = null, titleEl = null, backBtn = null, stack = [{ t: "home" }], query = "", pdfDoc = null, readerCleanup = null, built = false;
 
@@ -74,6 +77,7 @@ function css() {
 }
 let toastT = 0;
 function toast(msg, ms = 2400) {
+  document.querySelectorAll(".dx-toast").forEach((x) => x.remove());
   const t = el("div", "dx-toast", esc(msg));
   document.body.appendChild(t);
   clearTimeout(toastT);
@@ -88,7 +92,7 @@ function build() {
   css();
   root = el("div");
   root.id = "docsApp";
-  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div><button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple accept="${ACCEPT}" hidden>`;
+  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents">\uD83D\uDCC2</button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple accept="${ACCEPT}" hidden>`;
   document.body.appendChild(root);
   body = root.querySelector("#dxBody");
   titleEl = root.querySelector("#dxTitle");
@@ -97,6 +101,8 @@ function build() {
   backBtn.onclick = back;
   root.querySelector("#dxClose").onclick = close;
   root.querySelector("#dxAdd").onclick = () => file.click();
+  const scanBtn = root.querySelector("#dxScan");
+  if (scanBtn) scanBtn.onclick = scanFolder;
   file.onchange = async () => { const fs = [...file.files]; file.value = ""; await addFiles(fs); };
   root.addEventListener("dragover", (e) => e.preventDefault());
   root.addEventListener("drop", async (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) await addFiles([...e.dataTransfer.files]); });
@@ -113,6 +119,49 @@ async function addFiles(files) {
   if (skipped.length) toast(`Not supported: ${skipped.slice(0, 3).join(", ")}${skipped.length > 3 ? "\u2026" : ""}`, 3600);
   if (stack[stack.length - 1].t === "read") return;
   render();
+}
+
+// Android: pick one folder, then import every supported document inside it (subfolders included).
+// The native side copies the files into temporary app storage; here we turn them into File objects and
+// hand them to the same importer the + button uses.
+async function scanFolder() {
+  if (scanning) { toast("Already scanning\u2026"); return; }
+  scanning = true;
+  try {
+    const res = await invoke("plugin:media-store|pick_document_folder", { extensions: SUPPORTED });
+    if (!res || res.cancelled) return;
+    const known = new Set([...lib.docs.values()].map((d) => d.name + "|" + d.size));
+    const found = res.files || [];
+    const fresh = found.filter((f) => !known.has(f.name + "|" + f.size));
+    if (!found.length) { toast("No supported documents found in that folder", 3600); return; }
+    if (!fresh.length) { toast("Everything in that folder is already in your library", 3600); return; }
+    let added = 0, failed = 0;
+    for (let i = 0; i < fresh.length; i += 5) {
+      toast(`Reading files\u2026 ${Math.min(i + 5, fresh.length)} of ${fresh.length}`, 60000);
+      const batch = [];
+      for (const f of fresh.slice(i, i + 5)) {
+        try {
+          const r = await fetch(convertFileSrc(f.path));
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const blob = await r.blob();
+          batch.push(new File([blob], f.name, { type: blob.type, lastModified: f.modified || Date.now() }));
+        } catch (e) { failed++; console.warn("could not read", f.name, e); }
+      }
+      if (batch.length) { const out = await L.importFiles(batch); added += out.added.length; }
+    }
+    let msg = `Added ${added} document${added === 1 ? "" : "s"} \u2014 organizing\u2026`;
+    const skippedKnown = found.length - fresh.length;
+    if (skippedKnown) msg += ` (${skippedKnown} already there)`;
+    if (res.limitReached) msg += " Stopped at 500 files; scan a smaller folder for the rest.";
+    if (failed) msg += ` ${failed} could not be read.`;
+    toast(msg, 5200);
+    if (stack[stack.length - 1].t !== "read") render();
+  } catch (e) {
+    console.warn("folder scan failed", e);
+    toast("Could not scan the folder: " + ((e && e.message) || e), 4200);
+  } finally {
+    scanning = false;
+  }
 }
 
 export async function openDocs() {
@@ -211,7 +260,9 @@ async function renderHome(out) {
   }
   if (query) return renderSearch(out);
   if (!all.length) {
-    out.appendChild(empty("Your document library is empty", "Add PDFs, Word files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click()));
+    const em = empty("Your document library is empty", "Add PDFs, Word files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
+    if (IS_ANDROID) { const sb = el("button", "dx-btn", "Scan a folder"); sb.style.margin = "10px 0 0 8px"; sb.onclick = scanFolder; em.appendChild(sb); }
+    out.appendChild(em);
     return;
   }
   const done = all.filter(ready);
