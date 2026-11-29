@@ -35,7 +35,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             commands::scan_videos,
             commands::request_video_permissions,
-            commands::prepare_video
+            commands::prepare_video,
+            commands::pick_document_folder
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

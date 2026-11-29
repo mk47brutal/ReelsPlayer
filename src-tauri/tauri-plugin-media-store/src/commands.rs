@@ -1,6 +1,6 @@
 use tauri::{command, AppHandle, Runtime};
 
-use crate::models::VideoFile;
+use crate::models::{PickFolderResponse, VideoFile};
 use crate::MediaStoreExt;
 use crate::Result;
 
@@ -24,4 +24,12 @@ pub(crate) async fn prepare_video<R: Runtime>(
     uri: String,
 ) -> Result<String> {
     app.media_store().prepare_video(uri)
+}
+
+#[command]
+pub(crate) async fn pick_document_folder<R: Runtime>(
+    app: AppHandle<R>,
+    extensions: Vec<String>,
+) -> Result<PickFolderResponse> {
+    app.media_store().pick_document_folder(extensions)
 }

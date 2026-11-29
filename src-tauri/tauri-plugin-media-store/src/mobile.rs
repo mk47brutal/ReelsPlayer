@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Runtime,
 };
 
-use crate::models::{ScanResponse, VideoFile};
+use crate::models::{PickFolderResponse, ScanResponse, VideoFile};
 
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_media_store);
@@ -37,6 +37,12 @@ struct PrepareVideoArgs {
     uri: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PickFolderArgs {
+    extensions: Vec<String>,
+}
+
 pub struct MediaStore<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> MediaStore<R> {
@@ -63,6 +69,12 @@ impl<R: Runtime> MediaStore<R> {
     pub fn prepare_video(&self, uri: String) -> crate::Result<String> {
         self.0
             .run_mobile_plugin("prepareVideo", PrepareVideoArgs { uri })
+            .map_err(crate::Error::from)
+    }
+
+    pub fn pick_document_folder(&self, extensions: Vec<String>) -> crate::Result<PickFolderResponse> {
+        self.0
+            .run_mobile_plugin("pickDocumentFolder", PickFolderArgs { extensions })
             .map_err(crate::Error::from)
     }
 }

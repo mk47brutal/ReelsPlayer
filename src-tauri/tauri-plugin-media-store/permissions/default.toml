@@ -1,9 +1,10 @@
 "$schema" = "../schemas/schema.json"
 
 [default]
-description = "Allows scanning videos, requesting video library access, and preparing a selected video for playback."
+description = "Allows scanning videos, requesting video library access, preparing a selected video for playback, and choosing a folder of documents to import."
 permissions = [
   "allow-scan-videos",
   "allow-request-video-permissions",
-  "allow-prepare-video"
+  "allow-prepare-video",
+  "allow-pick-document-folder"
 ]
