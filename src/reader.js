@@ -8,8 +8,9 @@
 // Everything is built with DOM calls (never innerHTML from a file), scripts and remote images
 // are never loaded, and nothing leaves the phone.
 
-export const RICH_FORMATS = new Set(["docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
+export const RICH_FORMATS = new Set(["pptx", "docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
 
+import { readPptx } from "./extract.js";
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const mk = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -574,6 +575,30 @@ async function buildEpub(buf, out) {
   out.root.querySelectorAll("img[data-zip]:not([src])").forEach((im) => im.remove());
 }
 
+async function buildPptx(buf, out) {
+  const { zip, slides } = await readPptx(buf);
+  let pictures = 0;
+  for (let i = 0; i < slides.length; i++) {
+    const s = slides[i];
+    const sec = mk("section", "ep-ch");
+    sec.appendChild(mk("h2", "", s.title ? `${i + 1}. ${s.title}` : `Slide ${i + 1}`));
+    for (const line of s.lines) sec.appendChild(mk("p", "keep", line));
+    for (const path of s.images) {
+      const f = zip.file(path), type = mimeOf(path);
+      if (!f || !type || pictures >= 400) continue;
+      const url = URL.createObjectURL(new Blob([await f.async("uint8array")], { type }));
+      out.urls.push(url);
+      const im = mk("img");
+      im.src = url;
+      im.loading = "lazy";
+      im.onerror = () => im.remove();
+      sec.appendChild(im);
+      pictures++;
+    }
+    out.root.appendChild(sec);
+  }
+}
+
 function buildText(text, out, kind) {
   if (kind === "json") { try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* show as is */ } }
   if (kind === "json" || kind === "xml" || kind === "log") { const pre = mk("pre", "raw"); pre.textContent = text; out.root.appendChild(pre); return; }
@@ -613,7 +638,8 @@ async function buildContent(d, L) {
   const blob = await L.getBlob(d.id);
   const f = d.format;
   try {
-    if (f === "docx") await buildDocx(await blob.arrayBuffer(), out);
+    if (f === "pptx") await buildPptx(await blob.arrayBuffer(), out);
+    else if (f === "docx") await buildDocx(await blob.arrayBuffer(), out);
     else if (f === "epub") await buildEpub(await blob.arrayBuffer(), out);
     else if (f === "html") buildHtml(decode(await blob.arrayBuffer()), out);
     else if (f === "md") mdBlocks(decode(await blob.arrayBuffer()).split("\n"), out.root);

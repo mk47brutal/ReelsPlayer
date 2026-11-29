@@ -12,13 +12,13 @@ export function loadPdfJs() {
   return pdfP;
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
-export const SUPPORTED = ["pdf", "txt", "md", "markdown", "html", "htm", "docx", "epub", "csv", "log", "json", "xml", "rtf"];
+export const SUPPORTED = ["pdf", "txt", "md", "markdown", "html", "htm", "docx", "pptx", "epub", "csv", "log", "json", "xml", "rtf"];
 export function detectFormat(name, bytes) {
   const ext = (String(name).split(".").pop() || "").toLowerCase();
   const b = bytes || new Uint8Array();
   const s = (n) => String.fromCharCode(...b.slice(0, n));
   if (s(5) === "%PDF-") return "pdf";
-  if (s(2) === "PK") return ext === "epub" ? "epub" : ext === "docx" ? "docx" : "zip";
+  if (s(2) === "PK") return ext === "epub" ? "epub" : ext === "docx" ? "docx" : ext === "pptx" ? "pptx" : "zip";
   return SUPPORTED.includes(ext) ? (ext === "markdown" ? "md" : ext === "htm" ? "html" : ext) : "unknown";
 }
 const parsePdfDate = (d) => {
@@ -93,7 +93,7 @@ function extractPlain(buf, format) {
   if (format === "rtf") text = text.replace(/\\par[d]?/g, "\n").replace(/\{\\[^{}]*\}/g, "").replace(/\\[a-z]+-?\d* ?/gi, "").replace(/[{}]/g, "");
   const headings = [];
   if (format === "md") text.split("\n").forEach((l) => { const m = /^(#{1,3})\s+(.+)/.exec(l); if (m) headings.push({ text: m[2].trim(), size: 30 - m[1].length * 4 }); });
-  else {
+  else if (!/^(xml|json|log|csv)$/.test(format)) {
     const first = text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 3);
     if (first[0] && first[0].length < 120) headings.push({ text: first[0], size: 20 });
   }
@@ -114,6 +114,58 @@ async function extractDocx(buf) {
   const text = paras.join("\n\n").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
   const cd = Date.parse(g("dcterms:created")), md = Date.parse(g("dcterms:modified"));
   return { text, meta: { title: g("dc:title"), author: g("dc:creator"), created: isFinite(cd) ? cd : null, modified: isFinite(md) ? md : null }, headings, pages: pagesFor(text.length) };
+}
+// PowerPoint: the text and pictures of each slide, in presentation order (not the slide layout).
+export async function readPptx(buf) {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(buf);
+  const parse = async (path) => { const f = zip.file(path); return f ? new DOMParser().parseFromString(await f.async("string"), "application/xml") : null; };
+  const all = (node, name) => (node ? [...node.getElementsByTagNameNS("*", name)] : []);
+  const relAttr = (el, name) => el.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", name);
+  const resolve = (base, target) => {
+    const parts = (target.startsWith("/") ? target.slice(1) : base + target).split("/"), out = [];
+    for (const p of parts) { if (p === "..") out.pop(); else if (p && p !== ".") out.push(p); }
+    return out.join("/");
+  };
+  const rels = async (path) => {
+    const m = new Map();
+    for (const r of all(await parse(path), "Relationship")) if (r.getAttribute("TargetMode") !== "External") m.set(r.getAttribute("Id"), r.getAttribute("Target"));
+    return m;
+  };
+  const pres = await parse("ppt/presentation.xml");
+  if (!pres) throw new Error("This PowerPoint file has no readable slides");
+  const presRels = await rels("ppt/_rels/presentation.xml.rels");
+  const slides = [];
+  for (const id of all(pres, "sldId")) {
+    const target = presRels.get(relAttr(id, "id"));
+    if (!target) continue;
+    const path = resolve("ppt/", target);
+    const doc = await parse(path);
+    if (!doc) continue;
+    const slideRels = await rels(path.replace(/([^/]+)$/, "_rels/$1.rels"));
+    const dir = path.slice(0, path.lastIndexOf("/") + 1);
+    let title = "";
+    const lines = [];
+    const textOf = (p) => all(p, "t").map((t) => t.textContent).join("").trim();
+    const titleShape = all(doc, "sp").find((sp) => all(sp, "ph").some((ph) => /^(title|ctrTitle)$/.test(ph.getAttribute("type") || "")));
+    if (titleShape) title = all(titleShape, "p").map(textOf).filter(Boolean).join(" ");
+    for (const p of all(doc, "p")) {
+      if (titleShape && titleShape.contains(p)) continue;
+      const t = textOf(p);
+      if (t) lines.push(t);
+    }
+    const images = all(doc, "blip").map((b) => slideRels.get(relAttr(b, "embed"))).filter(Boolean).map((t) => resolve(dir, t));
+    slides.push({ title, lines, images });
+    if (slides.length % 5 === 0) await tick();
+  }
+  return { zip, slides, core: await parse("docProps/core.xml") };
+}
+async function extractPptx(buf) {
+  const { slides, core } = await readPptx(buf);
+  const g = (name) => { const e = core && core.getElementsByTagNameNS("*", name)[0]; return e ? e.textContent : ""; };
+  const text = slides.map((s) => [s.title, ...s.lines].filter(Boolean).join("\n")).join("\n\n");
+  const headings = slides.filter((s) => s.title).slice(0, 40).map((s) => ({ text: s.title, size: 24 }));
+  return { text, meta: { title: g("title"), author: g("creator") }, headings, pages: Math.max(1, slides.length) };
 }
 async function extractEpub(buf) {
   const { default: JSZip } = await import("jszip");
@@ -152,6 +204,7 @@ export async function extractDocument(blob, name, progress) {
   if (format === "pdf") r = await extractPdf(buf, progress);
   else if (format === "html") r = extractHtml(buf);
   else if (format === "docx") r = await extractDocx(buf);
+  else if (format === "pptx") r = await extractPptx(buf);
   else if (format === "epub") r = await extractEpub(buf);
   else if (["txt", "md", "csv", "log", "json", "xml", "rtf"].includes(format)) r = extractPlain(buf, format);
   else throw new Error("This file type isn't supported yet");

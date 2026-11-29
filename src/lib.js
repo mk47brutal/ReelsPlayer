@@ -139,7 +139,7 @@ function chooseTitle(d, x, cls, text) {
     return { title: t.replace(/\s+/g, " ").trim(), source: "heading in the document" };
   }
   const first = text.split("\n").map((l) => l.trim()).find((l) => l.length >= 8 && l.length <= 110 && (l.match(/\p{L}/gu) || []).length / l.length > 0.6);
-  if (first && T.isGenericName(d.name)) return { title: first, source: "first line" };
+  if (first && T.isGenericName(d.name) && !/^(xml|json|log|csv)$/.test(d.format)) return { title: first, source: "first line" };
   return { title: T.cleanFilename(d.name), source: "file name" };
 }
 
@@ -343,7 +343,7 @@ export async function ensureIndex() {
   }
 }
 const TYPE_WORDS = { notes: ["Lecture Notes", "Notes"], note: ["Lecture Notes", "Notes"], lecture: ["Lecture Notes"], lectures: ["Lecture Notes"], book: ["Book"], books: ["Book"], manual: ["Manual / Guide"], manuals: ["Manual / Guide"], guide: ["Manual / Guide"], guides: ["Manual / Guide"], paper: ["Research Paper"], papers: ["Research Paper"], research: ["Research Paper"], report: ["Report"], reports: ["Report"], form: ["Form"], forms: ["Form"], letter: ["Letter"], letters: ["Letter"], presentation: ["Presentation"], presentations: ["Presentation"], slides: ["Presentation"], invoice: ["Invoice / Receipt"], invoices: ["Invoice / Receipt"], receipt: ["Invoice / Receipt"], resume: ["Resume / CV"], cv: ["Resume / CV"], assignment: ["Assignment"], assignments: ["Assignment"], exam: ["Exam / Quiz"], exams: ["Exam / Quiz"] };
-const FORMAT_WORDS = { pdf: "pdf", pdfs: "pdf", txt: "txt", text: "txt", markdown: "md", md: "md", html: "html", docx: "docx", word: "docx", epub: "epub", epubs: "epub" };
+const FORMAT_WORDS = { pdf: "pdf", pdfs: "pdf", txt: "txt", text: "txt", markdown: "md", md: "md", html: "html", docx: "docx", word: "docx", pptx: "pptx", powerpoint: "pptx", epub: "epub", epubs: "epub" };
 const FILLER = new Set("documents document files file about containing contains related relating regarding mine that have haven't havent not yet any all show find with the and for from into university i've ive my me on of in to a an is are".split(" "));
 export function parseQuery(q) {
   const f = { types: [], formats: [], status: "", terms: [], chips: [] };
