@@ -37,3 +37,6 @@ local.properties
 
 /Tools/
 /ReelPlay_Fix.ps1
+
+*.jks
+*.keystore
