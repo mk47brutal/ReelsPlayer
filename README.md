@@ -1,7 +1,15 @@
-# ReelPlay
+# ReelPlay: Offline Reels-Style Video Player for Android and Windows
 
-A local media player with a vertical, Reels-style feed. Swipe (or scroll) through the videos stored on your device.
-Built with Rust, Tauri 2, Vite and vanilla JavaScript. Runs on Windows desktop and Android.
+ReelPlay is a local media player that shows the videos stored on your device in a vertical, Reels-style feed. Swipe or scroll to move between them. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
+
+## Download
+
+Get the files from the [v0.1.0 release](https://github.com/mk47brutal/ReelsPlayer/releases/tag/v0.1.0):
+
+- **Android (64-bit ARM):** [download the APK](https://github.com/mk47brutal/ReelsPlayer/releases/download/v0.1.0/ReelPlay_0.1.0_android-arm64-debug.apk). This is a debug build for testing. Your phone may ask you to allow installation from unknown sources.
+- **Windows (x64):** [download the installer](https://github.com/mk47brutal/ReelsPlayer/releases/download/v0.1.0/ReelPlay_0.1.0_x64-setup.exe).
+
+The Android APK was built from newer code than the Windows installer, so some features listed below may not be in the Windows download yet.
 
 ## Features
 
@@ -92,6 +100,8 @@ Android:
 ```powershell
 npm run tauri android build
 ```
+
+You can also build a debug APK on GitHub: open **Actions**, choose **Build Android APK**, then select **Run workflow**.
 
 A GitHub Actions workflow (`.github/workflows/release.yml`) builds a Windows installer and publishes a release whenever you push a tag that starts with `v`, for example `v0.1.1`.
 
