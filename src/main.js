@@ -192,8 +192,9 @@ function emptyMessage() {
   return `No ${what} in this view.`;
 }
 function syncEmpty() {
-  if (settings.mode === "photos") { $("empty").classList.remove("show"); return true; }
+  if (settings.mode === "photos") { $("stage").classList.remove("nomedia"); $("empty").classList.remove("show"); return true; }
   const empty = !queue.length;
+  $("stage").classList.toggle("nomedia", empty);
   $("empty").classList.toggle("show", empty);
   if (empty) {
     $("emptyText").textContent = emptyMessage();
@@ -637,7 +638,7 @@ async function doRefresh() {
     renderDrawer();
     if (isAndroid) {
       $("emptyText").textContent = "No videos found. Allow ReelPlay video access and tap Rescan.";
-      $("emptyAdd").style.display = "none";
+      $("emptyAdd").style.display = "";
     }
     return;
   }
@@ -1152,6 +1153,8 @@ video::cue{background-color:rgba(0,0,0,.66);color:#fff;font-family:Inter,system-
 #stage{animation:appIn .6s ease both}
 @keyframes appIn{from{opacity:0}to{opacity:1}}
 body{-webkit-font-smoothing:antialiased;letter-spacing:.1px}
+.btn:not(.ghost){color:#fff}
+#stage.nomedia #bar,#stage.nomedia #info,#stage.nomedia #rail>:not(#libBtn){display:none!important}
 .btn{background:var(--accent);font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}
 .btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;font-weight:600}
 #toast{background:rgba(24,24,32,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:10px 16px;font-size:13px;font-weight:600;box-shadow:0 10px 34px rgba(0,0,0,.45)}
@@ -1821,7 +1824,6 @@ function setMode(m, silent) {
   modeAnim(MODE_ORDER.indexOf(m) - MODE_ORDER.indexOf(prevMode));
   updateUI();
   renderDrawer();
-  toast(MODE_NAME[m]);
 }
 
 function hueOf(str) {
