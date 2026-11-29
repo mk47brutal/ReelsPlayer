@@ -3251,13 +3251,17 @@ function paintBlur() {
   if (bgc.width !== W || bgc.height !== H) { bgc.width = W; bgc.height = H; }
   const sc = Math.max(W / player.videoWidth, H / player.videoHeight);
   const dw = player.videoWidth * sc, dh = player.videoHeight * sc;
-  try { bctx.drawImage(player, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { /* ignore */ }
+  try {
+    bctx.drawImage(player, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    bctx.fillStyle = "rgba(0,0,0,.4)";
+    bctx.fillRect(0, 0, W, H);
+  } catch (e) { /* ignore */ }
 }
 // Draws the frame you are leaving onto a canvas that slides out while the next video slides in.
 function swipeGhost(dir) {
   if (!ghost || settings.mode !== "video" || !player.videoWidth || player.readyState < 2) return;
   try {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1;
     const W = Math.round(stage.clientWidth * dpr), H = Math.round(stage.clientHeight * dpr);
     ghost.width = W;
     ghost.height = H;
@@ -3267,13 +3271,8 @@ function swipeGhost(dir) {
     const vw = player.videoWidth, vh = player.videoHeight;
     const contain = Math.min(W / vw, H / vh), cover = Math.max(W / vw, H / vh);
     const sc = settings.fill ? cover : contain;
-    if (!settings.fill && cover - contain > 0.02 * cover) {
-      c.save();
-      c.filter = "blur(22px) brightness(.65) saturate(1.3)";
-      const bw = vw * cover * 1.25, bh = vh * cover * 1.25;
-      c.drawImage(player, (W - bw) / 2, (H - bh) / 2, bw, bh);
-      c.restore();
-    }
+    // reuse the tiny background frame: stretching it looks soft without an expensive live blur
+    if (!settings.fill && cover - contain > 0.02 * cover && bgc && bgc.width && bgc.style.opacity === "1") c.drawImage(bgc, 0, 0, W, H);
     c.drawImage(player, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
     let off = 0;
     try { off = new DOMMatrix(getComputedStyle($("vwrap")).transform).m42 || 0; } catch (e) { /* ignore */ }
@@ -3283,7 +3282,7 @@ function swipeGhost(dir) {
     void ghost.offsetWidth;
     ghost.classList.add(dir === "next" ? "outN" : "outP");
     clearTimeout(ghost._t);
-    ghost._t = setTimeout(() => { ghost.style.display = "none"; ghost.classList.remove("outN", "outP"); }, 470);
+    ghost._t = setTimeout(() => { ghost.style.display = "none"; ghost.classList.remove("outN", "outP"); }, 300);
   } catch (e) { console.warn("swipeGhost failed:", e); }
 }
 // Warm up the next video in the background so it starts quicker.
@@ -3317,16 +3316,16 @@ function injectFeedFx() {
   css.textContent = `
   #v{background:transparent!important;position:relative;z-index:1}
   #vwrap{background:#000}
-  #bgblur{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;opacity:0;pointer-events:none;transform:scale(1.25);filter:blur(28px) saturate(1.35) brightness(.62);transition:opacity .5s ease}
+  #bgblur{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;opacity:0;pointer-events:none;transform:scale(1.25);transition:opacity .5s ease}
   #ghost{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none;display:none;will-change:transform}
   @keyframes gOutN{from{transform:translateY(var(--off,0px))}to{transform:translateY(-100%)}}
   @keyframes gOutP{from{transform:translateY(var(--off,0px))}to{transform:translateY(100%)}}
-  #ghost.outN{animation:gOutN .4s var(--ease) both}
-  #ghost.outP{animation:gOutP .4s var(--ease) both}
+  #ghost.outN{animation:gOutN .26s var(--ease) both}
+  #ghost.outP{animation:gOutP .26s var(--ease) both}
   @keyframes pushInN{from{transform:translateY(100%)}to{transform:none}}
   @keyframes pushInP{from{transform:translateY(-100%)}to{transform:none}}
-  html[data-mode=video] #vwrap.in-next{animation:pushInN .4s var(--ease)}
-  html[data-mode=video] #vwrap.in-prev{animation:pushInP .4s var(--ease)}
+  html[data-mode=video] #vwrap.in-next{animation:pushInN .26s var(--ease)}
+  html[data-mode=video] #vwrap.in-prev{animation:pushInP .26s var(--ease)}
   `;
   document.head.appendChild(css);
   bgc = document.createElement("canvas");
@@ -3337,7 +3336,7 @@ function injectFeedFx() {
   ghost.id = "ghost";
   stage.appendChild(ghost);
   let t = 0;
-  player.addEventListener("timeupdate", () => { const n = performance.now(); if (n - t > 240) { t = n; paintBlur(); } });
+  player.addEventListener("timeupdate", () => { const n = performance.now(); if (n - t > 500) { t = n; paintBlur(); } });
   ["loadeddata", "seeked", "playing"].forEach((ev) => player.addEventListener(ev, paintBlur));
   player.addEventListener("playing", () => { clearTimeout(injectFeedFx._p); injectFeedFx._p = setTimeout(preloadNext, 700); });
   addEventListener("resize", paintBlur);
