@@ -85,7 +85,7 @@ async function runQueue() {
     await tick();
   }
   lib.running = false;
-  relinkAll();
+  relinkSoon();
   emit();
 }
 export function retry(id) {
@@ -107,7 +107,7 @@ export async function removeDoc(id) {
   if (lib.index) lib.index.delete(id);
   lib.collections.forEach((c) => { c.docIds = c.docIds.filter((x) => x !== id); });
   await kvSet("collections", lib.collections);
-  relinkAll();
+  relinkSoon();
   emit();
 }
 
@@ -201,38 +201,83 @@ async function processDoc(d) {
 }
 
 // ---------- relationships & duplicates ----------
+// Comparing every document with every other one takes a moment on a large library, so wait until
+// imports have been quiet for a bit (a folder scan hands files over one at a time).
+let relinkT = 0;
+function relinkSoon() {
+  clearTimeout(relinkT);
+  relinkT = setTimeout(() => {
+    if (lib.running || lib.queue.length) return; // the queue calls this again when it finishes
+    relinkAll();
+    emit();
+  }, 2500);
+}
 export function relinkAll() {
   const ds = [...lib.docs.values()].filter((d) => d.terms && d.terms.length);
   const N = ds.length;
   const df = new Map();
   ds.forEach((d) => d.terms.forEach(([t]) => df.set(t, (df.get(t) || 0) + 1)));
-  const vec = new Map(ds.map((d) => [d.id, new Map(d.terms.map(([t, w]) => [t, w * Math.log(1 + N / df.get(t))]))]));
-  for (const a of ds) {
-    const rel = [];
-    for (const b of ds) {
-      if (a === b || (a.hash && a.hash === b.hash)) continue;
-      const sim = T.cosine(vec.get(a.id), vec.get(b.id));
-      const st = a.topics.filter((x) => b.topics.includes(x));
-      const ss = a.subjects.filter((x) => b.subjects.includes(x));
-      const score = sim + st.length * 0.12 + (ss.length ? 0.05 : 0);
-      if ((score < 0.22 && !(st.length && score >= 0.14)) || (!st.length && !ss.length && sim < 0.3)) continue;
-      const shared = a.terms.filter(([t, w]) => !t.includes(" ") && b.terms.some(([u]) => u === t)).slice(0, 3).map(([t]) => t);
-      const why = [st.length ? `shared topics: ${st.slice(0, 2).join(", ")}` : ss.length ? `same subject: ${ss[0]}` : "", shared.length ? `overlapping terms: ${shared.join(", ")}` : ""].filter(Boolean).join(" \u2022 ");
-      rel.push({ id: b.id, score: +score.toFixed(3), why });
-    }
-    rel.sort((x, y) => y.score - x.score);
-    a.related = rel.slice(0, 6);
+  const info = ds.map((d) => {
+    const vec = new Map(d.terms.map(([t, w]) => [t, w * Math.log(1 + N / df.get(t))]));
+    let n = 0;
+    for (const w of vec.values()) n += w * w;
+    return { d, vec, norm: Math.sqrt(n), rel: [] };
+  });
+  // similarity is the same in both directions, so each pair is worked out once
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    const x = info[i], y = info[j], a = x.d, b = y.d;
+    if (a.hash && a.hash === b.hash) continue;
+    const [small, big] = x.vec.size <= y.vec.size ? [x.vec, y.vec] : [y.vec, x.vec];
+    let dot = 0;
+    for (const [t, w] of small) { const o = big.get(t); if (o) dot += w * o; }
+    const sim = x.norm && y.norm ? dot / (x.norm * y.norm) : 0;
+    let st = 0, ss = false;
+    for (const t of a.topics) if (b.topics.includes(t)) st++;
+    for (const t of a.subjects) if (b.subjects.includes(t)) { ss = true; break; }
+    const score = sim + st * 0.12 + (ss ? 0.05 : 0);
+    if ((score < 0.22 && !(st && score >= 0.14)) || (!st && !ss && sim < 0.3)) continue;
+    const s = +score.toFixed(3);
+    x.rel.push({ other: y, score: s });
+    y.rel.push({ other: x, score: s });
   }
-  persistAllSoon();
+  const changed = [];
+  for (const x of info) {
+    const a = x.d;
+    x.rel.sort((p, q) => q.score - p.score);
+    const related = x.rel.slice(0, 6).map(({ other, score }) => {
+      const b = other.d;
+      const st = a.topics.filter((t) => b.topics.includes(t));
+      const ss = a.subjects.filter((t) => b.subjects.includes(t));
+      const shared = [];
+      for (const [t] of a.terms) { if (!t.includes(" ") && other.vec.has(t)) shared.push(t); if (shared.length === 3) break; }
+      const why = [st.length ? `shared topics: ${st.slice(0, 2).join(", ")}` : ss.length ? `same subject: ${ss[0]}` : "", shared.length ? `overlapping terms: ${shared.join(", ")}` : ""].filter(Boolean).join(" \u2022 ");
+      return { id: b.id, score, why };
+    });
+    if (JSON.stringify(related) !== JSON.stringify(a.related)) { a.related = related; changed.push(a); }
+  }
+  if (changed.length) persistSoon(changed);
 }
 let persistT = 0;
-function persistAllSoon() {
+const unsaved = new Set();
+function persistSoon(docs) {
+  docs.forEach((d) => unsaved.add(d.id));
   clearTimeout(persistT);
-  persistT = setTimeout(() => { for (const d of lib.docs.values()) if (!isWorking(d)) dbPut("docs", d); }, 800);
+  persistT = setTimeout(async () => {
+    const ids = [...unsaved];
+    unsaved.clear();
+    for (const id of ids) { const d = lib.docs.get(id); if (d && !isWorking(d)) await dbPut("docs", d); }
+  }, 800);
 }
 
+let dupKey = "", dupGroups = [];
 export function findDuplicates() {
   const all = [...lib.docs.values()].filter((d) => d.state === "completed" || d.state === "review");
+  // the screen asks often; only compare again when a document, a title or a dismissal changed
+  const key = all.map((d) => `${d.id}|${d.hash}|${d.title}`).join("\n") + "#" + lib.dismissed.join(",");
+  if (key !== dupKey) { dupGroups = compareAll(all); dupKey = key; }
+  return dupGroups;
+}
+function compareAll(all) {
   const seenHash = new Set();
   const ds = all.filter((d) => { if (!d.hash) return true; if (seenHash.has(d.hash)) return false; seenHash.add(d.hash); return true; });
   const groups = [];
@@ -254,10 +299,11 @@ export function findDuplicates() {
   ds.forEach((d) => { const r = find(d.id); const a = buckets.get(r) || []; a.push(d); buckets.set(r, a); });
   for (const [r, g] of buckets) if (g.length > 1 && !g.every((d) => used.has(d.id))) groups.push({ kind: "Very similar content", ids: g.map((d) => d.id), score: pairScore.get(r) || 0.7 });
   const inGroup = new Set(groups.flatMap((g) => g.ids));
+  const words = ds.map((d) => T.titleWords(d.title));
   for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
     const a = ds[i], b = ds[j];
     if (inGroup.has(a.id) && inGroup.has(b.id)) continue;
-    if (T.titleSim(a.title, b.title) >= 0.85 && a.hash !== b.hash) groups.push({ kind: "Similar titles", ids: [a.id, b.id], score: 0.6 });
+    if (T.wordSetSim(words[i], words[j]) >= 0.85 && a.hash !== b.hash) groups.push({ kind: "Similar titles", ids: [a.id, b.id], score: 0.6 });
   }
   return groups.map((g) => ({ ...g, key: g.ids.slice().sort().join("|") })).filter((g) => !lib.dismissed.includes(g.key));
 }
