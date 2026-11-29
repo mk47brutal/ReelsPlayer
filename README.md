@@ -22,16 +22,16 @@ The Android APK was built from newer code than the Windows installer, so some fe
 - Playback speed, sleep timer, "Fill screen" mode, fullscreen on desktop
 
 **Music and Photos**
-- Music mode with a spinning-disc player, artist/album info; background playback with notification and lock-screen controls on Android
+- Music mode with a record-sleeve and vinyl player, previous/next controls, artist/album info; background playback with notification and lock-screen controls on Android
 - Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
 
 **Documents (new)**
 - Tap **Docs** at the top to open a self-organizing document library: add PDF, Word (.docx), EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files with the **+** button
 - Everything is read on your device and nothing is uploaded: each file is read, its language, keywords and a short summary are found, and it is filed automatically into a category (Education, Research, Manuals & Guides, Business, Books & Reading, and so on) and a subject
-- **Android:** tap the folder button (📂) in Docs to scan one folder. You choose it once; ReelPlay imports the supported documents inside it and its subfolders (up to 500 files, each under 200 MB), skips ones already in your library, and never gets access to the rest of your files
+- **Android:** tap the folder button (📂) in Docs to scan one folder. You choose it once; ReelPlay imports the supported documents inside it and its subfolders (up to 500 new files per scan, each under 200 MB), skips ones already in your library, and never gets access to the rest of your files
 - Search by words, topic or plain phrases such as "notes about networking" or "pdfs I haven't read" (it also searches inside the full text)
 - A **Needs review** list for files it isn't sure about: pick the right category once and it learns from your choice
-- Related documents, duplicate finder, your own collections, notes and bookmarks, and a reader that remembers where you stopped (page view for PDFs, text view with adjustable size for everything)
+- Related documents, duplicate finder, your own collections, notes and bookmarks, and a reader that remembers where you stopped (page view with zoom for PDFs; formatted Word, EPUB, Markdown, web and CSV files with themes, text settings, contents and search; plain text view as an option)
 
 **Library**
 - Likes, playlists (separate for videos and music), search, folder tabs

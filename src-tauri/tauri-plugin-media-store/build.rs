@@ -3,6 +3,8 @@ const COMMANDS: &[&str] = &[
     "request_video_permissions",
     "prepare_video",
     "pick_document_folder",
+    "copy_document",
+    "clear_document_copies",
 ];
 
 fn main() {

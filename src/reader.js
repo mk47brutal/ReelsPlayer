@@ -751,7 +751,7 @@ const lum = (hex) => {
 };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-export function mountRichReader({ host, doc, v, L, toast, onPlain }) {
+export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   injectCss();
   let dead = false;
   let content = null;
@@ -776,6 +776,11 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain }) {
   const bMark = mk("button", "rr-b"); bMark.innerHTML = ICO.mark; bMark.setAttribute("aria-label", "Bookmark this spot");
   const bAa = mk("button", "rr-b", "Aa"); bAa.setAttribute("aria-label", "Reading settings");
   top.append(bTocBtn, bFind, ttl, bMark, bAa);
+  if (onBack) {
+    const bBack = mk("button", "rr-b", "\u2190"); bBack.setAttribute("aria-label", "Back");
+    bBack.onclick = onBack;
+    top.prepend(bBack);
+  }
 
   const find = mk("div", "rr-find");
   const fIn = mk("input"); fIn.type = "text"; fIn.setAttribute("enterkeyhint", "search"); fIn.placeholder = "Find in document"; fIn.setAttribute("autocomplete", "off");

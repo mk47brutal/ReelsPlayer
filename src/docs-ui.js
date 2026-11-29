@@ -20,6 +20,10 @@ let root = null, body = null, titleEl = null, backBtn = null, stack = [{ t: "hom
 const CSS = `
 #docsApp{position:fixed;inset:0;z-index:3000;display:none;flex-direction:column;background:var(--bg,#0a0b10);color:#fff;font-family:inherit;-webkit-tap-highlight-color:transparent}
 #docsApp.open{display:flex}
+#docsApp.rich .dx-h{display:none}
+#docsApp.rich .rr-top{padding-top:calc(max(env(safe-area-inset-top,0px),10px) + 6px)}
+#docsApp.rich .rr-find{top:calc(max(env(safe-area-inset-top,0px),10px) + 61px)}
+#docsApp.rich .rr-page{padding-top:calc(env(safe-area-inset-top,0px) + 86px)}
 :where(#docsApp button){font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .dx-h{display:flex;align-items:center;gap:6px;padding:calc(max(env(safe-area-inset-top,0px),10px) + 6px) 10px 8px;border-bottom:1px solid var(--line,rgba(255,255,255,.08))}
 .dx-h .ttl{flex:1;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,7 +97,7 @@ function build() {
   css();
   root = el("div");
   root.id = "docsApp";
-  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents">\uD83D\uDCC2</button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple accept="${ACCEPT}" hidden>`;
+  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple accept="${ACCEPT}" hidden>`;
   document.body.appendChild(root);
   body = root.querySelector("#dxBody");
   titleEl = root.querySelector("#dxTitle");
@@ -122,45 +126,62 @@ async function addFiles(files) {
   render();
 }
 
-// Android: pick one folder, then import every supported document inside it (subfolders included).
-// The native side copies the files into temporary app storage; here we turn them into File objects and
-// hand them to the same importer the + button uses.
+// Android: pick one folder. The native side only lists it; each file we may need is then copied to
+// temporary storage, imported, and the copy deleted before the next one.
+const MAX_NEW_PER_SCAN = 500;
+const clearCopies = () => invoke("plugin:media-store|clear_document_copies").catch((e) => console.warn("cleanup failed", e));
+async function readScanned(f) {
+  const { path } = await invoke("plugin:media-store|copy_document", { uri: f.uri });
+  const r = await fetch(convertFileSrc(path), { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const blob = await r.blob();
+  // new File() takes its own snapshot of the bytes, so the temporary copy can be removed afterwards
+  return new File([await blob.arrayBuffer()], f.name, { type: blob.type, lastModified: f.modified || Date.now() });
+}
 async function scanFolder() {
   if (scanning) { toast("Already scanning\u2026"); return; }
   scanning = true;
+  let copied = false;
   try {
     const res = await invoke("plugin:media-store|pick_document_folder", { extensions: SUPPORTED });
     if (!res || res.cancelled) return;
-    const known = new Set([...lib.docs.values()].map((d) => d.name + "|" + d.size));
     const found = res.files || [];
-    const fresh = found.filter((f) => !known.has(f.name + "|" + f.size));
     if (!found.length) { toast("No supported documents found in that folder", 3600); return; }
-    if (!fresh.length) { toast("Everything in that folder is already in your library", 3600); return; }
-    let added = 0, failed = 0;
-    for (let i = 0; i < fresh.length; i += 5) {
-      toast(`Reading files\u2026 ${Math.min(i + 5, fresh.length)} of ${fresh.length}`, 60000);
-      const batch = [];
-      for (const f of fresh.slice(i, i + 5)) {
-        try {
-          const r = await fetch(convertFileSrc(f.path));
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          const blob = await r.blob();
-          batch.push(new File([blob], f.name, { type: blob.type, lastModified: f.modified || Date.now() }));
-        } catch (e) { failed++; console.warn("could not read", f.name, e); }
+    let added = 0, failed = 0, already = 0, more = false;
+    for (let i = 0; i < found.length; i++) {
+      const f = found[i];
+      const twins = [...lib.docs.values()].filter((d) => d.name === f.name && d.size === f.size);
+      // same name, size and date: already imported, no need to copy it
+      if (f.modified && twins.some((d) => d.fileModified === f.modified)) { already++; continue; }
+      if (added >= MAX_NEW_PER_SCAN) { more = true; break; }
+      toast(`Checking ${i + 1} of ${found.length}\u2026`, 60000);
+      try {
+        copied = true;
+        const file = await readScanned(f);
+        let same = false;
+        for (const d of twins) if (await L.sameContent(file, d)) { same = true; break; }
+        if (same) already++;
+        else added += (await L.importFiles([file])).added.length;
+      } catch (e) {
+        failed++;
+        console.warn("could not import", f.name, e);
+      } finally {
+        await clearCopies();
       }
-      if (batch.length) { const out = await L.importFiles(batch); added += out.added.length; }
     }
-    let msg = `Added ${added} document${added === 1 ? "" : "s"} \u2014 organizing\u2026`;
-    const skippedKnown = found.length - fresh.length;
-    if (skippedKnown) msg += ` (${skippedKnown} already there)`;
-    if (res.limitReached) msg += " Stopped at 500 files; scan a smaller folder for the rest.";
+    let msg = added ? `Added ${added} document${added === 1 ? "" : "s"} \u2014 organizing\u2026` : "No new documents added.";
+    if (already) msg += ` ${already} already there.`;
     if (failed) msg += ` ${failed} could not be read.`;
+    if (more) msg += ` Stopped after ${MAX_NEW_PER_SCAN} new files; scan again for the rest.`;
+    else if (res.limitReached) msg += " This folder is very large; try a smaller one for the rest.";
+    if (res.tooBig) msg += ` ${res.tooBig} over 200 MB skipped.`;
     toast(msg, 5200);
     if (stack[stack.length - 1].t !== "read") render();
   } catch (e) {
     console.warn("folder scan failed", e);
     toast("Could not scan the folder: " + ((e && e.message) || e), 4200);
   } finally {
+    if (copied) await clearCopies();
     scanning = false;
   }
 }
@@ -262,7 +283,16 @@ async function renderHome(out) {
   if (query) return renderSearch(out);
   if (!all.length) {
     const em = empty("Your document library is empty", "Add PDFs, Word files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
-    if (IS_ANDROID) { const sb = el("button", "dx-btn", "Scan a folder"); sb.style.margin = "10px 0 0 8px"; sb.onclick = scanFolder; em.appendChild(sb); }
+    if (IS_ANDROID) {
+      const sb = el("button", "dx-btn ghost", "Scan a folder");
+      sb.onclick = scanFolder;
+      const col = el("div");
+      col.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:10px;max-width:220px;margin:14px auto 0";
+      em.querySelectorAll("button").forEach((x) => col.appendChild(x));
+      col.appendChild(sb);
+      col.querySelectorAll("button").forEach((x) => x.style.setProperty("margin", "0", "important"));
+      em.appendChild(col);
+    }
     out.appendChild(em);
     return;
   }
@@ -509,9 +539,11 @@ async function viewReader(v) {
     // Formatted reader (Word, EPUB, Markdown, web pages, ...): it builds its own toolbar and page.
     const r = mountRichReader({
       host: body, doc: d, v, L, toast,
+      onBack: back,
       onPlain: () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); },
     });
-    readerCleanup = () => { r.stop(); restore(); };
+    root.classList.add("rich"); // the reader has its own bar, so hide the Docs header
+    readerCleanup = () => { r.stop(); root.classList.remove("rich"); restore(); };
     return;
   }
   const mk = (label, fn) => { const b = el("button", "dx-chip", esc(label)); b.onclick = fn; bar.appendChild(b); return b; };

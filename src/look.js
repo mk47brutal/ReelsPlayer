@@ -175,6 +175,7 @@ body #docsApp{background:var(--grain),var(--ink);color:var(--paper)}
 #docsApp .dx-sec{color:var(--clay)}
 #docsApp .dx-empty{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--clay)}
 #docsApp .dx-empty b{font-family:var(--serif);font-weight:600;font-size:22px;color:var(--paper);letter-spacing:-.01em}
+#docsApp .dx-btn.ghost{color:var(--paper)!important}
 #docsApp .dx-empty .dx-btn{margin-top:14px!important}
 #docsApp .dx-btn{background:var(--ember);color:#24130d;font-weight:700;border-radius:14px 14px 14px 5px}
 #docsApp .dx-toast,body .dx-toast{background:rgba(36,27,22,.95);color:var(--paper);border:1px solid var(--rule)}
