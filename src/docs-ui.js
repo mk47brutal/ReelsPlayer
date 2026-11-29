@@ -2,6 +2,7 @@
 // It is a full-screen overlay on top of the player, so it never touches the reels code.
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import * as L from "./lib.js";
+import { RICH_FORMATS, mountRichReader } from "./reader.js";
 import { CATEGORIES, TYPES, ONTOLOGY } from "./classify.js";
 import { SUPPORTED, loadPdfJs } from "./extract.js";
 
@@ -503,9 +504,23 @@ async function viewReader(v) {
   const restore = () => { body.style.position = ""; body.style.padding = ""; body.style.overflow = ""; };
 
   const isPdf = d.format === "pdf" && !d.scanned;
-  let mode = v.mode || (isPdf ? "pages" : "text");
+  let mode = v.mode || (isPdf ? "pages" : RICH_FORMATS.has(d.format) ? "rich" : "text");
+  if (mode === "rich") {
+    // Formatted reader (Word, EPUB, Markdown, web pages, ...): it builds its own toolbar and page.
+    const r = mountRichReader({
+      host: body, doc: d, v, L, toast,
+      onPlain: () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); },
+    });
+    readerCleanup = () => { r.stop(); restore(); };
+    return;
+  }
   const mk = (label, fn) => { const b = el("button", "dx-chip", esc(label)); b.onclick = fn; bar.appendChild(b); return b; };
   if (isPdf) mk(mode === "pages" ? "Text view" : "Page view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: mode === "pages" ? "text" : "pages", at: {} }; render(); });
+  if (!isPdf && RICH_FORMATS.has(d.format)) mk("Formatted view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "rich", at: {} }; render(); });
+  if (mode === "pages") {
+    mk("\uFF0B", () => { scroller._zoom && toast("Zoom " + Math.round(scroller._zoom((scroller._zoomNow ? scroller._zoomNow() : 1) + 0.5) * 100) + "%", 900); });
+    mk("\u2212", () => { scroller._zoom && toast("Zoom " + Math.round(scroller._zoom((scroller._zoomNow ? scroller._zoomNow() : 1) - 0.5) * 100) + "%", 900); });
+  }
   let fontSize = Number(localStorage.getItem("reelplay.docFont")) || 17;
   if (mode === "text") {
     mk("A\u2212", () => { fontSize = Math.max(12, fontSize - 1); localStorage.setItem("reelplay.docFont", fontSize); const t = scroller.querySelector(".dx-text"); if (t) t.style.fontSize = fontSize + "px"; });
@@ -558,7 +573,27 @@ async function renderPdf(d, v, scroller, pgn, onPage) {
   const vp1 = first.getViewport({ scale: 1 });
   const holders = [];
   const rendered = new Map();
-  const width = () => Math.min(scroller.clientWidth - 16, 900) || 320;
+  let zoom = 1;
+  const width = () => (Math.min(scroller.clientWidth - 16, 900) || 320) * zoom;
+  scroller.style.overflowX = "auto";
+  // zoom: resize every page, throw away the rendered canvases and let the observer redraw the visible ones sharply
+  scroller._zoom = (z) => {
+    const nz = Math.max(1, Math.min(3.5, z));
+    if (nz === zoom) return zoom;
+    const fy = scroller.scrollHeight ? scroller.scrollTop / scroller.scrollHeight : 0;
+    zoom = nz;
+    rendered.clear();
+    holders.forEach((h) => {
+      h.innerHTML = "";
+      h.style.width = width() + "px";
+      h.style.height = Math.round((width() * vp1.height) / vp1.width) + "px";
+      io.unobserve(h);
+      io.observe(h);
+    });
+    scroller.scrollTop = fy * scroller.scrollHeight;
+    return zoom;
+  };
+  scroller._zoomNow = () => zoom;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   for (let i = 1; i <= pdf.numPages; i++) {
     const h = el("div", "dx-pg");
@@ -568,6 +603,7 @@ async function renderPdf(d, v, scroller, pgn, onPage) {
     scroller.appendChild(h);
     holders.push(h);
   }
+  let io; // assigned below; the zoom helper above uses it
   const draw = async (i) => {
     if (rendered.has(i)) return;
     rendered.set(i, true);
@@ -589,7 +625,7 @@ async function renderPdf(d, v, scroller, pgn, onPage) {
     } catch (e) { rendered.delete(i); }
   };
   const drop = (i) => { if (!rendered.has(i)) return; rendered.delete(i); const h = holders[i - 1]; if (h) h.innerHTML = ""; };
-  const io = new IntersectionObserver((es) => {
+  io = new IntersectionObserver((es) => {
     es.forEach((en) => { const i = Number(en.target.dataset.p); if (en.isIntersecting) draw(i); else drop(i); });
   }, { root: scroller, rootMargin: "120% 0px" });
   holders.forEach((h) => io.observe(h));
