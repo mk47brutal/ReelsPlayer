@@ -27,6 +27,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # the action's default list includes the retired "tools" package, which makes sdkmanager fail
+          packages: "platform-tools"
 
       - name: Install Android NDK
         run: |
