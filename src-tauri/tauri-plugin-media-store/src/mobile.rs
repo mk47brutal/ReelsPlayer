@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Runtime,
 };
 
-use crate::models::{PickFolderResponse, ScanResponse, VideoFile};
+use crate::models::{CopyDocumentResponse, PickFolderResponse, ScanResponse, VideoFile};
 
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_media_store);
@@ -69,6 +69,19 @@ impl<R: Runtime> MediaStore<R> {
     pub fn prepare_video(&self, uri: String) -> crate::Result<String> {
         self.0
             .run_mobile_plugin("prepareVideo", PrepareVideoArgs { uri })
+            .map_err(crate::Error::from)
+    }
+
+    pub fn copy_document(&self, uri: String) -> crate::Result<CopyDocumentResponse> {
+        self.0
+            .run_mobile_plugin("copyDocument", PrepareVideoArgs { uri })
+            .map_err(crate::Error::from)
+    }
+
+    pub fn clear_document_copies(&self) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin::<serde_json::Value>("clearDocumentCopies", ())
+            .map(|_| ())
             .map_err(crate::Error::from)
     }
 

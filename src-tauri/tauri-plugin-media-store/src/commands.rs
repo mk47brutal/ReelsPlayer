@@ -1,6 +1,6 @@
 use tauri::{command, AppHandle, Runtime};
 
-use crate::models::{PickFolderResponse, VideoFile};
+use crate::models::{CopyDocumentResponse, PickFolderResponse, VideoFile};
 use crate::MediaStoreExt;
 use crate::Result;
 
@@ -32,4 +32,17 @@ pub(crate) async fn pick_document_folder<R: Runtime>(
     extensions: Vec<String>,
 ) -> Result<PickFolderResponse> {
     app.media_store().pick_document_folder(extensions)
+}
+
+#[command]
+pub(crate) async fn copy_document<R: Runtime>(
+    app: AppHandle<R>,
+    uri: String,
+) -> Result<CopyDocumentResponse> {
+    app.media_store().copy_document(uri)
+}
+
+#[command]
+pub(crate) async fn clear_document_copies<R: Runtime>(app: AppHandle<R>) -> Result<()> {
+    app.media_store().clear_document_copies()
 }

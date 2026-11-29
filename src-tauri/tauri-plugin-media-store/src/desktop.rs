@@ -1,7 +1,7 @@
 use serde::de::DeserializeOwned;
 use tauri::{plugin::PluginApi, AppHandle, Runtime};
 
-use crate::models::{PickFolderResponse, VideoFile};
+use crate::models::{CopyDocumentResponse, PickFolderResponse, VideoFile};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     app: &AppHandle<R>,
@@ -23,6 +23,14 @@ impl<R: Runtime> MediaStore<R> {
 
     pub fn prepare_video(&self, uri: String) -> crate::Result<String> {
         Ok(uri)
+    }
+
+    pub fn copy_document(&self, uri: String) -> crate::Result<CopyDocumentResponse> {
+        Ok(CopyDocumentResponse { path: uri })
+    }
+
+    pub fn clear_document_copies(&self) -> crate::Result<()> {
+        Ok(())
     }
 
     pub fn pick_document_folder(&self, _extensions: Vec<String>) -> crate::Result<PickFolderResponse> {

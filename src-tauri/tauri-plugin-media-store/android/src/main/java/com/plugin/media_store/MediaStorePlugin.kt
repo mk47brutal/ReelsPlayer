@@ -35,6 +35,14 @@ class PickFolderArgs {
     var extensions: Array<String> = arrayOf()
 }
 
+@InvokeArg
+class CopyDocumentArgs {
+    var uri: String = ""
+}
+
+private const val MAX_DOCUMENT_BYTES = 200L * 1024L * 1024L
+private const val MAX_LISTED_DOCUMENTS = 5000
+
 @TauriPlugin(
     permissions = [
         Permission(
@@ -284,17 +292,15 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(cancelled)
             return
         }
+        // Only list the files here. Each one is copied later, only if the app needs it.
         scope.launch {
             try {
-                val outDir = File(activity.cacheDir, "reelplay_docs")
-                // Start clean so old copies from earlier scans never pile up.
-                outDir.deleteRecursively()
-                if (!outDir.mkdirs()) throw IllegalStateException("Could not create temporary folder")
-
+                clearDocumentDir()
+                scannedDocuments.clear()
                 val files = JSONArray()
                 val limits = ScanLimits()
                 val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-                walkFolder(treeUri, rootId, outDir, files, limits, 0)
+                walkFolder(treeUri, rootId, files, limits, 0)
 
                 val response = JSObject()
                 response.put("cancelled", false)
@@ -308,6 +314,63 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    // URI -> file name, for the files found by the latest scan. Nothing else can be copied.
+    private val scannedDocuments = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun documentDir() = File(activity.cacheDir, "reelplay_docs")
+
+    private fun clearDocumentDir() {
+        documentDir().deleteRecursively()
+    }
+
+    @Command
+    fun copyDocument(invoke: Invoke) {
+        val uri = invoke.parseArgs(CopyDocumentArgs::class.java).uri
+        scope.launch {
+            try {
+                val name = scannedDocuments[uri] ?: throw IllegalStateException("File was not part of the latest scan")
+                val dir = documentDir()
+                if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("Could not create temporary folder")
+                val safeName = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").takeLast(120)
+                val target = File(dir, safeName)
+                try {
+                    val input = activity.contentResolver.openInputStream(Uri.parse(uri))
+                        ?: throw IllegalStateException("Could not open the file")
+                    var total = 0L
+                    input.use { stream ->
+                        FileOutputStream(target).use { out ->
+                            val buffer = ByteArray(256 * 1024)
+                            while (true) {
+                                val n = stream.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                // some providers report no size, so enforce the limit while copying too
+                                if (total > MAX_DOCUMENT_BYTES) throw IllegalStateException("File is too large")
+                                out.write(buffer, 0, n)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    target.delete()
+                    throw e
+                }
+                val response = JSObject()
+                response.put("path", target.absolutePath)
+                invoke.resolve(response)
+            } catch (e: Exception) {
+                invoke.reject("Could not copy the file: ${e.message}")
+            }
+        }
+    }
+
+    @Command
+    fun clearDocumentCopies(invoke: Invoke) {
+        scope.launch {
+            clearDocumentDir()
+            invoke.resolve(JSObject())
+        }
+    }
+
     private class ScanLimits {
         var count = 0
         var hitLimit = false
@@ -317,7 +380,6 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
     private fun walkFolder(
         treeUri: Uri,
         parentDocId: String,
-        outDir: File,
         files: JSONArray,
         limits: ScanLimits,
         depth: Int
@@ -350,31 +412,21 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
         for (e in entries) {
             if (limits.hitLimit) return
             if (e.mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                if (!e.name.startsWith(".")) walkFolder(treeUri, e.id, outDir, files, limits, depth + 1)
+                if (!e.name.startsWith(".")) walkFolder(treeUri, e.id, files, limits, depth + 1)
                 continue
             }
             val ext = e.name.substringAfterLast('.', "").lowercase()
             if (ext.isEmpty() || !wantedExtensions.contains(ext)) continue
-            if (e.size > 200L * 1024L * 1024L) { limits.tooBig++; continue }
-            if (limits.count >= 500) { limits.hitLimit = true; return }
+            if (e.size > MAX_DOCUMENT_BYTES) { limits.tooBig++; continue }
+            if (limits.count >= MAX_LISTED_DOCUMENTS) { limits.hitLimit = true; return }
 
-            val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id)
-            val safeName = e.name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
-            val target = File(outDir, "${limits.count}_$safeName")
-            try {
-                val input = activity.contentResolver.openInputStream(docUri) ?: continue
-                input.use { stream ->
-                    FileOutputStream(target).use { out -> stream.copyTo(out, 256 * 1024) }
-                }
-            } catch (ex: Exception) {
-                target.delete()
-                continue
-            }
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id).toString()
+            scannedDocuments[docUri] = e.name
             limits.count++
             val item = JSObject()
             item.put("name", e.name)
-            item.put("path", target.absolutePath)
-            item.put("size", target.length())
+            item.put("uri", docUri)
+            item.put("size", e.size)
             item.put("modified", e.modified)
             files.put(item)
         }

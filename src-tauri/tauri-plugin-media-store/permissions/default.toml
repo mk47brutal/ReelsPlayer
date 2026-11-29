@@ -6,5 +6,7 @@ permissions = [
   "allow-scan-videos",
   "allow-request-video-permissions",
   "allow-prepare-video",
-  "allow-pick-document-folder"
+  "allow-pick-document-folder",
+  "allow-copy-document",
+  "allow-clear-document-copies"
 ]

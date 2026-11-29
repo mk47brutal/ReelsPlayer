@@ -39,6 +39,15 @@ const sha256 = async (buf) => {
   }
 };
 
+// True when this file has exactly the same bytes as a document already in the library.
+export async function sameContent(file, doc) {
+  const blob = await dbGet("blobs", doc.id);
+  if (!blob || blob.size !== file.size) return false;
+  const [a, b] = await Promise.all([file.arrayBuffer(), blob.arrayBuffer()]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
 export async function importFiles(files) {
   const skipped = [];
   const added = [];

@@ -36,7 +36,9 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::scan_videos,
             commands::request_video_permissions,
             commands::prepare_video,
-            commands::pick_document_folder
+            commands::pick_document_folder,
+            commands::copy_document,
+            commands::clear_document_copies
         ])
         .setup(|app, api| {
             #[cfg(mobile)]

@@ -295,6 +295,42 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the clear_document_copies command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-clear-document-copies",
+          "markdownDescription": "Enables the clear_document_copies command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the clear_document_copies command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-clear-document-copies",
+          "markdownDescription": "Denies the clear_document_copies command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the copy_document command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-copy-document",
+          "markdownDescription": "Enables the copy_document command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the copy_document command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-copy-document",
+          "markdownDescription": "Denies the copy_document command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the pick_document_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-pick-document-folder",
+          "markdownDescription": "Enables the pick_document_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the pick_document_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-pick-document-folder",
+          "markdownDescription": "Denies the pick_document_folder command without any pre-configured scope."
+        },
+        {
           "description": "Enables the prepare_video command without any pre-configured scope.",
           "type": "string",
           "const": "allow-prepare-video",
@@ -331,10 +367,10 @@
           "markdownDescription": "Denies the scan_videos command without any pre-configured scope."
         },
         {
-          "description": "Allows scanning videos, requesting video library access, and preparing a selected video for playback.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`",
+          "description": "Allows scanning videos, requesting video library access, preparing a selected video for playback, and choosing a folder of documents to import.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`\n- `allow-pick-document-folder`\n- `allow-copy-document`\n- `allow-clear-document-copies`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Allows scanning videos, requesting video library access, and preparing a selected video for playback.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`"
+          "markdownDescription": "Allows scanning videos, requesting video library access, preparing a selected video for playback, and choosing a folder of documents to import.\n#### This default permission set includes:\n\n- `allow-scan-videos`\n- `allow-request-video-permissions`\n- `allow-prepare-video`\n- `allow-pick-document-folder`\n- `allow-copy-document`\n- `allow-clear-document-copies`"
         }
       ]
     }

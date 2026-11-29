@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-clear-document-copies"
+description = "Enables the clear_document_copies command without any pre-configured scope."
+commands.allow = ["clear_document_copies"]
+
+[[permission]]
+identifier = "deny-clear-document-copies"
+description = "Denies the clear_document_copies command without any pre-configured scope."
+commands.deny = ["clear_document_copies"]

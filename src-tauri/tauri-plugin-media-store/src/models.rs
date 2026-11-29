@@ -31,7 +31,7 @@ pub struct ScanResponse {
 #[serde(rename_all = "camelCase")]
 pub struct PickedFile {
     pub name: String,
-    pub path: String,
+    pub uri: String,
     #[serde(default)]
     pub size: i64,
     #[serde(default)]
@@ -49,4 +49,9 @@ pub struct PickFolderResponse {
     pub limit_reached: bool,
     #[serde(default)]
     pub too_big: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CopyDocumentResponse {
+    pub path: String,
 }
