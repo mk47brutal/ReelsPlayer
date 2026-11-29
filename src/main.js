@@ -240,8 +240,6 @@ function saveProgress(force) {
 }
 
 function playVideo(v, dir) {
-  if (dir) swipeGhost(dir); // freeze the outgoing frame so it can slide away while the new video slides in
-  releasePreload();
   saveProgress(true);
   ready = false;
   current = v;
@@ -258,13 +256,13 @@ function playVideo(v, dir) {
   // 1) try the real file path (fast, no copy); 2) fall back to a cached copy.
   if (isAndroid) {
     v._copyTried = false;
-    player.pause();
-    player.removeAttribute("src");
-    player.load();
     if (v.filePath) {
-      player.src = convertFileSrc(v.filePath);
+      player.src = convertFileSrc(v.filePath); // setting src replaces the old video by itself
       tryPlay();
     } else {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
       loadViaCopy(v, requestId);
     }
   } else {
@@ -1052,8 +1050,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 @keyframes reelInPrev{from{transform:translateY(-34%) scale(.95);opacity:0}to{transform:none;opacity:1}}
 @keyframes modeInR{from{transform:translateX(16%);opacity:0}to{transform:none;opacity:1}}
 @keyframes modeInL{from{transform:translateX(-16%);opacity:0}to{transform:none;opacity:1}}
-#vwrap.in-next{animation:reelInNext .42s var(--ease)}
-#vwrap.in-prev{animation:reelInPrev .42s var(--ease)}
+#vwrap.in-next{animation:reelInNext .22s var(--ease)}
+#vwrap.in-prev{animation:reelInPrev .22s var(--ease)}
 #vwrap.m-r{animation:modeInR .4s var(--ease)}
 #vwrap.m-l{animation:modeInL .4s var(--ease)}
 #modebar button{transition:color .25s}
@@ -1669,18 +1667,7 @@ function injectTheme() {
   vwp.addEventListener("pointerup", endDrag);
   vwp.addEventListener("pointercancel", endDrag);
 
-  // soft fade-in for each new video (never leaves it hidden: fallback timer)
-  let fadeT = 0;
-  const showV = () => { clearTimeout(fadeT); player.style.opacity = "1"; };
-  player.addEventListener("loadstart", () => {
-    applySubs(current);
-    player.style.transition = "none";
-    player.style.opacity = "0";
-    requestAnimationFrame(() => { player.style.transition = "opacity .35s ease"; });
-    clearTimeout(fadeT);
-    fadeT = setTimeout(showV, 1800);
-  });
-  ["loadeddata", "canplay", "error", "emptied"].forEach((ev) => player.addEventListener(ev, showV));
+  player.addEventListener("loadstart", () => applySubs(current));
 
   // gallery + viewer
   const gal = document.createElement("div");
@@ -3234,121 +3221,12 @@ function buildShell() {
   applyLayers();
 }
 
-/* ---------- feed effects: true swipe transition, blurred backdrop, preload ---------- */
-let bgc = null, bctx = null, ghost = null, preEl = null, preUrl = "", lastBlur = 0;
-
-function isLetterboxed() {
-  if (settings.mode !== "video" || settings.fill || !player.videoWidth || !stage.clientHeight) return false;
-  return Math.abs(player.videoWidth / player.videoHeight - stage.clientWidth / stage.clientHeight) > 0.06;
-}
-// A tiny copy of the current frame, scaled up and blurred behind a letterboxed video (instead of black bars).
-function paintBlur() {
-  if (!bgc) return;
-  const on = isLetterboxed() && player.readyState >= 2;
-  bgc.style.opacity = on ? "1" : "0";
-  if (!on) return;
-  const W = 36, H = Math.max(24, Math.round((W * stage.clientHeight) / stage.clientWidth));
-  if (bgc.width !== W || bgc.height !== H) { bgc.width = W; bgc.height = H; }
-  const sc = Math.max(W / player.videoWidth, H / player.videoHeight);
-  const dw = player.videoWidth * sc, dh = player.videoHeight * sc;
-  try {
-    bctx.drawImage(player, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    bctx.fillStyle = "rgba(0,0,0,.4)";
-    bctx.fillRect(0, 0, W, H);
-  } catch (e) { /* ignore */ }
-}
-// Draws the frame you are leaving onto a canvas that slides out while the next video slides in.
-function swipeGhost(dir) {
-  if (!ghost || settings.mode !== "video" || !player.videoWidth || player.readyState < 2) return;
-  try {
-    const dpr = 1;
-    const W = Math.round(stage.clientWidth * dpr), H = Math.round(stage.clientHeight * dpr);
-    ghost.width = W;
-    ghost.height = H;
-    const c = ghost.getContext("2d");
-    c.fillStyle = "#000";
-    c.fillRect(0, 0, W, H);
-    const vw = player.videoWidth, vh = player.videoHeight;
-    const contain = Math.min(W / vw, H / vh), cover = Math.max(W / vw, H / vh);
-    const sc = settings.fill ? cover : contain;
-    // reuse the tiny background frame: stretching it looks soft without an expensive live blur
-    if (!settings.fill && cover - contain > 0.02 * cover && bgc && bgc.width && bgc.style.opacity === "1") c.drawImage(bgc, 0, 0, W, H);
-    c.drawImage(player, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
-    let off = 0;
-    try { off = new DOMMatrix(getComputedStyle($("vwrap")).transform).m42 || 0; } catch (e) { /* ignore */ }
-    ghost.style.setProperty("--off", off + "px");
-    ghost.style.display = "block";
-    ghost.classList.remove("outN", "outP");
-    void ghost.offsetWidth;
-    ghost.classList.add(dir === "next" ? "outN" : "outP");
-    clearTimeout(ghost._t);
-    ghost._t = setTimeout(() => { ghost.style.display = "none"; ghost.classList.remove("outN", "outP"); }, 300);
-  } catch (e) { console.warn("swipeGhost failed:", e); }
-}
-// Warm up the next video in the background so it starts quicker.
-function releasePreload() {
-  if (!preEl) return;
-  try { preEl.removeAttribute("src"); preEl.load(); } catch (e) { /* ignore */ }
-  preUrl = "";
-}
-function preloadNext() {
-  try {
-    if (settings.mode !== "video" || queue.length < 2 || player.paused) return;
-    const nx = queue[(idx + 1) % queue.length];
-    if (!nx || nx === current) return;
-    const src = isAndroid ? (nx.filePath ? convertFileSrc(nx.filePath) : null) : convertFileSrc(nx.filePath || nx.path);
-    if (!src || src === preUrl) return;
-    if (!preEl) {
-      preEl = document.createElement("video");
-      preEl.muted = true;
-      preEl.preload = "auto";
-      preEl.playsInline = true;
-      preEl.style.cssText = "position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:0;pointer-events:none";
-      document.body.appendChild(preEl);
-    }
-    preUrl = src;
-    preEl.src = src;
-    preEl.load();
-  } catch (e) { /* ignore */ }
-}
-function injectFeedFx() {
-  const css = document.createElement("style");
-  css.textContent = `
-  #v{background:transparent!important;position:relative;z-index:1}
-  #vwrap{background:#000}
-  #bgblur{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;opacity:0;pointer-events:none;transform:scale(1.25);transition:opacity .5s ease}
-  #ghost{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none;display:none;will-change:transform}
-  @keyframes gOutN{from{transform:translateY(var(--off,0px))}to{transform:translateY(-100%)}}
-  @keyframes gOutP{from{transform:translateY(var(--off,0px))}to{transform:translateY(100%)}}
-  #ghost.outN{animation:gOutN .26s var(--ease) both}
-  #ghost.outP{animation:gOutP .26s var(--ease) both}
-  @keyframes pushInN{from{transform:translateY(100%)}to{transform:none}}
-  @keyframes pushInP{from{transform:translateY(-100%)}to{transform:none}}
-  html[data-mode=video] #vwrap.in-next{animation:pushInN .26s var(--ease)}
-  html[data-mode=video] #vwrap.in-prev{animation:pushInP .26s var(--ease)}
-  `;
-  document.head.appendChild(css);
-  bgc = document.createElement("canvas");
-  bgc.id = "bgblur";
-  bctx = bgc.getContext("2d");
-  $("vwrap").insertBefore(bgc, player);
-  ghost = document.createElement("canvas");
-  ghost.id = "ghost";
-  stage.appendChild(ghost);
-  let t = 0;
-  player.addEventListener("timeupdate", () => { const n = performance.now(); if (n - t > 500) { t = n; paintBlur(); } });
-  ["loadeddata", "seeked", "playing"].forEach((ev) => player.addEventListener(ev, paintBlur));
-  player.addEventListener("playing", () => { clearTimeout(injectFeedFx._p); injectFeedFx._p = setTimeout(preloadNext, 700); });
-  addEventListener("resize", paintBlur);
-}
-
 /* ---------- init ---------- */
 try {
   const lm = window.ReelNative && window.ReelNative.consumeLaunchMode && window.ReelNative.consumeLaunchMode();
   if (lm && MODE_KIND[lm]) { settings.mode = lm; settings.filter = "all"; saveSettings(); }
 } catch (e) { /* not on Android */ }
 injectMusicUI();
-injectFeedFx();
 if (MODERN_SHELL) buildShell();
 player.addEventListener("pause", () => stage.classList.remove("idle"));
 player.volume = settings.volume;
