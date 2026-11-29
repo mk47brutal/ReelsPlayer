@@ -129,6 +129,9 @@ class MainActivity : TauriActivity() {
   override fun onDestroy() {
     super.onDestroy()
     PlaybackService.onAction = null
+    // the player is gone: reset the widget so its buttons open the app again
+    NowPlayingWidget.save(applicationContext, false, false, "", "")
+    NowPlayingWidget.updateAll(applicationContext)
     stopService(Intent(this, PlaybackService::class.java))
   }
 
@@ -209,6 +212,9 @@ class MainActivity : TauriActivity() {
       val key = "$musicActive|$playing|$t|$a"
       if (key == lastKey) return
       lastKey = key
+      // keep the home-screen "Now playing" widget in step with the player
+      NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
+      NowPlayingWidget.updateAll(applicationContext)
       val intent = Intent(this@MainActivity, PlaybackService::class.java)
         .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
       try {
