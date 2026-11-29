@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# The web page calls these methods by name (window.ReelNative), so release shrinking must keep them.
+-keepattributes *Annotation*
+-keepclassmembers class com.reelplay.localplayer.** {
+    @android.webkit.JavascriptInterface <methods>;
+}
