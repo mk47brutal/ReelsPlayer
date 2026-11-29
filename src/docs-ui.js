@@ -115,7 +115,13 @@ function build() {
     if (!root.classList.contains("open")) return;
     if (e.key === "Escape") { e.preventDefault(); back(); }
   });
-  L.on(() => { if (root.classList.contains("open")) render(true); });
+  // While files are being processed, changes arrive many times a second: redraw at most every 700 ms.
+  let drawnAt = 0, drawT = 0;
+  const redraw = () => { clearTimeout(drawT); drawT = 0; drawnAt = Date.now(); if (root.classList.contains("open")) render(true); };
+  L.on(() => {
+    if (!scanning && !docsList().some(L.isWorking)) return redraw();
+    if (!drawT) drawT = setTimeout(redraw, Math.max(0, drawnAt + 700 - Date.now()));
+  });
 }
 async function addFiles(files) {
   if (!files.length) return;
@@ -183,6 +189,7 @@ async function scanFolder() {
   } finally {
     if (copied) await clearCopies();
     scanning = false;
+    L.emit();
   }
 }
 
@@ -300,7 +307,7 @@ async function renderHome(out) {
   const failed = all.filter((d) => d.state === "failed");
   const reading = done.filter((d) => L.statusOf(d) === "reading").sort((a, b) => (b.progress ? b.progress.at : 0) - (a.progress ? a.progress.at : 0)).slice(0, 4);
   const review = done.filter((d) => d.state === "review");
-  const dups = L.findDuplicates();
+  const dups = working.length || scanning ? [] : L.findDuplicates(); // checked once imports are done
   const links = el("div", "dx-chips");
   const lk = (t, fn, on) => { const b = el("button", "dx-chip" + (on ? " on" : ""), esc(t)); b.onclick = fn; links.appendChild(b); };
   if (review.length) lk(`Needs review (${review.length})`, () => push({ t: "review" }), true);

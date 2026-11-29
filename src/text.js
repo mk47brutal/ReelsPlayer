@@ -119,23 +119,29 @@ export function sketch(text, k = 128) {
   for (let i = 0; i + 5 <= w.length; i++) hashes.add(fnv(w[i] + " " + w[i + 1] + " " + w[i + 2] + " " + w[i + 3] + " " + w[i + 4]));
   return [...hashes].sort((a, b) => a - b).slice(0, k);
 }
+// Both sketches are sorted and have no repeats, so one merge pass is enough. This runs for every
+// pair of documents, so it must not allocate.
 export function jaccardSketch(a, b) {
   if (!a.length || !b.length) return 0;
   const k = Math.min(128, Math.max(a.length, b.length));
-  const setA = new Set(a), setB = new Set(b);
-  const merged = [...new Set([...a, ...b])].sort((x, y) => x - y).slice(0, k);
-  let both = 0;
-  for (const h of merged) if (setA.has(h) && setB.has(h)) both++;
-  return merged.length ? both / merged.length : 0;
+  let i = 0, j = 0, seen = 0, both = 0;
+  while (seen < k && (i < a.length || j < b.length)) {
+    if (j >= b.length || a[i] < b[j]) i++;
+    else if (i >= a.length || b[j] < a[i]) j++;
+    else { both++; i++; j++; }
+    seen++;
+  }
+  return seen ? both / seen : 0;
 }
 export function normTitle(t) { return String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
-export function titleSim(a, b) {
-  const x = new Set(normTitle(a).split(" ").filter(Boolean)), y = new Set(normTitle(b).split(" ").filter(Boolean));
+export const titleWords = (t) => new Set(normTitle(t).split(" ").filter(Boolean));
+export function wordSetSim(x, y) {
   if (!x.size || !y.size) return 0;
   let n = 0;
   for (const t of x) if (y.has(t)) n++;
   return n / (x.size + y.size - n);
 }
+export const titleSim = (a, b) => wordSetSim(titleWords(a), titleWords(b));
 export function cleanFilename(name) {
   let n = String(name || "").replace(/\.[a-z0-9]{1,5}$/i, "");
   n = n.replace(/[_.]+/g, " ").replace(/\s*-\s*/g, " - ");
