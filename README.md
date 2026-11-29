@@ -1,6 +1,6 @@
-# ReelPlay: Offline Reels-Style Video Player for Android and Windows
+# ReelPlay: Offline Video, Music, Photo and Document App
 
-ReelPlay is a local media player that shows the videos stored on your device in a vertical, Reels-style feed. Swipe or scroll to move between them. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
+ReelPlay brings your videos, music, photos and documents together in one app. Scroll through your videos in a Reels-style feed, play music, browse photos and read documents stored on your device. Music and Photos are currently available on Android only. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
 
 ## Download
 
