@@ -1,4 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
+import { onBackButtonPress } from "@tauri-apps/api/app";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { applyLook } from "./look.js";
@@ -28,6 +29,7 @@ const saveLikes = () => save("likes", [...likes]);
 const playlists = load("playlists", []); // [{id, name, mode: "video"|"music", items: [path...]}]
 const savePlaylists = () => save("playlists", playlists);
 let searchQ = "";
+let scanningLibrary = false; // true only while a scan runs and there is nothing to show yet
 let fsOn = false;
 const ui = { built: false, tab: "home", stack: [], saved: [], pausedByHide: false, locked: false, favScope: "liked", anim: null, ctlT: 0, lockT: 0, sheet: false };
 // The original reels layout is the app. The Home/Folders/Favorites shell below stays in the file but is switched off.
@@ -172,6 +174,7 @@ function rebuildQueue() {
 
 /* ---------- empty state ---------- */
 function emptyMessage() {
+  if (scanningLibrary) return "Scanning your library\u2026";
   if (searchQ && !queue.length) return `No results for \u201C${searchQ}\u201D.`;
   if (settings.filter.startsWith("pl:") && !queue.length) return "This playlist is empty. Use the Save button on a video or song to add it.";
   const music = settings.mode === "music";
@@ -183,7 +186,7 @@ function emptyMessage() {
   }
   if (!modeLib().length) {
     if (music) return isAndroid
-      ? "No music found. Allow Music and audio access for ReelPlay in Settings, then tap Rescan."
+      ? "No music found. Allow Music and audio access for ReelPlay in Settings, then tap Scan my library."
       : "No music found. Add a folder that contains music files.";
     return "Add a folder with videos to start your feed.";
   }
@@ -284,7 +287,8 @@ function loadViaCopy(v, requestId) {
     })
     .catch((e) => {
       if (requestId !== playbackRequestId) return;
-      toast("Unable to open video: " + String(e), 4500);
+      console.warn("could not open video", e);
+      toast("Couldn\u2019t open this video.", 4500);
     });
 }
 
@@ -395,6 +399,8 @@ function updateUI() {
   $("likeBtn").classList.toggle("on", !!liked);
   $("randBtn").classList.toggle("on", settings.random);
   $("autoBtn").classList.toggle("on", settings.autoNext);
+  $("randBtn").setAttribute("aria-pressed", String(!!settings.random));
+  $("autoBtn").setAttribute("aria-pressed", String(!!settings.autoNext));
   $("tgRandom").textContent = "Random: " + (settings.random ? "ON" : "OFF");
   $("tgAuto").textContent = "Auto-next: " + (settings.autoNext ? "ON" : "OFF");
   updatePlayIcon();
@@ -558,6 +564,10 @@ function renderDrawer() {
   listItems = filtered();
   listShown = 0;
   addListItems();
+  if (!listItems.length && searchQ) {
+    list.innerHTML = `<div class="gempty">No results for \u201C${esc(searchQ)}\u201D.<br><br><button class="btn" id="clearSearch">Clear search</button></div>`;
+    $("clearSearch").onclick = () => { const s = $("searchIn"); s.value = ""; s.dispatchEvent(new Event("input")); };
+  }
   document.querySelectorAll("#dlist .item").forEach((el) => {
     el.classList.toggle("active", !!current && el.dataset.path === current.path);
   });
@@ -587,6 +597,13 @@ function refresh() {
 }
 
 async function doRefresh() {
+  if (!library.length) {
+    scanningLibrary = true;
+    syncEmpty();
+    $("emptyAdd").style.display = "none";
+    if (settings.mode === "photos") renderDrawer();
+  }
+  let scanFailed = false;
   const map = new Map();
 
   if (isAndroid) {
@@ -594,7 +611,7 @@ async function doRefresh() {
       try {
         await invoke("plugin:media-store|request_video_permissions");
       } catch (pe) {
-        toast("Permission request failed: " + String(pe), 4000);
+        console.warn("permission request failed", pe);
       }
       const response = await invoke("plugin:media-store|scan_videos");
       const found = Array.isArray(response) ? response : (response?.videos || []);
@@ -605,7 +622,8 @@ async function doRefresh() {
         map.set(v.path, v);
       }
     } catch (e) {
-      toast("Video access is required to scan your library: " + String(e), 5000);
+      console.warn("library scan failed", e);
+      scanFailed = true;
     }
   } else {
     for (const f of folders) {
@@ -622,6 +640,9 @@ async function doRefresh() {
     }
   }
 
+  scanningLibrary = false;
+  if (scanFailed) toast("Couldn\u2019t scan your library. Allow access in your phone\u2019s Settings, then scan again.", 5000);
+
   library = tagLibrary([...map.values()]).sort(
     (a, b) => a.dir.localeCompare(b.dir) || b.name.localeCompare(a.name, undefined, { numeric: true })
   );
@@ -637,7 +658,7 @@ async function doRefresh() {
     updateUI();
     renderDrawer();
     if (isAndroid) {
-      $("emptyText").textContent = "No videos found. Allow ReelPlay video access and tap Rescan.";
+      $("emptyText").textContent = "No videos found. Allow ReelPlay video access, then tap Scan my library.";
       $("emptyAdd").style.display = "";
     }
     return;
@@ -684,7 +705,8 @@ async function addFolder() {
       await refresh();
     }
   } catch (e) {
-    toast("Dialog error: " + e, 4000);
+    console.warn("folder picker failed", e);
+    toast("Couldn\u2019t open the folder picker. Please try again.", 4000);
   }
 }
 
@@ -715,6 +737,16 @@ window.__back = () => {
   if (fsOn) { setFs(false, true); return true; }
   return false;
 };
+// The phone's Back button / gesture only reaches the page through this listener. window.__back is read at
+// press time, because Themes and Documents add their own screens to it.
+if (isAndroid) {
+  onBackButtonPress(() => {
+    if (window.__back()) return;
+    // nothing left to close: leave the app. A video stops; music carries on in the background.
+    if (settings.mode === "video") player.pause();
+    if (window.ReelNative && window.ReelNative.leaveApp) window.ReelNative.leaveApp();
+  }).catch((e) => console.warn("Back button unavailable", e));
+}
 
 async function toggleFullscreen() {
   if (isAndroid) { setFs(!fsOn, true); return; }
@@ -1403,7 +1435,7 @@ async function showViewerImage() {
 
   let src = imgSrc(v);
   if (!src && isAndroid) {
-    try { src = convertFileSrc(await invoke("plugin:media-store|prepare_video", { uri: v.path })); } catch (e) { toast("Can't open photo: " + e, 3500); }
+    try { src = convertFileSrc(await invoke("plugin:media-store|prepare_video", { uri: v.path })); } catch (e) { console.warn("could not open photo", e); toast("Can't open this photo.", 3500); }
   }
   if (src && queue[vIdx] === v) {
     img.classList.remove("ready");
@@ -1513,7 +1545,7 @@ async function loadSubtitleFile(file) {
     save("subs", subsStore);
     applySubs(current);
     toast("Subtitles loaded");
-  } catch (e) { toast("Could not read subtitles: " + e, 3500); }
+  } catch (e) { console.warn("subtitles failed", e); toast("Couldn\u2019t read this subtitle file.", 3500); }
 }
 
 /* ---------- playlists ---------- */

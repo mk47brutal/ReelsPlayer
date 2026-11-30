@@ -154,6 +154,12 @@ class MainActivity : TauriActivity() {
   }
 
   inner class NativeBridge {
+    // Back was pressed with nothing left to close: go to the home screen without ending the app
+    @JavascriptInterface
+    fun leaveApp() {
+      runOnUiThread { moveTaskToBack(true) }
+    }
+
     // Page asks for thumbnails of the photos it is about to show
     @JavascriptInterface
     fun requestThumbs(json: String) {
