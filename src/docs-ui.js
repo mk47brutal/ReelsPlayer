@@ -111,6 +111,15 @@ function build() {
   file.onchange = async () => { const fs = [...file.files]; file.value = ""; await addFiles(fs); };
   root.addEventListener("dragover", (e) => e.preventDefault());
   root.addEventListener("drop", async (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) await addFiles([...e.dataTransfer.files]); });
+  // phone Back button: close the reader's open panel, then go back one Documents screen, then close Documents
+  const phoneBack = window.__back;
+  window.__back = () => {
+    if (!root.classList.contains("open")) return phoneBack ? phoneBack() : false;
+    if (root.querySelector(".rr-sheet.on")) root.querySelector(".rr-sheet .bd").click();
+    else if (root.querySelector(".rr-find.on")) root.querySelector('.rr-find [aria-label="Close search"]').click();
+    else back();
+    return true;
+  };
   window.addEventListener("keydown", (e) => {
     if (!root.classList.contains("open")) return;
     if (e.key === "Escape") { e.preventDefault(); back(); }
@@ -186,7 +195,7 @@ async function scanFolder() {
     if (stack[stack.length - 1].t !== "read") render();
   } catch (e) {
     console.warn("folder scan failed", e);
-    toast("Could not scan the folder: " + ((e && e.message) || e), 4200);
+    toast("Couldn\u2019t scan this folder. Please try again.", 4200);
   } finally {
     if (copied) await clearCopies();
     scanning = false;
@@ -609,7 +618,8 @@ async function viewReader(v) {
     }
   } catch (e) {
     console.warn("reader failed", e);
-    scroller.appendChild(empty("Couldn\u2019t open this document", String((e && e.message) || e), "Show as text", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); }));
+    console.warn("could not open document", e);
+    scroller.appendChild(empty("Couldn\u2019t open this document", "You can try showing it as plain text.", "Show as text", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); }));
   }
 }
 async function renderPdf(d, v, scroller, pgn, onPage) {

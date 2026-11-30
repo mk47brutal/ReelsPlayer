@@ -36,6 +36,15 @@ body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{background:lin
 body #stage:not(.music) #bar #seek::-webkit-slider-thumb{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 body #stage:not(.music) #bar #playBtn,body #stage:not(.music) #bar #playBtn:hover{backdrop-filter:none;-webkit-backdrop-filter:none}
 body #heartpop,body #rail #likeBtn.on{color:var(--liked)}
+/* a tick as well as the colour shows that Random / Auto-next is on */
+body #rail :is(#randBtn,#autoBtn).on small::after{content:" ✓";font-weight:700}
+/* tap areas of at least 44px; most are invisible, so nothing looks different */
+body :is(#modebar button,#muteBtn,#fsBtn,#bar .mnav,#closeDrawer,#gallery .gbtn,#docsApp .dx-ib,#docsApp .dx-chip,#docsApp .dx-sec button){position:relative}
+body :is(#modebar button,#searchTop,#muteBtn,#fsBtn,#bar .mnav,#closeDrawer,#gallery .gbtn,#docsApp .dx-ib,#docsApp .dx-chip,#docsApp .dx-sec button)::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* these sit in scrolling or clipped rows, so they grow for real */
+body #drawer #tabs .tab,body #docsApp .rr .rr-b,body #docsApp .dx-btn,body #docsApp .dx-sel,body #docsApp .dx-in,body #drawer #searchIn,body #drawer #sortSel{min-height:44px}
+body #docsApp .rr .rr-b{min-width:44px}
+body #docsApp .rr input[type=range]{height:44px}
 /* no glow where there is no video behind the text (over video the shadows stay, so nothing vanishes) */
 body #stage:is(.music,.photos,.nomedia) :is(#rail,#modebar button,#modebar button svg,#rail .rbtn,#rail .rbtn svg,#rail .rbtn small,#searchTop,#searchTop svg){text-shadow:none!important;filter:none!important}
 /* a shade along the bottom (like the one behind the tabs) keeps the title readable over bright video */

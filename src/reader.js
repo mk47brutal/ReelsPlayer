@@ -1121,7 +1121,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
       console.warn("formatted reader failed", e);
       page.innerHTML = "";
       const box = mk("div", "rr-empty");
-      box.append(mk("div", "", "Couldn’t open this document with formatting."), mk("div", "", String((e && e.message) || e)));
+      box.append(mk("div", "", "Couldn’t open this document with formatting."), mk("div", "", "You can read it as plain text."));
       const b = mk("button", "rr-b", "Show as plain text");
       b.style.marginTop = "16px";
       b.onclick = onPlain;
