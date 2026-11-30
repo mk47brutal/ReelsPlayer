@@ -17,7 +17,7 @@ html[data-theme="hardcut"] body #stage:not(.music) #bar :is(#muteBtn,#fsBtn){bac
 html[data-theme="hardcut"] body #stage:not(.music) #time{font-weight:700;color:#ffdd00}
 html[data-theme="hardcut"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:10px;border-radius:0;border:2px solid #000;background:linear-gradient(to right,#ffdd00 var(--p,0%),#fff var(--p,0%))}
 html[data-theme="hardcut"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:12px;height:22px;margin-top:-8px;border-radius:0;border:3px solid #000;background:#1f3fd6;box-shadow:none}
-html[data-theme="hardcut"] body #rail .rbtn small{font-weight:700;text-transform:uppercase;font-size:8.5px}
+html[data-theme="hardcut"] body #rail .rbtn small{font-weight:700;text-transform:uppercase;font-size:10px}
 html[data-theme="hardcut"] body #rail .rbtn svg{stroke-width:2.6;stroke-linecap:square;stroke-linejoin:miter}
 
 /* music: stacked cut blocks */

@@ -284,7 +284,8 @@ function loadViaCopy(v, requestId) {
     })
     .catch((e) => {
       if (requestId !== playbackRequestId) return;
-      toast("Unable to open video: " + String(e), 4500);
+      console.warn("open video failed", e);
+      toast("Couldn\u2019t open this video. Try another file, or tap Rescan if it was moved.", 5000);
     });
 }
 
@@ -526,6 +527,8 @@ function renderDrawer() {
   const mk = (label, f) => {
     const b = document.createElement("button");
     b.className = "tab" + (settings.filter === f ? " active" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", settings.filter === f ? "true" : "false");
     b.textContent = label;
     b.onclick = () => applyFilter(f);
     tabs.appendChild(b);
@@ -594,7 +597,8 @@ async function doRefresh() {
       try {
         await invoke("plugin:media-store|request_video_permissions");
       } catch (pe) {
-        toast("Permission request failed: " + String(pe), 4000);
+        console.warn("permission request failed", pe);
+        toast("Couldn\u2019t ask for video access. Open Settings > Apps > ReelPlay and allow it.", 5000);
       }
       const response = await invoke("plugin:media-store|scan_videos");
       const found = Array.isArray(response) ? response : (response?.videos || []);
@@ -605,7 +609,8 @@ async function doRefresh() {
         map.set(v.path, v);
       }
     } catch (e) {
-      toast("Video access is required to scan your library: " + String(e), 5000);
+      console.warn("scan failed", e);
+      toast("ReelPlay needs video access to scan your library. Allow it in Settings > Apps > ReelPlay, then tap Rescan.", 6000);
     }
   } else {
     for (const f of folders) {
@@ -684,7 +689,8 @@ async function addFolder() {
       await refresh();
     }
   } catch (e) {
-    toast("Dialog error: " + e, 4000);
+    console.warn("folder dialog failed", e);
+    toast("Couldn\u2019t open the folder picker. Please try again.", 4500);
   }
 }
 
@@ -989,7 +995,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 #toast{top:calc(var(--top) + 54px)}
 #drawer{padding-top:env(safe-area-inset-top,0px);background:var(--panel)}
 .dsec{padding:14px 16px}.dhead h3{font-size:18px}
-.tab{padding:7px 13px;border-radius:999px;background:var(--panel2);font-size:12px;font-weight:600}
+.tab{padding:7px 13px;min-height:40px;border-radius:999px;background:var(--panel2);font-size:12px;font-weight:600}
 .item{padding:10px 16px;gap:12px}
 .item .av{width:42px;height:42px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 50) 75% 40%))}
 .item .nm{font-size:14px;font-weight:600}.item .hrt{display:flex;color:var(--accent)}
@@ -1403,7 +1409,7 @@ async function showViewerImage() {
 
   let src = imgSrc(v);
   if (!src && isAndroid) {
-    try { src = convertFileSrc(await invoke("plugin:media-store|prepare_video", { uri: v.path })); } catch (e) { toast("Can't open photo: " + e, 3500); }
+    try { src = convertFileSrc(await invoke("plugin:media-store|prepare_video", { uri: v.path })); } catch (e) { console.warn("open photo failed", e); toast("Couldn\u2019t open this photo. The file may have moved or be an unsupported format.", 5000); }
   }
   if (src && queue[vIdx] === v) {
     img.classList.remove("ready");
@@ -1513,7 +1519,7 @@ async function loadSubtitleFile(file) {
     save("subs", subsStore);
     applySubs(current);
     toast("Subtitles loaded");
-  } catch (e) { toast("Could not read subtitles: " + e, 3500); }
+  } catch (e) { console.warn("subtitles failed", e); toast("Couldn\u2019t read these subtitles. Use an .srt or .vtt file.", 5000); }
 }
 
 /* ---------- playlists ---------- */
@@ -1926,13 +1932,17 @@ function injectPolish() {
   rows.forEach(([id, label, sub, btn]) => {
     const r = document.createElement("div");
     r.className = "swrow";
+    r.setAttribute("role", "switch");
+    r.setAttribute("aria-checked", "false");
+    r.tabIndex = 0;
     r.innerHTML = `<div>${label}<small>${sub}</small></div><div class="sw" id="${id}"></div>`;
     r.onclick = () => { haptic(8); $(btn).click(); };
+    r.onkeydown = (ev) => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); r.click(); } };
     holder.appendChild(r);
   });
   const tg = $("tgRandom").parentElement;
   tg.parentElement.insertBefore(holder, tg);
-  syncSwitches = () => rows.forEach(([id, , , , get]) => { const e = $(id); if (e) e.classList.toggle("on", !!get()); });
+  syncSwitches = () => rows.forEach(([id, , , , get]) => { const e = $(id); if (e) { e.classList.toggle("on", !!get()); e.parentElement.setAttribute("aria-checked", get() ? "true" : "false"); } });
   syncSwitches();
 
   // onboarding / empty state
@@ -1981,7 +1991,7 @@ let syncSwitches = () => {};
 // Runs after injectMusicUI() has created the sort select and the Fill button it hooks into.
 function injectExtras() {
   // ---- search / speed / sleep timer / playlists / gesture hints ----
-  $("sortSel").parentElement.insertAdjacentHTML("afterbegin", `<input id="searchIn" type="search" placeholder="Search library\u2026" autocomplete="off">`);
+  $("sortSel").parentElement.insertAdjacentHTML("afterbegin", `<input id="searchIn" type="search" placeholder="Search library\u2026" aria-label="Search library" autocomplete="off">`);
   $("tgFill").insertAdjacentHTML("beforebegin", `<div class="pair">
       <div><div class="slbl">Speed</div><select id="speedSel">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => `<option value="${x}">${x}x</option>`).join("")}</select></div>
       <div><div class="slbl">Sleep timer</div><select id="sleepSel"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div></div>`);
@@ -2054,7 +2064,7 @@ function injectExtras() {
   pb.innerHTML = `${ico("listPlus")}<small>Save</small>`;
   pb.onclick = () => openPlaylistSheet();
   $("rail").insertBefore(pb, $("libBtn"));
-  document.body.insertAdjacentHTML("beforeend", `<div id="plscrim"></div><div id="plsheet"><div class="grab"></div><h3>Add to playlist</h3><div id="plList"></div><div class="plnew"><input id="plName" maxlength="40" placeholder="New playlist name"><button class="btn" id="plCreate">Create</button></div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div id="plscrim"></div><div id="plsheet"><div class="grab"></div><h3>Add to playlist</h3><div id="plList"></div><div class="plnew"><input id="plName" maxlength="40" placeholder="New playlist name" aria-label="New playlist name"><button class="btn" id="plCreate">Create</button></div></div>`);
   $("plscrim").onclick = closePlaylistSheet;
   $("plCreate").onclick = createPlaylist;
   $("plName").onkeydown = (e) => { if (e.key === "Enter") createPlaylist(); };
@@ -2351,7 +2361,7 @@ body:has(#stage.fs) #nav,body:has(#stage.viewing) #nav,body:has(#stage.locked) #
 .ptimes{display:flex;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;color:#e6e8f0;margin-top:2px}
 .ptimes span:first-child{flex:1}
 .ptimes span:nth-child(2){margin-right:14px}
-.ptimes .ib{width:34px;height:34px;margin:-6px -6px -6px 0}
+.ptimes .ib{width:34px;height:34px;margin:-6px -6px -6px 0;position:relative}.ptimes .ib::after{content:"";position:absolute;inset:-5px}
 .ptimes .ib svg{width:20px;height:20px}
 .pacts{display:flex;justify-content:space-around;margin-top:18px}
 .pacts button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:64px;font-size:12.5px;font-weight:500;color:#e8eaf2;transition:transform .2s var(--ease),color .2s}
@@ -2809,7 +2819,7 @@ function pageList(o) {
 function pageSearch() {
   const p = div("pg push");
   const head = div("hdr");
-  head.innerHTML = `<button class="ib" data-a="back" aria-label="Back">${ico("left")}</button><div class="searchbox">${ico("search")}<input id="q" type="search" placeholder="Search ${NOUN[settings.mode][0].toLowerCase()}\u2026" autocomplete="off" value="${esc(searchQ)}"></div>`;
+  head.innerHTML = `<button class="ib" data-a="back" aria-label="Back">${ico("left")}</button><div class="searchbox">${ico("search")}<input id="q" type="search" placeholder="Search ${NOUN[settings.mode][0].toLowerCase()}\u2026" aria-label="Search ${NOUN[settings.mode][0].toLowerCase()}" autocomplete="off" value="${esc(searchQ)}"></div>`;
   p.append(head);
   const res = div("res");
   p.append(res);
@@ -2931,8 +2941,9 @@ function closeSheet(instant) {
   else setTimeout(() => { if (!ui.sheet) w.innerHTML = ""; }, 500);
 }
 function swRow(parent, label, sub, get, set) {
-  const r = h(`<div class="sw2"><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div><div class="sw${get() ? " on" : ""}"></div></div>`);
-  r.onclick = () => { haptic(8); set(!get()); r.querySelector(".sw").classList.toggle("on", !!get()); };
+  const r = h(`<div class="sw2" role="switch" tabindex="0" aria-checked="${get() ? "true" : "false"}"><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div><div class="sw${get() ? " on" : ""}"></div></div>`);
+  r.onclick = () => { haptic(8); set(!get()); r.querySelector(".sw").classList.toggle("on", !!get()); r.setAttribute("aria-checked", get() ? "true" : "false"); };
+  r.onkeydown = (ev) => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); r.click(); } };
   parent.append(r);
 }
 function chipsRow(parent, label, opts, get, set) {
@@ -3063,7 +3074,7 @@ function buildPlayerUI() {
   const p = h(`<div id="pui">
     <div class="ptop"><button class="ib" id="pMore" aria-label="More">${ico("kebab")}</button></div>
     <div class="pmid"><button class="pc" id="pPrev" aria-label="Previous">${ico("skipBack")}</button><button class="pc big" id="pPlay" aria-label="Play or pause"><svg class="pring" viewBox="0 0 90 90"><circle class="bgc" cx="45" cy="45" r="42"/><circle class="fgc" cx="45" cy="45" r="42"/></svg><span class="i i-play">${ico("play")}</span><span class="i i-pause">${ico("pause")}</span></button><button class="pc" id="pNext" aria-label="Next">${ico("skipFwd")}</button></div>
-    <div class="pbot"><div id="pTitle"></div><div id="pMeta"></div><input id="pSeek" type="range" min="0" max="1000" value="0">
+    <div class="pbot"><div id="pTitle"></div><div id="pMeta"></div><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="Seek">
       <div class="ptimes"><span id="pCur">0:00</span><span id="pDur">0:00</span><button class="ib" id="pFs" aria-label="Full screen">${ico("expand")}</button></div></div>
   </div>`);
   stage.appendChild(p);

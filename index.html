@@ -1,10 +1,12 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ReelPlay</title>
   <style>
+    /* visible keyboard focus everywhere (inputs hide their default outline in later rules) */
+    :focus-visible { outline: 2px solid var(--t-ui-accent, var(--accent, #8ab4f8)) !important; outline-offset: 2px; }
     * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
     button { font-family: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
@@ -108,13 +110,13 @@
     </div>
 
     <div id="bar">
-      <input type="range" id="seek" min="0" max="1000" value="0" />
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" />
       <div id="ctrl">
         <button class="cbtn" id="playBtn" title="Play / Pause (Space)">&#9654;</button>
         <span id="time">0:00 / 0:00</span>
         <span id="spacer"></span>
         <button class="cbtn" id="muteBtn" title="Mute (M)">&#128266;</button>
-        <input type="range" id="vol" min="0" max="100" value="100" />
+        <input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume" />
         <button class="cbtn" id="fsBtn" title="Fullscreen (F)">&#9974;</button>
       </div>
     </div>
@@ -129,7 +131,7 @@
       <div id="folders" style="margin-top:10px"></div>
     </div>
     <div class="dsec">
-      <div class="tabs" id="tabs"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Library filter"></div>
     </div>
     <div class="dsec">
       <div class="toggles">
