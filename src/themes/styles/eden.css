@@ -1,0 +1,56 @@
+/* EDEN.exe : calm solarpunk. Oat cream, forest green, soft organic corners, growth rings, a little sun. */
+html[data-theme="eden"]{
+  --t-bg:#f2eedd;--t-surface:#faf7ea;--t-surface2:#dfe3c6;--t-fg:#17301f;--t-dim:#46604b;--t-rule:rgba(23,48,31,.18);
+  --t-accent:#1f5c38;--accent:#b9e27d;--t-on-accent:#f7f5e6;--t-liked:#a63d1e;--t-radius:16px;--t-track:#c3c9a8;
+  --t-font:system-ui,-apple-system,Roboto,sans-serif;--t-display:"RP Fraunces",Georgia,serif;
+  --e-leaf:18px 4px 18px 4px;
+}
+html[data-theme="eden"] body #modebar button{font-family:var(--t-display);font-weight:500;font-size:17px}
+html[data-theme="eden"] body #mind{height:6px;bottom:-6px;border-radius:6px 0 6px 0;background:#b9e27d}
+html[data-theme="eden"] body #stage:is(.music,.photos,.nomedia) #mind{background:#1f5c38}
+
+html[data-theme="eden"] body #info #vav{background:#1f5c38;color:#e9f6d3;border:2px solid #e9f6d3;border-radius:var(--e-leaf)}
+html[data-theme="eden"] body #vtitle{font-weight:500;font-size:18px}
+html[data-theme="eden"] body #vsub{color:#dcf0bc}
+html[data-theme="eden"] body #stage:not(.music) #bar #playBtn,html[data-theme="eden"] body #stage:not(.music) #bar #playBtn:hover{background:#f2eedd;color:#1f5c38;border:0;border-radius:50% 50% 50% 14%}
+html[data-theme="eden"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:4px;border-radius:4px}
+html[data-theme="eden"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:#d9f3a8;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+html[data-theme="eden"] body #rail .rbtn svg{stroke-width:1.6}
+
+/* music: growth rings inside a seed-shaped cover, a low sun behind the top of the screen */
+html[data-theme="eden"] body #music{background:radial-gradient(circle at 18% 18%,#f4c968 0 34px,rgba(244,201,104,.28) 35px 52px,transparent 53px),#f2eedd}
+html[data-theme="eden"] body #music .disc{background:repeating-radial-gradient(circle at 32% 72%,#1f5c38 0 15px,#2c6d45 16px 17px);border-radius:48% 14% 48% 14%;box-shadow:inset 0 0 0 5px #f2eedd,inset 0 0 0 6px #7e9a62}
+html[data-theme="eden"] body #music .disc .lbl{color:#f2eedd;font-weight:500;font-size:86px}
+html[data-theme="eden"] body #mTitle{font-weight:500;font-size:22px}
+html[data-theme="eden"] body #stage.music #bar #playBtn,html[data-theme="eden"] body #stage.music #bar #playBtn:hover{border-radius:50% 50% 50% 14%}
+html[data-theme="eden"] body #stage.music #seek::-webkit-slider-runnable-track{height:6px;border-radius:6px}
+html[data-theme="eden"] body #stage.music #seek::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:#1f5c38;box-shadow:0 0 0 2px #f2eedd}
+
+/* panels: soft grouped beds */
+html[data-theme="eden"] body .dhead h3,
+html[data-theme="eden"] body .ghead h2,
+html[data-theme="eden"] body #docsApp .dx-h .ttl,
+html[data-theme="eden"] body #plsheet h3{font-weight:500;font-size:23px}
+html[data-theme="eden"] body .dhead .mark{background:#1f5c38;color:#e9f6d3;border-radius:10px 2px 10px 2px}
+html[data-theme="eden"] body #docsApp .dx-h{border-bottom:0}
+html[data-theme="eden"] body #docsApp .dx-sec{font-family:var(--t-display);font-size:16px;font-weight:500;color:#1f5c38}
+html[data-theme="eden"] body .item,
+html[data-theme="eden"] body #docsApp .dx-row,
+html[data-theme="eden"] body #docsApp .dx-cat{background:#faf7ea;border:1px solid var(--t-rule);border-radius:6px 22px 6px 22px;margin:7px 0;padding:11px 14px}
+html[data-theme="eden"] body #dlist .item{margin:7px 12px}
+html[data-theme="eden"] body #docsApp .dx-cat b{font-family:var(--t-display);font-weight:500;font-size:16.5px}
+html[data-theme="eden"] body #docsApp .dx-cat span{background:#dfe3c6;color:#17301f;border-radius:999px;padding:2px 11px;font-size:12px}
+html[data-theme="eden"] body #docsApp .dx-fmt[data-f]{border-radius:14px 3px 14px 3px}
+html[data-theme="eden"] body .item .av{border-radius:var(--e-leaf);background:#dfe3c6;color:#1f5c38}
+html[data-theme="eden"] body .item.active{background:#dfe3c6;border-color:#1f5c38}
+html[data-theme="eden"] body .tab,
+html[data-theme="eden"] body .btn,
+html[data-theme="eden"] body #docsApp .dx-chip,
+html[data-theme="eden"] body #docsApp .dx-btn,
+html[data-theme="eden"] body #searchIn,
+html[data-theme="eden"] body #docsApp .dx-search,
+html[data-theme="eden"] body #closeDrawer,
+html[data-theme="eden"] body .gbtn{border-radius:999px}
+html[data-theme="eden"] body .gbtn{background:#dfe3c6}
+html[data-theme="eden"] body #ggrid{gap:6px;padding:2px 8px 24px}
+html[data-theme="eden"] body #ggrid .gt{border-radius:4px 18px 4px 18px}

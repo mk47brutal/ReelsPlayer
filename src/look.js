@@ -36,6 +36,8 @@ body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{background:lin
 body #stage:not(.music) #bar #seek::-webkit-slider-thumb{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 body #stage:not(.music) #bar #playBtn,body #stage:not(.music) #bar #playBtn:hover{backdrop-filter:none;-webkit-backdrop-filter:none}
 body #heartpop,body #rail #likeBtn.on{color:var(--liked)}
+/* no glow where there is no video behind the text (over video the shadows stay, so nothing vanishes) */
+body #stage:is(.music,.photos,.nomedia) :is(#rail,#modebar button,#modebar button svg,#rail .rbtn,#rail .rbtn svg,#rail .rbtn small,#searchTop,#searchTop svg){text-shadow:none!important;filter:none!important}
 /* a shade along the bottom (like the one behind the tabs) keeps the title readable over bright video */
 body #stage:not(.music):not(.photos):not(.fs):not(.nomedia)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:250px;background:linear-gradient(transparent,rgba(0,0,0,.55) 40%,rgba(0,0,0,.75));pointer-events:none;z-index:9;transition:opacity .35s ease}
 body #stage.idle::after,body #stage.pip::after{opacity:0}

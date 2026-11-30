@@ -1,0 +1,67 @@
+/* STILL : quiet Japanese minimalism. Warm paper grey, soft black ink, hairlines, a lot of air.
+   One small vermilion mark, used like a seal. */
+html[data-theme="still"]{
+  --t-bg:#dedad2;--t-surface:#e8e5de;--t-surface2:#cfcac0;--t-fg:#24221f;--t-dim:#4c4942;--t-rule:rgba(36,34,31,.18);
+  --t-accent:#24221f;--accent:#e9e4d8;--t-on-accent:#ece9e2;--t-liked:#99351f;--t-radius:1px;--t-track:rgba(36,34,31,.24);
+  --t-font:"RP Zen",system-ui,sans-serif;
+}
+html[data-theme="still"] body #drawer,
+html[data-theme="still"] body #gallery,
+html[data-theme="still"] body #docsApp .dx-h,
+html[data-theme="still"] body #docsApp .dx-body{font-weight:500}
+html[data-theme="still"] body #modebar button{font-weight:500;font-size:15px;letter-spacing:.1em}
+html[data-theme="still"] body #mind{height:5px;width:5px!important;margin-left:0;bottom:-8px;border-radius:50%;transform:translateX(14px)}
+html[data-theme="still"] body #stage:is(.music,.photos,.nomedia) #mind{background:#99351f}
+
+html[data-theme="still"] body #info #vav{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:50%}
+html[data-theme="still"] body #vtitle{font-weight:500;font-size:16px;letter-spacing:.05em}
+html[data-theme="still"] body #vsub{font-weight:500;font-size:12px;letter-spacing:.06em}
+html[data-theme="still"] body #stage:not(.music) #bar #playBtn,html[data-theme="still"] body #stage:not(.music) #bar #playBtn:hover{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff}
+html[data-theme="still"] body #stage:not(.music) #time{font-weight:500;letter-spacing:.1em}
+html[data-theme="still"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:1px}
+html[data-theme="still"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:9px;height:9px;margin-top:-4px;box-shadow:none}
+html[data-theme="still"] body #rail .rbtn svg{stroke-width:1.15}
+html[data-theme="still"] body #rail .rbtn small{font-weight:500;font-size:10px;letter-spacing:.03em}
+
+/* music: an empty room, one framed object */
+html[data-theme="still"] body #music .disc{width:min(50vw,31vh,260px);background:#e8e5de;border-radius:50%;box-shadow:0 0 0 1px rgba(36,34,31,.2)}
+html[data-theme="still"] body #music .disc .lbl{color:#24221f;font-weight:400;font-size:52px}
+html[data-theme="still"] body #music .disc::after{display:block;content:"";position:absolute;inset:auto 21% 21% auto;width:9px;height:9px;border-radius:50%;background:#99351f;animation:none}
+html[data-theme="still"] body #mTitle{font-weight:400;font-size:19px;letter-spacing:.06em;line-height:1.5;margin-top:44px}
+html[data-theme="still"] body #mArtist{font-size:12px;letter-spacing:.18em;margin-top:16px}
+html[data-theme="still"] body #mAlbum{font-size:11px;letter-spacing:.1em;opacity:1;margin-top:8px}
+html[data-theme="still"] body #stage.music #time{font-size:11px;letter-spacing:.04em}
+html[data-theme="still"] body #stage.music #rail .rbtn svg{stroke-width:1}
+html[data-theme="still"] body #stage.music #bar #playBtn,html[data-theme="still"] body #stage.music #bar #playBtn:hover{background:transparent;color:#24221f;border:1px solid #24221f}
+html[data-theme="still"] body #stage.music #seek::-webkit-slider-runnable-track{height:1px}
+html[data-theme="still"] body #stage.music #seek::-webkit-slider-thumb{width:9px;height:9px;margin-top:-4px}
+
+/* panels: hairlines and space */
+html[data-theme="still"] body .dhead h3,
+html[data-theme="still"] body .ghead h2,
+html[data-theme="still"] body #docsApp .dx-h .ttl,
+html[data-theme="still"] body #plsheet h3{font-weight:400;font-size:21px!important;letter-spacing:.18em}
+html[data-theme="still"] body .dhead .mark{width:8px;height:8px;border-radius:50%;background:#99351f;overflow:hidden}
+html[data-theme="still"] body .dhead .mark svg{display:none}
+html[data-theme="still"] body #docsApp .dx-h{border-bottom:0;padding-bottom:18px}
+html[data-theme="still"] body #docsApp .dx-body{padding-left:28px;padding-right:28px}
+html[data-theme="still"] body #docsApp .dx-sec{margin:40px 0 8px;font-weight:500;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+html[data-theme="still"] body .item,
+html[data-theme="still"] body #docsApp .dx-row{padding-top:19px;padding-bottom:19px;border-bottom:1px solid var(--t-rule)}
+html[data-theme="still"] body #dlist .item{margin:0 24px;padding-left:0;padding-right:0}
+html[data-theme="still"] body #docsApp .dx-cat{padding:22px 0}
+html[data-theme="still"] body #docsApp .dx-cat b{font-weight:400;font-size:17px;letter-spacing:.07em}
+html[data-theme="still"] body .item .nm,
+html[data-theme="still"] body #docsApp .dx-nm{font-weight:500;font-size:14px;letter-spacing:.02em}
+html[data-theme="still"] body #docsApp .dx-fmt[data-f]{background:transparent;color:#24221f;border:0;border-left:1px solid #24221f;border-radius:0;width:36px;font-weight:500;letter-spacing:.08em}
+html[data-theme="still"] body .item .av{background:transparent;color:var(--t-dim);box-shadow:0 0 0 1px var(--t-rule);border-radius:50%}
+html[data-theme="still"] body .item.active{background:transparent}
+html[data-theme="still"] body .item.active .av{background:#24221f;color:#ece9e2}
+html[data-theme="still"] body #searchIn,
+html[data-theme="still"] body #docsApp .dx-search{background:transparent;border:0;border-bottom:1px solid #24221f;border-radius:0;padding-left:0;font-weight:500;letter-spacing:.05em}
+html[data-theme="still"] body .tab,
+html[data-theme="still"] body .btn,
+html[data-theme="still"] body #docsApp .dx-chip,
+html[data-theme="still"] body #docsApp .dx-btn{font-weight:500;letter-spacing:.1em;font-size:12px}
+html[data-theme="still"] body #ggrid{gap:14px;padding:6px 24px 36px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){html[data-theme="still"] body #ggrid{grid-template-columns:repeat(5,minmax(0,1fr))}}

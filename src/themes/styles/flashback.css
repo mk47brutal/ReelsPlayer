@@ -1,0 +1,68 @@
+/* FLASHBACK CLUB : mid-2000s night out. Flat black, blown-out flash white, film grain, taped prints,
+   typewriter captions and a condensed italic serif. Strictly black and white. */
+html[data-theme="flashback"]{
+  --t-bg:#0c0c0c;--t-surface:#181818;--t-surface2:#2a2a2a;--t-fg:#f4f4f0;--t-dim:#a9a9a4;--t-rule:rgba(255,255,255,.22);
+  --t-accent:#f4f4f0;--accent:#f4f4f0;--t-on-accent:#0c0c0c;--t-liked:#fff;--t-radius:0px;--t-track:#4a4a4a;
+  --t-warn:#f4f4f0;--t-ok:#f4f4f0;--t-danger:#fff;
+  --t-font:"RP Courier","Courier New",monospace;--t-display:"RP Instrument",Georgia,serif;
+  --f-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-theme="flashback"] body :is(#drawer,#gallery,#docsApp,#empty){background-image:var(--f-grain)!important}
+html[data-theme="flashback"] body #music{background:var(--f-grain),radial-gradient(60% 38% at 50% 32%,#3a3a3a,#0c0c0c 75%)}
+html[data-theme="flashback"] body #modebar button{font-family:var(--t-display);font-weight:400;font-style:italic;font-size:21px}
+html[data-theme="flashback"] body #mind{height:2px;transform:rotate(-3deg);border-radius:0}
+
+html[data-theme="flashback"] body #info #vav{background:#f4f4f0;color:#0c0c0c;border:0;transform:rotate(-5deg);box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+html[data-theme="flashback"] body #vtitle{font-style:italic;font-weight:400;font-size:24px}
+html[data-theme="flashback"] body #vsub{font-size:11.5px}
+html[data-theme="flashback"] body #stage:not(.music) #bar #playBtn,html[data-theme="flashback"] body #stage:not(.music) #bar #playBtn:hover{background:#f4f4f0;color:#0c0c0c;border:0}
+html[data-theme="flashback"] body #stage:not(.music) #time{font-weight:700}
+html[data-theme="flashback"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:2px}
+html[data-theme="flashback"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:13px;height:13px;margin-top:-5.5px;box-shadow:0 0 12px 3px rgba(255,255,255,.7)}
+html[data-theme="flashback"] body #rail .rbtn small{font-family:var(--t-display);font-style:italic;font-size:14px;font-weight:400}
+
+/* music: a flash print taped to the wall (the cover stays black and white) */
+html[data-theme="flashback"] body #music .disc{width:min(55vw,35vh,290px);background:#f1f0ea;border-radius:0;transform:rotate(-2.2deg);box-shadow:0 16px 26px rgba(0,0,0,.7);overflow:visible}
+html[data-theme="flashback"] body #music .disc .lbl{inset:9px 9px 34px;border-radius:0;background:radial-gradient(70% 60% at 50% 38%,#fff,#8d8d8a 45%,#161616 100%);color:#0c0c0c;font-style:italic;font-size:96px;font-weight:400}
+html[data-theme="flashback"] body #music .disc::after{display:block;content:"";position:absolute;inset:auto;left:34%;right:34%;top:-9px;height:22px;background:rgba(214,214,200,.72);transform:rotate(3deg);border-radius:0;animation:none}
+html[data-theme="flashback"] body #mTitle{font-style:italic;font-weight:400;font-size:28px;line-height:1.08}
+html[data-theme="flashback"] body #mArtist{text-transform:uppercase;font-size:12.5px;letter-spacing:.08em}
+html[data-theme="flashback"] body #mAlbum{font-size:11.5px}
+html[data-theme="flashback"] body #stage.music #time{font-size:11px}
+html[data-theme="flashback"] body #stage.music #seek::-webkit-slider-runnable-track{height:2px}
+html[data-theme="flashback"] body #stage.music #seek::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6px;box-shadow:0 0 12px 3px rgba(255,255,255,.6)}
+
+/* panels: a photocopied club fanzine */
+html[data-theme="flashback"] body .dhead h3,
+html[data-theme="flashback"] body .ghead h2,
+html[data-theme="flashback"] body #docsApp .dx-h .ttl,
+html[data-theme="flashback"] body #plsheet h3{font-style:italic;font-weight:400;font-size:31px!important;line-height:1.1}
+html[data-theme="flashback"] body .dhead .mark{background:#f4f4f0;color:#0c0c0c;transform:rotate(-6deg)}
+html[data-theme="flashback"] body #docsApp .dx-h{border-bottom:1px solid #f4f4f0}
+html[data-theme="flashback"] body #docsApp .dx-sec{color:#0c0c0c;background:#f4f4f0;display:inline-flex;gap:14px;padding:2px 8px;font-size:12px;font-weight:700;text-transform:uppercase;transform:rotate(-1.2deg);margin-bottom:8px}
+html[data-theme="flashback"] body #docsApp .dx-sec button{color:#0c0c0c!important;text-decoration:underline}
+html[data-theme="flashback"] body #docsApp .dx-sec + *{clear:both}
+html[data-theme="flashback"] body .item,
+html[data-theme="flashback"] body #docsApp .dx-row,
+html[data-theme="flashback"] body #docsApp .dx-cat{border-bottom:1px dashed var(--t-rule)}
+html[data-theme="flashback"] body #docsApp .dx-cat b{font-family:var(--t-display);font-style:italic;font-weight:400;font-size:23px}
+html[data-theme="flashback"] body .item .nm,
+html[data-theme="flashback"] body #docsApp .dx-nm{font-weight:700;font-size:14px}
+html[data-theme="flashback"] body #docsApp .dx-fmt[data-f]{background:#f4f4f0;color:#0c0c0c;border-radius:0;border-bottom:7px solid #b9b9b2}
+html[data-theme="flashback"] body #docsApp .dx-row:nth-of-type(even) .dx-fmt{transform:rotate(4deg)}
+html[data-theme="flashback"] body #docsApp .dx-row:nth-of-type(odd) .dx-fmt{transform:rotate(-3deg)}
+html[data-theme="flashback"] body #searchIn,
+html[data-theme="flashback"] body #docsApp .dx-search{background:#f4f4f0;color:#0c0c0c;border:0}
+html[data-theme="flashback"] body #searchIn::placeholder,
+html[data-theme="flashback"] body #docsApp .dx-search::placeholder{color:#4d4d49}
+html[data-theme="flashback"] body .btn,
+html[data-theme="flashback"] body .tab,
+html[data-theme="flashback"] body #docsApp .dx-btn,
+html[data-theme="flashback"] body #docsApp .dx-chip{font-weight:700;text-transform:uppercase;font-size:12px}
+html[data-theme="flashback"] body .item .av{filter:grayscale(1)}
+html[data-theme="flashback"] body .item.active{background:#f4f4f0}
+html[data-theme="flashback"] body .item.active :is(.nm,.fd,.hrt){color:#0c0c0c}
+/* gallery as black-and-white contact prints; opening a photo shows it in full colour */
+html[data-theme="flashback"] body #ggrid{gap:7px;padding:4px 9px 24px}
+html[data-theme="flashback"] body #ggrid .gt{border:3px solid #f1f0ea;box-sizing:border-box}
+html[data-theme="flashback"] body #ggrid .gt img{filter:grayscale(1) contrast(1.15)}

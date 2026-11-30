@@ -1,0 +1,80 @@
+/* AFTERHOURS TERMINAL : black glass, phosphor green with amber status text, one monospace, box-drawn UI. */
+html[data-theme="terminal"]{
+  --t-bg:#030604;--t-surface:#08110a;--t-surface2:#102117;--t-fg:#8dffad;--t-dim:#4fbd72;--t-rule:rgba(90,255,140,.28);
+  --t-accent:#ffb627;--accent:#ffb627;--t-on-accent:#080500;--t-liked:#ff7a45;--t-radius:0px;--t-track:#1c4a2c;
+  --t-font:"RP Plex Mono",ui-monospace,monospace;--t-display:"RP VT323","RP Plex Mono",monospace;
+}
+/* faint scanlines on the app's own screens only, never over the video */
+html[data-theme="terminal"] body :is(#drawer,#gallery,#docsApp,#music){background:repeating-linear-gradient(0deg,rgba(120,255,160,.045) 0 1px,transparent 1px 3px),var(--t-bg)}
+html[data-theme="terminal"] body #drawer,
+html[data-theme="terminal"] body #gallery,
+html[data-theme="terminal"] body #docsApp .dx-h,
+html[data-theme="terminal"] body #docsApp .dx-body,
+html[data-theme="terminal"] body #plsheet{font-size:13px}
+html[data-theme="terminal"] body #modebar button{font-weight:600;font-size:14px;letter-spacing:-.02em;text-transform:lowercase}
+html[data-theme="terminal"] body #modebar button.active{color:#8dffad}
+html[data-theme="terminal"] body #mind{height:3px;border-radius:0;background:#8dffad}
+html[data-theme="terminal"] body #stage:is(.music,.photos,.nomedia) #mind{background:#ffb627}
+
+html[data-theme="terminal"] body #info #vav{background:#030604;color:#8dffad;border:1px solid #8dffad}
+html[data-theme="terminal"] body #vtitle{font-size:21px;font-weight:400;color:#d4ffe0;letter-spacing:.02em}
+html[data-theme="terminal"] body #vsub{color:#ffb627;font-size:11.5px}
+html[data-theme="terminal"] body #stage:not(.music) #bar #playBtn,html[data-theme="terminal"] body #stage:not(.music) #bar #playBtn:hover{border-radius:0;background:#030604;border:1px solid #8dffad;color:#8dffad}
+html[data-theme="terminal"] body #stage:not(.music) #bar :is(#muteBtn,#fsBtn){color:#8dffad;border-radius:0}
+html[data-theme="terminal"] body #stage:not(.music) #time{color:#ffb627}
+/* seek bar drawn as terminal progress blocks */
+html[data-theme="terminal"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:8px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 5px,rgba(0,0,0,.85) 5px 7px),linear-gradient(to right,#ffb627 var(--p,0%),rgba(141,255,173,.3) var(--p,0%))}
+html[data-theme="terminal"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:7px;height:16px;margin-top:-4px;border-radius:0;background:#d4ffe0;box-shadow:none}
+html[data-theme="terminal"] body #rail .rbtn{color:#d4ffe0}
+html[data-theme="terminal"] body #rail .rbtn.on{color:#ffb627}
+html[data-theme="terminal"] body #rail .rbtn small{font-size:9px;text-transform:lowercase;letter-spacing:-.03em}
+html[data-theme="terminal"] body #rail .rbtn svg{stroke-linecap:square;stroke-linejoin:miter}
+
+/* music: a "now playing" process window */
+html[data-theme="terminal"] body #music .disc{background:#030604;border:1px solid #4fbd72;border-radius:0;box-shadow:inset 0 0 0 5px #030604,inset 0 0 0 6px rgba(90,255,140,.28)}
+html[data-theme="terminal"] body #music .disc .lbl{background:repeating-linear-gradient(0deg,rgba(141,255,173,.07) 0 2px,transparent 2px 5px);color:#8dffad;font-weight:400;font-size:132px;text-shadow:0 0 14px rgba(120,255,160,.55)}
+html[data-theme="terminal"] body #mTitle{font-size:23px;font-weight:400;line-height:1.12;color:#d4ffe0}
+html[data-theme="terminal"] body #mArtist{color:#ffb627;font-size:12.5px}
+html[data-theme="terminal"] body #mArtist::before{content:"> "}
+html[data-theme="terminal"] body #mAlbum{font-size:11.5px;opacity:1}
+html[data-theme="terminal"] body #stage.music #time{font-size:10.5px;color:#ffb627;letter-spacing:-.03em}
+html[data-theme="terminal"] body #stage.music #bar #playBtn,html[data-theme="terminal"] body #stage.music #bar #playBtn:hover{border-radius:0;background:#8dffad;color:#030604}
+html[data-theme="terminal"] body #stage.music #seek::-webkit-slider-runnable-track{height:8px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 5px,#030604 5px 7px),linear-gradient(to right,#8dffad var(--p,0%),#1c4a2c var(--p,0%))}
+html[data-theme="terminal"] body #stage.music #seek::-webkit-slider-thumb{width:7px;height:16px;margin-top:-4px;border-radius:0;background:#ffb627}
+
+/* panels: directory listings */
+html[data-theme="terminal"] body .dhead h3,
+html[data-theme="terminal"] body .ghead h2,
+html[data-theme="terminal"] body #docsApp .dx-h .ttl,
+html[data-theme="terminal"] body #plsheet h3{font-weight:400;font-size:27px!important;text-transform:lowercase;color:#d4ffe0}
+html[data-theme="terminal"] body .dhead h3::after,
+html[data-theme="terminal"] body .ghead h2::after,
+html[data-theme="terminal"] body #docsApp .dx-h .ttl::after{content:"_";color:#ffb627}
+html[data-theme="terminal"] body .dhead .mark{display:none}
+html[data-theme="terminal"] body #docsApp .dx-sec{color:#ffb627;font-size:11.5px;text-transform:lowercase;font-weight:600}
+html[data-theme="terminal"] body #docsApp .dx-sec::before{content:"## "}
+html[data-theme="terminal"] body #docsApp .dx-sec{justify-content:flex-start;gap:0}
+html[data-theme="terminal"] body #docsApp .dx-sec button{margin-left:auto}
+html[data-theme="terminal"] body .item,
+html[data-theme="terminal"] body #docsApp .dx-row{border-bottom:1px dashed var(--t-rule)}
+html[data-theme="terminal"] body #docsApp .dx-cat{border-bottom:1px dashed var(--t-rule);justify-content:flex-start;gap:8px}
+html[data-theme="terminal"] body #docsApp .dx-cat::before{content:"▸";color:#ffb627}
+html[data-theme="terminal"] body #docsApp .dx-cat b{flex:1}
+html[data-theme="terminal"] body #docsApp .dx-cat span::before{content:"["}
+html[data-theme="terminal"] body #docsApp .dx-cat span::after{content:"]"}
+html[data-theme="terminal"] body .item .nm,
+html[data-theme="terminal"] body #docsApp .dx-nm{font-weight:600;font-size:12.5px}
+html[data-theme="terminal"] body #docsApp .dx-fmt[data-f]{background:transparent;border:1px solid var(--t-dim);color:#d4ffe0;border-radius:0}
+html[data-theme="terminal"] body #docsApp .dx-fmt[data-f=pdf]{border-color:#ffb627;color:#ffb627}
+html[data-theme="terminal"] body .item .av{background:transparent;border:1px solid var(--t-rule);color:var(--t-fg)}
+html[data-theme="terminal"] body .item.active{background:#8dffad}
+html[data-theme="terminal"] body .item.active :is(.nm,.fd,.hrt){color:#030604}
+html[data-theme="terminal"] body .item.active .av{border-color:#030604;color:#030604}
+html[data-theme="terminal"] body #searchIn,
+html[data-theme="terminal"] body #docsApp .dx-search{background:#030604;border:1px solid var(--t-dim);font-family:var(--t-font);font-size:13px;caret-color:#ffb627}
+html[data-theme="terminal"] body .tab,
+html[data-theme="terminal"] body #docsApp .dx-chip{text-transform:lowercase;font-size:11.5px}
+html[data-theme="terminal"] body .btn,
+html[data-theme="terminal"] body #docsApp .dx-btn{text-transform:lowercase;font-weight:600;font-size:12.5px}
+html[data-theme="terminal"] body #ggrid{gap:4px;padding:0 4px 20px}
+html[data-theme="terminal"] body #ggrid .gt{border:1px solid var(--t-rule)}
