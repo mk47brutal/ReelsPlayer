@@ -12,10 +12,14 @@ const hardcut = "@@{--ink:#0d0d0d;--ink2:#161616;--ink3:#242424;--text:#fff;--di
 const still = "@@{--ink:#f7f6f3;--ink2:#efede8;--ink3:#e4e1da;--text:#1d1d1b;--dim:#5d5b55;--rule:rgba(29,29,27,.22);--liked:#b3261e;--accent:#1d1d1b!important;--onacc:#f7f6f3;--track:rgba(29,29,27,.25);--playbg:#1d1d1b;--playfg:#f7f6f3;--rp-font:\"Helvetica Neue\",Arial,sans-serif;--rp-r:2px;--rp-disc:0;--rp-pr:2px}\n&& :is(#mTitle,.dhead h3,.ghead h2){font-weight:300;letter-spacing:.04em}\n&& #music .disc{border:0;background:var(--ink3)}\n&& #music{padding-inline:8vw}\n";
 const dream = "@@{--ink:#170f2e;--ink2:#231847;--ink3:#33245f;--text:#fdf3ff;--dim:#d2bff0;--rule:rgba(201,167,255,.3);--liked:#ff9ad5;--accent:#c9a7ff!important;--onacc:#1a0b3a;--track:rgba(253,243,255,.28);--playbg:#fdf3ff;--playfg:#33245f;--rp-font:system-ui,\"Segoe UI\",sans-serif;--rp-r:16px;--rp-disc:28px;--rp-music-bg:linear-gradient(180deg,#1a1038 0%,#3b1f66 62%,#5a2a63 100%);--rp-shadow:0 0 18px rgba(201,167,255,.35)}\n&& #music::before{content:\"\";display:block!important;position:absolute;left:50%;bottom:-70px;width:220px;height:220px;margin-left:-110px;border-radius:50%;background:radial-gradient(circle,#ff9ad5,rgba(255,154,213,0) 70%);opacity:.5;pointer-events:none;z-index:0}\n&& #music .disc{box-shadow:0 0 30px rgba(201,167,255,.4)}\n";
 const noir = "@@{--ink:#000;--ink2:#0f0f0f;--ink3:#1c1c1c;--text:#f2f2f2;--dim:#b5b5b5;--rule:rgba(255,255,255,.3);--liked:#e01b24;--accent:#f2f2f2!important;--onacc:#000;--track:rgba(255,255,255,.3);--playbg:#f2f2f2;--playfg:#000;--rp-font:Georgia,\"Times New Roman\",serif;--rp-r:0;--rp-disc:0;--rp-pr:0;--rp-ls:.02em}\n&& :is(#mTitle,.dhead h3){font-style:italic}\n&& :is(#music .disc,#ggrid .gt img,.item .av){filter:grayscale(1) contrast(1.1)}\n&& #music .disc{border:1px solid #f2f2f2}\n";
+const tiktok = "@@{--ink:#000;--ink2:#121212;--ink3:#1f1f1f;--text:#fff;--dim:#c9c9cf;--rule:rgba(255,255,255,.18);--liked:#fe2c55;--accent:#25f4ee!important;--onacc:#000;--track:rgba(255,255,255,.3);--playbg:#fff;--playfg:#000;--rp-font:\"Proxima Nova\",\"Segoe UI\",system-ui,sans-serif;--rp-r:6px;--rp-disc:12px;--rp-shadow:2px 2px 0 #fe2c55,-2px -2px 0 #25f4ee}\n&& :is(#mTitle,.item .nm,.dhead h3){font-weight:800}\n&& #music .disc{border:0}\n&& .item.active{box-shadow:inset 3px 0 0 #fe2c55}\n&& #stage.music #modebar button.active{box-shadow:inset 0 -3px 0 #fe2c55}\n";
+const insta = "@@{--ink:#fff;--ink2:#fafafa;--ink3:#efefef;--text:#262626;--dim:#5f5f5f;--rule:#dbdbdb;--liked:#ed4956;--accent:#0074cc!important;--onacc:#fff;--track:rgba(38,38,38,.25);--playbg:#262626;--playfg:#fff;--rp-font:-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;--rp-r:12px;--rp-disc:16px;--rp-music-bg:#fff}\n&& :is(#mTitle,.dhead h3){font-weight:600}\n&& #music .disc{border:0;box-shadow:0 0 0 3px #fff,0 0 0 6px #dd2a7b}\n&& .item .av{border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px #dd2a7b}\n&& .item.active{box-shadow:inset 3px 0 0 #dd2a7b}\n";
 
 // sw = [background, text, accent] for the preview card
 export const THEMES = [
   { id: "default", name: "Default", tag: "The original dark look", sw: ["#121212", "#e8eaed", "#8ab4f8"] },
+  { id: "tiktok", name: "TIKTOK", tag: "Black, pink and cyan", sw: ["#000000", "#ffffff", "#fe2c55"], css: tiktok, font: "Segoe UI,sans-serif" },
+  { id: "insta", name: "INSTA", tag: "Clean white, gradient ring", sw: ["#ffffff", "#262626", "#dd2a7b"], css: insta, font: "Segoe UI,sans-serif" },
   { id: "chrome", name: "CHROME", tag: "Brushed silver, glossy", sw: ["#d3d9df", "#14171a", "#1f4e8c"], css: chrome, font: "Segoe UI,system-ui,sans-serif" },
   { id: "archive", name: "ARCHIVE", tag: "Library paper and ink", sw: ["#f1e8d6", "#2b2118", "#7a2e12"], css: archive, font: "Georgia,serif" },
   { id: "press", name: "PRESS", tag: "Newsprint and headlines", sw: ["#fafafa", "#0a0a0a", "#c8102e"], css: press, font: "Georgia,serif" },
@@ -29,6 +33,10 @@ export const THEMES = [
 ];
 
 const BASE_CSS = `
+/* no grey glow / text shadow on text in videos, music, photos, docs */
+body :is(#stage,#music,#gallery,#docsApp,#viewer,#drawer,#sheets,#plsheet) *{text-shadow:none!important}
+body :is(#rail,#rail .rbtn,#searchTop,#pausehint,.gt .hrt,.tile .hrt,#modebar button){filter:none!important;text-shadow:none!important}
+
 .themeRow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 16px;text-align:left;color:var(--text,#e8eaed);background:none;border:0;border-bottom:1px solid var(--rule,rgba(255,255,255,.1))}
 .themeRow b{display:block;font-size:14px}.themeRow small{display:block;margin-top:2px;font-size:12px;color:var(--dim,#9aa0a6)}
 .themeRow .tdot{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule,rgba(255,255,255,.3))}
