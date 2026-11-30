@@ -1,0 +1,62 @@
+/* PRESS / EDITION : Swiss editorial. Off-white stock, heavy grotesque, black rules, one signal red. */
+html[data-theme="press"]{
+  --t-bg:#f3f0e8;--t-surface:#faf8f2;--t-surface2:#e4e0d5;--t-fg:#0d0d0c;--t-dim:#4a4843;--t-rule:rgba(13,13,12,.28);
+  --t-accent:#c4140b;--accent:#ff3b2f;--t-on-accent:#fff;--t-liked:#c4140b;--t-radius:0px;--t-track:#bdb8ac;
+  --t-font:"RP Archivo",Helvetica,Arial,sans-serif;
+}
+html[data-theme="press"] body #modebar button{font-weight:900;font-size:15px;letter-spacing:-.01em;text-transform:uppercase}
+html[data-theme="press"] body #mind{height:6px;bottom:-7px;border-radius:0;background:#ff3b2f}
+html[data-theme="press"] body #stage:is(.music,.photos,.nomedia) #mind{background:#c4140b}
+
+/* video: a hard-set headline block, red square avatar */
+html[data-theme="press"] body #info #vav{background:#c4140b;color:#fff;border:0}
+html[data-theme="press"] body #vtitle{font-weight:900;font-size:17px;letter-spacing:-.01em;text-transform:uppercase}
+html[data-theme="press"] body #vsub{display:inline-block;justify-self:start;max-width:100%;background:#f3f0e8;color:#0d0d0c;text-shadow:none;padding:2px 6px;font-size:12px;box-sizing:border-box}
+html[data-theme="press"] body #stage:not(.music) #bar #playBtn,html[data-theme="press"] body #stage:not(.music) #bar #playBtn:hover{background:#f3f0e8;color:#0d0d0c;border:0;border-radius:0}
+html[data-theme="press"] body #stage:not(.music) #bar :is(#muteBtn,#fsBtn){border-radius:0}
+html[data-theme="press"] body #stage:not(.music) #time{font-weight:900;color:#fff}
+html[data-theme="press"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:5px;height:18px;margin-top:-7.5px;border-radius:0;background:#fff;box-shadow:none}
+html[data-theme="press"] body #rail .rbtn small{font-weight:900;text-transform:uppercase;font-size:8.5px;letter-spacing:0}
+
+/* music: poster. The cover is a flat red plate with a huge initial set off-centre */
+html[data-theme="press"] body #music{align-items:flex-start;text-align:left;padding-left:22px}
+html[data-theme="press"] body #music .disc{background:#c4140b;border-radius:0;box-shadow:6px 6px 0 -1px #0d0d0c;overflow:hidden}
+html[data-theme="press"] body #music .disc .lbl{align-items:flex-end;justify-content:flex-start;padding:0 0 0 8px;color:#f3f0e8;font-size:170px;font-weight:900;line-height:.74;letter-spacing:-.06em}
+html[data-theme="press"] body #mTitle{text-align:left;font-weight:900;font-size:23px;line-height:1.04;letter-spacing:-.025em;text-transform:uppercase;border-top:5px solid #0d0d0c;padding-top:10px;margin-top:26px;min-width:min(58vw,36vh,300px)}
+html[data-theme="press"] body #mArtist{font-weight:900;color:#c4140b;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+html[data-theme="press"] body #mAlbum{font-size:12px;opacity:1}
+html[data-theme="press"] body #stage.music #time{font-weight:900;color:#0d0d0c}
+html[data-theme="press"] body #stage.music #bar #playBtn,html[data-theme="press"] body #stage.music #bar #playBtn:hover{border-radius:0;background:#0d0d0c;color:#f3f0e8}
+html[data-theme="press"] body #stage.music #seek::-webkit-slider-runnable-track{height:6px;border-radius:0}
+html[data-theme="press"] body #stage.music #seek::-webkit-slider-thumb{width:5px;height:20px;margin-top:-7px;border-radius:0;box-shadow:none}
+
+/* panels: masthead + numbered contents page */
+html[data-theme="press"] body .dhead h3,
+html[data-theme="press"] body .ghead h2,
+html[data-theme="press"] body #docsApp .dx-h .ttl{font-weight:900;font-size:26px;letter-spacing:-.04em;text-transform:uppercase}
+html[data-theme="press"] body #docsApp .dx-h{border-bottom:6px solid #0d0d0c}
+html[data-theme="press"] body #docsApp .dx-h .ttl{font-size:22px}
+html[data-theme="press"] body .dhead{border-bottom:6px solid #0d0d0c;padding-bottom:8px}
+html[data-theme="press"] body .dhead .mark{background:#c4140b;color:#fff;border-radius:0}
+html[data-theme="press"] body #docsApp .dx-sec{color:#0d0d0c;font-weight:900;font-size:11.5px;text-transform:uppercase;letter-spacing:.14em;border-top:2px solid #0d0d0c;padding-top:7px;margin-top:26px}
+html[data-theme="press"] body #docsApp :is(.dx-body){counter-reset:story}
+html[data-theme="press"] body #docsApp .dx-cat{counter-increment:story;justify-content:flex-start}
+html[data-theme="press"] body #docsApp .dx-cat::before{content:counter(story,decimal-leading-zero);font-weight:900;color:#c4140b;font-size:20px;letter-spacing:-.04em;min-width:30px}
+html[data-theme="press"] body #docsApp .dx-cat b{flex:1;font-weight:900;font-size:16px;letter-spacing:-.01em}
+html[data-theme="press"] body .item .nm,
+html[data-theme="press"] body #docsApp .dx-nm{font-weight:900;letter-spacing:-.012em}
+html[data-theme="press"] body #docsApp .dx-fmt[data-f]{background:#0d0d0c;color:#f3f0e8;border-radius:0}
+html[data-theme="press"] body #docsApp .dx-fmt[data-f=pdf]{background:#c4140b;color:#fff}
+html[data-theme="press"] body #searchIn,
+html[data-theme="press"] body #docsApp .dx-search{background:transparent;border:0;border-bottom:3px solid #0d0d0c;border-radius:0;padding-left:0}
+html[data-theme="press"] body .tab,
+html[data-theme="press"] body #docsApp .dx-chip{border:2px solid #0d0d0c!important;font-weight:900;text-transform:uppercase;font-size:11px;letter-spacing:.04em}
+html[data-theme="press"] body .tab.active,
+html[data-theme="press"] body #docsApp .dx-chip.on{border-color:#c4140b!important}
+html[data-theme="press"] body .btn,
+html[data-theme="press"] body #docsApp .dx-btn{font-weight:900;text-transform:uppercase;letter-spacing:.03em}
+html[data-theme="press"] body .item.active{background:#0d0d0c}
+html[data-theme="press"] body .item.active .nm{color:#fff}
+html[data-theme="press"] body .item.active .fd{color:#d4d0c5}
+html[data-theme="press"] body #ggrid{gap:1px;background:#0d0d0c;border-top:6px solid #0d0d0c}
+html[data-theme="press"] body #gallery{background:#f3f0e8}

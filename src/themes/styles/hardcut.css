@@ -1,0 +1,98 @@
+/* HARD CUT : neo-brutalism. Cobalt walls, yellow blocks, 3px black edges, offset shadows, nothing rounded. */
+html[data-theme="hardcut"]{
+  --t-bg:#1f3fd6;--t-surface:#fff7d1;--t-surface2:#fff;--t-fg:#fff;--t-dim:#dce2ff;--t-rule:#000;
+  --t-accent:#ffdd00;--accent:#ffdd00;--t-on-accent:#000;--t-liked:#ffdd00;--t-radius:0px;--t-track:#0b1766;
+  --t-font:"RP Grotesk",system-ui,sans-serif;--t-danger:#ffd0cb;--t-warn:#ffdd00;--t-ok:#c9ffd9;
+}
+html[data-theme="hardcut"] body #modebar button{font-weight:700;font-size:15px;text-transform:uppercase}
+html[data-theme="hardcut"] body #modebar button.active{color:#ffdd00}
+html[data-theme="hardcut"] body #stage:is(.music,.photos,.nomedia) #modebar button.active{color:#ffdd00}
+html[data-theme="hardcut"] body #mind{height:7px;bottom:-7px;border-radius:0;background:#ffdd00;box-shadow:3px 3px 0 #000}
+
+html[data-theme="hardcut"] body #info #vav{background:#ffdd00;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #1f3fd6}
+html[data-theme="hardcut"] body #vtitle{font-weight:700;font-size:18px;text-transform:uppercase}
+html[data-theme="hardcut"] body #vsub{display:inline-block;justify-self:start;max-width:100%;box-sizing:border-box;background:#1f3fd6;color:#fff;text-shadow:none;padding:2px 7px;font-weight:700;font-size:12px}
+html[data-theme="hardcut"] body #stage:not(.music) #bar #playBtn,html[data-theme="hardcut"] body #stage:not(.music) #bar #playBtn:hover{background:#ffdd00;color:#000;border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #1f3fd6}
+html[data-theme="hardcut"] body #stage:not(.music) #bar :is(#muteBtn,#fsBtn){background:#fff;color:#000;border:3px solid #000;border-radius:0;width:38px;height:38px;margin:2px}
+html[data-theme="hardcut"] body #stage:not(.music) #time{font-weight:700;color:#ffdd00}
+html[data-theme="hardcut"] body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{height:10px;border-radius:0;border:2px solid #000;background:linear-gradient(to right,#ffdd00 var(--p,0%),#fff var(--p,0%))}
+html[data-theme="hardcut"] body #stage:not(.music) #bar #seek::-webkit-slider-thumb{width:12px;height:22px;margin-top:-8px;border-radius:0;border:3px solid #000;background:#1f3fd6;box-shadow:none}
+html[data-theme="hardcut"] body #rail .rbtn small{font-weight:700;text-transform:uppercase;font-size:8.5px}
+html[data-theme="hardcut"] body #rail .rbtn svg{stroke-width:2.6;stroke-linecap:square;stroke-linejoin:miter}
+
+/* music: stacked cut blocks */
+html[data-theme="hardcut"] body #music .disc{background:#ffdd00;border:4px solid #000;border-radius:0;box-shadow:9px 9px 0 #000}
+html[data-theme="hardcut"] body #music .disc .lbl{color:#000;font-size:128px;font-weight:700}
+html[data-theme="hardcut"] body #mTitle{background:#fff;color:#000;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:6px 10px;font-size:18px;font-weight:700;text-transform:uppercase;line-height:1.18}
+html[data-theme="hardcut"] body #mArtist{font-weight:700;color:#ffdd00;margin-top:15px}
+html[data-theme="hardcut"] body #mAlbum{color:#fff;opacity:1}
+html[data-theme="hardcut"] body #stage.music #rail .rbtn.on{color:#ffdd00}
+html[data-theme="hardcut"] body #stage.music #time{color:#fff;font-weight:700;font-size:11.5px}
+html[data-theme="hardcut"] body #stage.music #bar #playBtn,html[data-theme="hardcut"] body #stage.music #bar #playBtn:hover{border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;background:#ffdd00}
+html[data-theme="hardcut"] body #stage.music #seek::-webkit-slider-runnable-track{height:10px;border-radius:0;border:2px solid #000}
+html[data-theme="hardcut"] body #stage.music #seek::-webkit-slider-thumb{width:12px;height:22px;margin-top:-8px;border-radius:0;border:3px solid #000;background:#fff}
+
+/* panels: yellow header slab, cream blocks with black edges */
+html[data-theme="hardcut"] body .dhead h3,
+html[data-theme="hardcut"] body .ghead h2,
+html[data-theme="hardcut"] body #docsApp .dx-h .ttl{font-weight:700;font-size:23px;text-transform:uppercase}
+html[data-theme="hardcut"] body #docsApp .dx-h{background:#ffdd00;border-bottom:4px solid #000}
+html[data-theme="hardcut"] body #docsApp .dx-h :is(.ttl,.dx-ib){color:#000}
+html[data-theme="hardcut"] body #docsApp .dx-h .dx-ib:active{background:#fff!important}
+html[data-theme="hardcut"] body .dhead .mark{background:#ffdd00;color:#000;border:3px solid #000;border-radius:0}
+html[data-theme="hardcut"] body #docsApp .dx-sec{color:#ffdd00;font-weight:700;font-size:14px;text-transform:uppercase}
+html[data-theme="hardcut"] body #docsApp .dx-sec button{color:#fff!important;text-decoration:underline}
+html[data-theme="hardcut"] body .item,
+html[data-theme="hardcut"] body #docsApp .dx-row,
+html[data-theme="hardcut"] body #docsApp .dx-cat,
+html[data-theme="hardcut"] body #docsApp .dx-card{background:#fff7d1;color:#000;border:3px solid #000!important;border-radius:0;box-shadow:5px 5px 0 #000;margin:11px 5px 11px 0;padding:11px 12px}
+html[data-theme="hardcut"] body #dlist .item{margin:11px 17px 11px 12px}
+html[data-theme="hardcut"] body #docsApp .dx-card .dx-row{box-shadow:none;border-width:0 0 2px!important;margin:0}
+html[data-theme="hardcut"] body .item .nm,
+html[data-theme="hardcut"] body #docsApp .dx-nm,
+html[data-theme="hardcut"] body #docsApp .dx-cat b,
+html[data-theme="hardcut"] body #docsApp .dx-card > b{color:#000;font-weight:700}
+html[data-theme="hardcut"] body .item .fd,
+html[data-theme="hardcut"] body #docsApp .dx-row .dx-sub,
+html[data-theme="hardcut"] body #docsApp .dx-card :is(.dx-sub,.dx-lbl),
+html[data-theme="hardcut"] body #docsApp .dx-cat span{color:#33322b}
+html[data-theme="hardcut"] body #docsApp :is(.dx-row,.dx-card) :is(.dx-snip,.dx-why,.dx-sum){color:#000}
+html[data-theme="hardcut"] body #docsApp :is(.dx-row,.dx-card) .dx-badge{background:#000;color:#fff}
+html[data-theme="hardcut"] body #docsApp .dx-card .dx-btn.danger{color:#a3150f}
+html[data-theme="hardcut"] body #docsApp .dx-fmt[data-f]{border:2px solid #000;border-radius:0}
+html[data-theme="hardcut"] body .item .av{background:#1f3fd6;color:#fff;border:2px solid #000}
+html[data-theme="hardcut"] body .item.active{background:#ffdd00}
+html[data-theme="hardcut"] body .item.active .nm{color:#000}
+html[data-theme="hardcut"] body .item .hrt{color:#1f3fd6}
+html[data-theme="hardcut"] body .item .pb i{background:#1f3fd6}
+html[data-theme="hardcut"] body #searchIn,
+html[data-theme="hardcut"] body #docsApp .dx-search,
+html[data-theme="hardcut"] body #plName{background:#fff;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000}
+html[data-theme="hardcut"] body #searchIn::placeholder,
+html[data-theme="hardcut"] body #docsApp .dx-search::placeholder,
+html[data-theme="hardcut"] body #plName::placeholder{color:#45443d}
+html[data-theme="hardcut"] body #speedSel,
+html[data-theme="hardcut"] body #sleepSel,
+html[data-theme="hardcut"] body #sortSel,
+html[data-theme="hardcut"] body #docsApp :is(.dx-sel,.dx-in){background:#fff;color:#000;border:3px solid #000}
+html[data-theme="hardcut"] body .tab,
+html[data-theme="hardcut"] body .btn,
+html[data-theme="hardcut"] body #closeDrawer,
+html[data-theme="hardcut"] body .gbtn,
+html[data-theme="hardcut"] body #docsApp .dx-chip,
+html[data-theme="hardcut"] body #docsApp .dx-btn{border:3px solid #000!important;border-radius:0;box-shadow:3px 3px 0 #000;font-weight:700;text-transform:uppercase;font-size:12px}
+html[data-theme="hardcut"] body .btn.ghost,
+html[data-theme="hardcut"] body #closeDrawer,
+html[data-theme="hardcut"] body .gbtn,
+html[data-theme="hardcut"] body .tab:not(.active),
+html[data-theme="hardcut"] body #docsApp .dx-btn.ghost{background:#fff!important;color:#000}
+html[data-theme="hardcut"] body #docsApp .dx-btn.danger{background:#000!important;color:#ffd0cb}
+html[data-theme="hardcut"] body #docsApp .dx-h .dx-ib{border:0!important;box-shadow:none}
+html[data-theme="hardcut"] body #plsheet{border-top:4px solid #000}
+html[data-theme="hardcut"] body #plsheet .plrow,
+html[data-theme="hardcut"] body #plsheet h3,
+html[data-theme="hardcut"] body #plsheet .plname{color:#000}
+html[data-theme="hardcut"] body #plsheet :is(.plcount,.plempty){color:#33322b}
+html[data-theme="hardcut"] body #plsheet .plchk{color:#1f3fd6}
+html[data-theme="hardcut"] body #ggrid{gap:7px;padding:4px 10px 24px}
+html[data-theme="hardcut"] body #ggrid .gt{border:3px solid #000;box-sizing:border-box;box-shadow:3px 3px 0 #000}

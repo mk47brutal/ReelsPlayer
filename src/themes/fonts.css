@@ -1,0 +1,20 @@
+/* Open-source fonts (SIL OFL), bundled so themes work offline. A font is only loaded when a theme uses it. */
+@font-face{font-family:"RP Chakra";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Chakra";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Cormorant";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Cormorant";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Archivo";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/archivo/files/archivo-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Archivo";font-weight:900;font-display:swap;src:url("../../node_modules/@fontsource/archivo/files/archivo-latin-900-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Plex Mono";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Plex Mono";font-weight:600;font-display:swap;src:url("../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Courier";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Courier";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Instrument";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Fraunces";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/fraunces/files/fraunces-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Grotesk";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Grotesk";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Zen";font-weight:300;font-display:swap;src:url("../../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-300-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Zen";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP VT323";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Cinzel";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Cinzel";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2")}
