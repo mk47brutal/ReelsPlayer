@@ -25,6 +25,7 @@ export async function init() {
   lib.ready = true;
   emit();
   runQueue();
+  retitleToolTitles();
 }
 
 const sha256 = async (buf) => {
@@ -124,9 +125,29 @@ function buildCounts(text) {
   return { counts, total: toks.length };
 }
 
+const isToolTitle = (t) => /^(pptxgenjs presentation|powerpoint presentation|presentation\s*\d*|python-(docx|pptx)( presentation| document)?|word document|openpyxl)$/i.test(String(t || "").trim());
+
+// Documents added before that rule keep the tool's title until it is chosen again (title only).
+async function retitleToolTitles() {
+  for (const d of lib.docs.values()) {
+    if (isWorking(d) || d.titleSource !== "document properties" || !isToolTitle(d.title)) continue;
+    try {
+      const blob = await dbGet("blobs", d.id);
+      if (!blob) continue;
+      const x = await extractDocument(blob, d.name);
+      const t = chooseTitle(d, x, { topics: d.topics || [], subject: d.subject }, x.text);
+      d.title = t.title;
+      d.titleSource = t.source;
+      await dbPut("docs", d);
+      emit();
+    } catch (e) { console.warn("could not retitle", d.name, e); }
+    await tick();
+  }
+}
+
 function chooseTitle(d, x, cls, text) {
   const meta = x.meta || {};
-  const bad = (t) => !t || t.length < 4 || t.length > 150 || /^(untitled|microsoft (word|powerpoint)|document\d*|slide \d+|scan|image|\d+)$/i.test(t.trim()) || T.isGenericName(t);
+  const bad = (t) => !t || t.length < 4 || t.length > 150 || /^(untitled|microsoft (word|powerpoint)|document\d*|slide \d+|scan|image|\d+)$/i.test(t.trim()) || isToolTitle(t) || T.isGenericName(t);
   const metaTitle = String(meta.title || "").replace(/^microsoft (word|powerpoint) - /i, "").replace(/\.(docx?|pdf|txt|pptx?)$/i, "").trim();
   if (!bad(metaTitle)) return { title: metaTitle, source: "document properties" };
   const hs = (x.headings || []).filter((h) => h.text && h.text.length >= 6 && h.text.length <= 140 && /\p{L}{3}/u.test(h.text) && !/^(page\s*\d+|\d+)$/i.test(h.text));
@@ -300,14 +321,28 @@ function compareAll(all) {
   for (const [r, g] of buckets) if (g.length > 1 && !g.every((d) => used.has(d.id))) groups.push({ kind: "Very similar content", ids: g.map((d) => d.id), score: pairScore.get(r) || 0.7 });
   const inGroup = new Set(groups.flatMap((g) => g.ids));
   const words = ds.map((d) => T.titleWords(d.title));
+  // matching titles are joined into one group each (10 alike is 1 group, not 45 pairs)
+  const dismissed = new Set(lib.dismissed);
+  const same = new Map(ds.map((d) => [d.id, d.id]));
+  const root = (x) => { while (same.get(x) !== x) { same.set(x, same.get(same.get(x))); x = same.get(x); } return x; };
   for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
     const a = ds[i], b = ds[j];
     if (inGroup.has(a.id) && inGroup.has(b.id)) continue;
-    if (T.wordSetSim(words[i], words[j]) >= 0.85 && a.hash !== b.hash) groups.push({ kind: "Similar titles", ids: [a.id, b.id], score: 0.6 });
+    if (T.wordSetSim(words[i], words[j]) >= 0.85 && a.hash !== b.hash && !dismissed.has([a.id, b.id].sort().join("|"))) same.set(root(a.id), root(b.id));
   }
+  const alike = new Map();
+  ds.forEach((d) => { const r = root(d.id); const g = alike.get(r) || []; g.push(d.id); alike.set(r, g); });
+  for (const ids of alike.values()) if (ids.length > 1) groups.push({ kind: "Similar titles", ids, score: 0.6 });
   return groups.map((g) => ({ ...g, key: g.ids.slice().sort().join("|") })).filter((g) => !lib.dismissed.includes(g.key));
 }
-export async function dismissDuplicate(key) { lib.dismissed.push(key); await kvSet("dupDismissed", lib.dismissed); emit(); }
+export async function dismissDuplicate(key) {
+  // remember every pair too, so the answer still holds if the group later gains or loses a file
+  const ids = key.split("|"), keys = new Set([...lib.dismissed, key]);
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) keys.add([ids[i], ids[j]].sort().join("|"));
+  lib.dismissed = [...keys];
+  await kvSet("dupDismissed", lib.dismissed);
+  emit();
+}
 
 // ---------- user corrections & collections ----------
 export async function correctDoc(id, { category, type, subject }) {

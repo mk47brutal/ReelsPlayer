@@ -36,26 +36,34 @@ body #stage:not(.music) #bar #seek::-webkit-slider-runnable-track{background:lin
 body #stage:not(.music) #bar #seek::-webkit-slider-thumb{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 body #stage:not(.music) #bar #playBtn,body #stage:not(.music) #bar #playBtn:hover{backdrop-filter:none;-webkit-backdrop-filter:none}
 body #heartpop,body #rail #likeBtn.on{color:var(--liked)}
+/* a shade along the bottom (like the one behind the tabs) keeps the title readable over bright video */
+body #stage:not(.music):not(.photos):not(.fs):not(.nomedia)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:250px;background:linear-gradient(transparent,rgba(0,0,0,.55) 40%,rgba(0,0,0,.75));pointer-events:none;z-index:9;transition:opacity .35s ease}
+body #stage.idle::after,body #stage.pip::after{opacity:0}
+body #vtitle,body #vsub{text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.7)}
+body #vsub{opacity:1;color:#e6e6e6}
 
 /* ---------- music player ---------- */
 body #music{background:var(--ink);color:var(--text)}
 body #music::before{display:none}
 /* a still, square cover in place of the spinning record */
-body #music .disc{width:min(68vw,36vh,320px);border-radius:8px;background:var(--ink2);box-shadow:none;animation:none}
+body #music .disc{width:min(58vw,36vh,300px);border-radius:8px;background:var(--ink2);box-shadow:none;animation:none}
 body #music .disc::after,body #music .disc .lbl::after,body #music .eq{display:none}
 body #music .disc .lbl{inset:0;border-radius:8px;background:none;box-shadow:none;color:#6f747a;font-size:72px;font-weight:500}
 body #music .disc .lbl span{top:0}
 body #mTitle{font-weight:600;font-size:20px;line-height:1.3;color:var(--text);margin-top:28px}
 body #mArtist{font-size:15px;color:var(--dim);opacity:1;margin-top:8px}
-body #mAlbum{font-size:13px;letter-spacing:0;color:var(--dim);opacity:.8;margin-top:4px}
+body #mAlbum{font-size:13px;letter-spacing:0;color:var(--dim);opacity:.8;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body #mTitle,body #mArtist,body #mAlbum{max-width:min(60vw,420px);overflow-wrap:anywhere}
 
 /* controls: previous / play / next */
 body .mnav{display:none;flex:none;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;color:var(--text)}
 body #stage.music .mnav{display:flex}
 body .mnav svg{width:22px;height:22px;fill:currentColor}
 body .mnav:active{background:rgba(255,255,255,.12)}
-body #stage.music #ctrl{gap:6px}
-body #stage.music #time{margin-left:8px;color:var(--dim)}
+body #stage.music #ctrl{gap:2px}
+body #stage.music #time{flex:none;min-width:0;margin-left:4px;font-size:12px;white-space:nowrap;color:var(--dim)}
+body #stage.music .mnav{width:40px}
+body #stage.music #bar #muteBtn,body #stage.music #bar #fsBtn{flex:none;width:38px}
 body #stage.music #seek::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--accent) var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
 body #stage.music #seek::-webkit-slider-thumb{background:#fff;box-shadow:none}
 body #stage.music #playBtn,body #stage.music #playBtn:hover{background:#fff;color:#121212;border:0;width:52px;height:52px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}

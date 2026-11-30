@@ -221,6 +221,7 @@ function back() {
 /* ---------- helpers ---------- */
 const docsList = () => [...lib.docs.values()];
 const ready = (d) => d.state === "completed" || d.state === "review";
+const sizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round((b || 0) / 1024)) + " KB");
 const when = (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
 function subline(d) {
   if (L.isWorking(d)) return WORKING_LABEL[d.state] || "Working\u2026";
@@ -397,10 +398,11 @@ function viewDups() {
   if (!groups.length) { body.appendChild(empty("No duplicates", "No identical or near-identical documents were found.")); return; }
   groups.forEach((g) => {
     const c = el("div", "dx-card", `<b>${esc(g.kind)}</b>`);
+    if (g.kind === "Similar titles") c.appendChild(el("div", "dx-lbl", "Only the titles match, so these may be different files. Open them before removing any."));
     g.ids.map((id) => lib.docs.get(id)).filter(Boolean).forEach((d) => {
       const r = el("div", "dx-row");
       r.style.margin = "8px 0 0";
-      r.innerHTML = `<div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}</div><div class="dx-sub">${esc(d.name)} \u2022 ${esc(when(d.addedAt))}</div></div>`;
+      r.innerHTML = `<div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}</div><div class="dx-sub">${esc(d.name)} \u2022 ${esc(sizeText(d.size))} \u2022 ${esc(when(d.addedAt))}</div></div>`;
       const rm = el("button", "dx-btn danger", "Remove");
       rm.onclick = async (e) => { e.stopPropagation(); if (confirm(`Remove \u201C${d.title || d.name}\u201D from the library?`)) { await L.removeDoc(d.id); toast("Removed"); } };
       r.onclick = () => push({ t: "doc", id: d.id });
