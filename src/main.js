@@ -2,6 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { applyLook } from "./look.js";
+import { initThemes, themePickerOpen, closeThemePicker } from "./themes/index.js";
 
 const $ = (id) => document.getElementById(id);
 const player = $("v");
@@ -3196,6 +3197,7 @@ function shellSync() {
   $("view").classList.toggle("mini-on", show);
 }
 window.__back = () => {
+  if (themePickerOpen()) { closeThemePicker(); return true; }
   const sheet = $("plsheet");
   if (sheet && sheet.classList.contains("show")) { closePlaylistSheet(); return true; }
   if (ui.sheet) { closeSheet(); return true; }
@@ -3255,6 +3257,7 @@ try {
 } catch (e) { /* not on Android */ }
 injectMusicUI();
 applyLook(); // warm visual theme; must come after every other style is injected
+initThemes(settings, saveSettings); // exclusive themes (src/themes); default = unchanged look
 if (MODERN_SHELL) buildShell();
 player.addEventListener("pause", () => stage.classList.remove("idle"));
 player.volume = settings.volume;
