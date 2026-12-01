@@ -3,6 +3,7 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import * as L from "./lib.js";
 import { RICH_FORMATS, mountRichReader } from "./reader.js";
+import { mountPdfView } from "./pdf-view.js";
 import { CATEGORIES, TYPES, ONTOLOGY } from "./classify.js";
 import { SUPPORTED, loadPdfJs } from "./extract.js";
 
@@ -216,6 +217,36 @@ export async function openDocs() {
   render();
 }
 export function closeDocs() { close(); }
+
+// "Open with ReelPlay": info is { path, name } from the Android side, or { error }.
+export async function openExternalDoc(info) {
+  build();
+  endReader();
+  root.classList.remove("rich");
+  await openDocs();
+  if (!info || info.error) {
+    toast(info && info.error === "too-big" ? "This file is over 200 MB, so it can\u2019t be opened." : info && info.error === "unsupported" ? "ReelPlay can\u2019t open this type of file." : "Couldn\u2019t open that file. Try opening it again.", 4500);
+    return;
+  }
+  try {
+    const res = await fetch(convertFileSrc(info.path), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    const file = new File([await blob.arrayBuffer()], info.name, { type: blob.type, lastModified: Date.now() });
+    // opening the same file again shows the copy already in the library
+    let doc = null;
+    for (const d of lib.docs.values()) if (d.name === file.name && d.size === file.size && (await L.sameContent(file, d))) { doc = d; break; }
+    if (!doc) doc = (await L.importFiles([file])).added[0];
+    if (!doc) { toast("ReelPlay can\u2019t open this type of file.", 4500); return; }
+    stack = [{ t: "home" }, { t: "read", id: doc.id }];
+    render();
+  } catch (e) {
+    console.warn("could not open shared document", e);
+    toast("Couldn\u2019t open that file. Try opening it again.", 4500);
+  } finally {
+    try { if (window.ReelNative && window.ReelNative.clearOpenDoc) window.ReelNative.clearOpenDoc(); } catch (e) { /* ignore */ }
+  }
+}
 function close() {
   if (!root) return;
   endReader();
@@ -261,6 +292,7 @@ function empty(title, text, btn, fn) {
 const section = (t, action, fn) => { const s = el("div", "dx-sec", `<span>${esc(t)}</span>`); if (action) { const b = el("button", "", esc(action)); b.onclick = fn; s.appendChild(b); } return s; };
 
 /* ---------- rendering ---------- */
+let shownDepth = 1;
 function render(fromEvent) {
   if (!root || !root.classList.contains("open")) return;
   const v = stack[stack.length - 1];
@@ -268,6 +300,13 @@ function render(fromEvent) {
   const a = document.activeElement;
   if (fromEvent && a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   const top = body.scrollTop;
+  if (!fromEvent && stack.length !== shownDepth) {
+    const cls = stack.length > shownDepth ? "mo-fwd" : "mo-back";
+    body.classList.remove("mo-fwd", "mo-back");
+    void body.offsetWidth; // restart the animation
+    body.classList.add(cls);
+    shownDepth = stack.length;
+  }
   body.innerHTML = "";
   body.style.position = "";
   backBtn.style.display = stack.length > 1 ? "" : "none"; // on the first screen the heading gets that room
@@ -520,10 +559,10 @@ function viewDoc(v) {
     if (!ms.length) { notes.appendChild(el("div", "dx-lbl", "No notes or bookmarks yet.")); return; }
     ms.forEach((m) => {
       const r = el("div", "dx-row");
-      r.innerHTML = `<div class="dx-main"><div class="dx-nm">${m.kind === "bookmark" ? "\uD83D\uDD16 " + esc(m.label || "Bookmark") : esc(m.text)}</div><div class="dx-sub">${esc(when(m.at))}</div></div>`;
+      r.innerHTML = `<div class="dx-main"><div class="dx-nm">${m.kind === "bookmark" ? "\uD83D\uDD16 " + esc(m.label || "Bookmark") : (m.kind === "highlight" ? "\uD83D\uDD8D " : "") + esc(m.text)}</div><div class="dx-sub">${esc(when(m.at))}</div></div>`;
       const x = el("button", "dx-chip", "Delete");
       x.onclick = async (e) => { e.stopPropagation(); await L.deleteMark(m.id); loadMarks(); };
-      r.onclick = () => { if (m.kind === "bookmark") push({ t: "read", id: d.id, at: m.at_pos || {}, mode: m.mode }); };
+      r.onclick = () => { if (m.kind === "bookmark" || m.kind === "highlight") push({ t: "read", id: d.id, at: m.at_pos || {}, mode: m.mode }); };
       r.appendChild(x);
       notes.appendChild(r);
     });
@@ -549,6 +588,11 @@ async function viewReader(v) {
   body.style.padding = "0";
   body.style.overflow = "hidden";
   L.touchOpened(d.id);
+  const restore0 = () => { body.style.position = ""; body.style.padding = ""; body.style.overflow = ""; };
+  if ((v.mode || (d.format === "pdf" && !d.scanned ? "pages" : "")) === "pages" && d.format === "pdf") {
+    await viewPdf(d, v, restore0);
+    return;
+  }
   const bar = el("div", "dx-acts");
   bar.style.cssText = "margin:0;padding:8px 12px;border-bottom:1px solid var(--line,rgba(255,255,255,.08))";
   const wrap = el("div", "dx-rdwrap");
@@ -574,12 +618,8 @@ async function viewReader(v) {
     return;
   }
   const mk = (label, fn) => { const b = el("button", "dx-chip", esc(label)); b.onclick = fn; bar.appendChild(b); return b; };
-  if (isPdf) mk(mode === "pages" ? "Text view" : "Page view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: mode === "pages" ? "text" : "pages", at: {} }; render(); });
+  if (isPdf) mk("Page view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "pages", at: {} }; render(); });
   if (!isPdf && RICH_FORMATS.has(d.format)) mk("Formatted view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "rich", at: {} }; render(); });
-  if (mode === "pages") {
-    mk("\uFF0B", () => { scroller._zoom && toast("Zoom " + Math.round(scroller._zoom((scroller._zoomNow ? scroller._zoomNow() : 1) + 0.5) * 100) + "%", 900); });
-    mk("\u2212", () => { scroller._zoom && toast("Zoom " + Math.round(scroller._zoom((scroller._zoomNow ? scroller._zoomNow() : 1) - 0.5) * 100) + "%", 900); });
-  }
   let fontSize = Number(localStorage.getItem("reelplay.docFont")) || 17;
   if (mode === "text") {
     mk("A\u2212", () => { fontSize = Math.max(12, fontSize - 1); localStorage.setItem("reelplay.docFont", fontSize); const t = scroller.querySelector(".dx-text"); if (t) t.style.fontSize = fontSize + "px"; });
@@ -587,8 +627,8 @@ async function viewReader(v) {
   }
   let curPage = 1, curFrac = 0;
   mk("\uD83D\uDD16 Bookmark", async () => {
-    const label = mode === "pages" ? `Page ${curPage}` : `${Math.round(curFrac * 100)}% through`;
-    await L.saveMark({ docId: d.id, kind: "bookmark", label, mode, at_pos: mode === "pages" ? { page: curPage } : { frac: curFrac } });
+    const label = `${Math.round(curFrac * 100)}% through`;
+    await L.saveMark({ docId: d.id, kind: "bookmark", label, mode, at_pos: { frac: curFrac } });
     toast("Bookmarked: " + label);
   });
   let saveT = 0;
@@ -613,8 +653,6 @@ async function viewReader(v) {
       const startFrac = v.at && v.at.frac != null ? v.at.frac : d.progress && d.progress.mode === "text" ? d.progress.frac : 0;
       requestAnimationFrame(() => { scroller.scrollTop = startFrac * (scroller.scrollHeight - scroller.clientHeight); });
       scroller.addEventListener("scroll", () => { const max = scroller.scrollHeight - scroller.clientHeight; curFrac = max > 0 ? scroller.scrollTop / max : 0; pgn.textContent = Math.round(curFrac * 100) + "%"; saveProg(); });
-    } else {
-      await renderPdf(d, v, scroller, pgn, (p) => { curPage = p; saveProg(); });
     }
   } catch (e) {
     console.warn("reader failed", e);
@@ -622,7 +660,27 @@ async function viewReader(v) {
     scroller.appendChild(empty("Couldn\u2019t open this document", "You can try showing it as plain text.", "Show as text", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); }));
   }
 }
-async function renderPdf(d, v, scroller, pgn, onPage) {
+async function viewPdf(d, v, restore) {
+  const asText = () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); };
+  const view = mountPdfView({
+    host: body, doc: d, L, toast, onBack: back, onText: asText,
+    onPlainFail: (e) => { console.warn("could not open document", e); body.appendChild(empty("Couldn\u2019t open this document", "You can try showing it as plain text.", "Show as text", asText)); },
+  });
+  root.classList.add("rich"); // the reader has its own bars, so hide the Docs header
+  let cleanupRender = null;
+  readerCleanup = () => { view.stop(); root.classList.remove("rich"); restore(); };
+  try {
+    cleanupRender = await renderPdf(d, v, view.scroller, view.pages, view.label, (p, total) => {
+      view.setPage(p, total);
+      L.setProgress(d.id, { frac: total > 1 ? (p - 1) / (total - 1) : 0, page: p, mode: "pages" });
+    });
+    view.ready(cleanupRender);
+  } catch (e) {
+    if (!view.stopped()) { view.stop(); view.fail(e); }
+  }
+}
+
+async function renderPdf(d, v, scroller, pagesEl, pgn, onPage) {
   const blob = await L.getBlob(d.id);
   if (!blob) throw new Error("The stored copy of this file is missing");
   const lib2 = await loadPdfJs();
@@ -660,7 +718,7 @@ async function renderPdf(d, v, scroller, pgn, onPage) {
     h.dataset.p = i;
     h.style.width = width() + "px";
     h.style.height = Math.round((width() * vp1.height) / vp1.width) + "px";
-    scroller.appendChild(h);
+    pagesEl.appendChild(h);
     holders.push(h);
   }
   let io; // assigned below; the zoom helper above uses it
@@ -689,16 +747,16 @@ async function renderPdf(d, v, scroller, pgn, onPage) {
     es.forEach((en) => { const i = Number(en.target.dataset.p); if (en.isIntersecting) draw(i); else drop(i); });
   }, { root: scroller, rootMargin: "120% 0px" });
   holders.forEach((h) => io.observe(h));
-  const prev = readerCleanup;
-  readerCleanup = () => { io.disconnect(); if (prev) prev(); };
   const update = () => {
     const mid = scroller.scrollTop + scroller.clientHeight * 0.35;
     let p = 1;
     for (let i = 0; i < holders.length; i++) { if (holders[i].offsetTop <= mid) p = i + 1; else break; }
     pgn.textContent = `${p} / ${pdf.numPages}`;
-    onPage(p);
+    onPage(p, pdf.numPages);
   };
   scroller.addEventListener("scroll", update);
   const startPage = v.at && v.at.page ? v.at.page : d.progress && d.progress.mode === "pages" && d.progress.page ? d.progress.page : 1;
-  requestAnimationFrame(() => { const h = holders[Math.min(holders.length, Math.max(1, startPage)) - 1]; if (h) scroller.scrollTop = h.offsetTop - 8; update(); });
+  const goto = (n) => { const h = holders[Math.min(holders.length, Math.max(1, n)) - 1]; if (h) scroller.scrollTop = h.offsetTop - 8; update(); };
+  requestAnimationFrame(() => goto(startPage));
+  return { total: pdf.numPages, goto, zoom: scroller._zoom, zoomNow: scroller._zoomNow, stop: () => io.disconnect() };
 }

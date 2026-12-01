@@ -161,6 +161,13 @@ body #docsApp{background:var(--ink);color:var(--text)}
 #docsApp .dx-empty .dx-btn{margin-top:14px!important}
 #docsApp .dx-rd{background:var(--ink)}
 #docsApp .dx-toast,body .dx-toast{background:#323232;color:#fff;border:0;border-radius:8px}
+
+/* a file this player can't play */
+body #cantplay{position:absolute;z-index:30;left:50%;top:50%;translate:-50% -50%;width:min(320px,calc(100% - 40px));display:flex;flex-direction:column;gap:10px;padding:18px;background:#1c1c1f;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;text-align:center}
+body #cantplay b{font-size:16px}
+body #cantplay span{font-size:13px;opacity:.75}
+body #cantplay .btn{min-height:46px;margin:0;width:100%}
+body #cantplay .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
 `;
 
 

@@ -4,6 +4,7 @@ import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { applyLook } from "./look.js";
 import { initThemes } from "./themes/index.js";
+import { initMotion } from "./motion.js";
 
 const $ = (id) => document.getElementById(id);
 const player = $("v");
@@ -245,6 +246,7 @@ function saveProgress(force) {
 }
 
 function playVideo(v, dir) {
+  hideCantPlay();
   saveProgress(true);
   ready = false;
   current = v;
@@ -288,7 +290,7 @@ function loadViaCopy(v, requestId) {
     .catch((e) => {
       if (requestId !== playbackRequestId) return;
       console.warn("could not open video", e);
-      toast("Couldn\u2019t open this video.", 4500);
+      cantPlay();
     });
 }
 
@@ -795,10 +797,41 @@ player.addEventListener("error", () => {
     loadViaCopy(current, playbackRequestId);
     return;
   }
-  toast("Can't play this file (codec not supported). Skipping...", 2500);
-  skipCount++;
-  if (skipCount <= queue.length) setTimeout(() => go(lastDir), 1200);
+  cantPlay();
 });
+
+// A file this player can't handle. On Android, give a few seconds to send it to another installed player.
+let cantT = 0;
+function hideCantPlay() {
+  clearTimeout(cantT);
+  const box = $("cantplay");
+  if (box) box.remove();
+}
+function cantPlay() {
+  hideCantPlay();
+  const file = current;
+  skipCount++;
+  const skip = () => { hideCantPlay(); if (current === file && settings.mode !== "photos") go(lastDir); };
+  if (!(isAndroid && window.ReelNative && window.ReelNative.openExternal && /^content:/.test(file.path))) {
+    toast("Can't play this file (codec not supported). Skipping...", 2500);
+    if (skipCount <= queue.length) cantT = setTimeout(skip, 1200);
+    return;
+  }
+  const box = document.createElement("div");
+  box.id = "cantplay";
+  box.setAttribute("role", "alert");
+  box.innerHTML = `<b>ReelPlay can\u2019t play this file</b><span></span><button type="button" class="btn" data-a="open">Open in another player</button><button type="button" class="btn ghost" data-a="skip">Skip</button>`;
+  const note = box.querySelector("span");
+  note.textContent = "Skipping in a few seconds.";
+  box.querySelector('[data-a="open"]').onclick = () => {
+    clearTimeout(cantT); // stay on this file while the other app is used
+    note.textContent = "It opens only if another app supports this file.";
+    window.ReelNative.openExternal(file.path, file.kind || "video");
+  };
+  box.querySelector('[data-a="skip"]').onclick = skip;
+  stage.appendChild(box);
+  if (skipCount <= queue.length) cantT = setTimeout(skip, 8000);
+}
 window.addEventListener("beforeunload", () => saveProgress(true));
 
 /* ---------- gestures: swipe, tap, double-tap ---------- */
@@ -1825,6 +1858,7 @@ function modeAnim(dir) {
 function setMode(m, silent) {
   if (settings.mode === m) return;
   haptic(10);
+  hideCantPlay();
   const prevMode = settings.mode;
   saveProgress(true);
   if (m === "music" && settings.mode !== "music") { settings.anVideo = settings.autoNext; settings.autoNext = true; }
@@ -3289,9 +3323,22 @@ try {
 injectMusicUI();
 applyLook(); // warm visual theme; must come after every other style is injected
 initThemes({ settings, saveSettings, relayout: moveModeIndicator }); // optional themes, on top of the plain look
+initMotion({ settings, saveSettings }); // animations, with an on/off switch in the Library
 if (MODERN_SHELL) buildShell();
 player.addEventListener("pause", () => stage.classList.remove("idle"));
 player.volume = settings.volume;
 player.muted = settings.muted;
 updateUI();
 refresh();
+
+/* ---------- "Open with ReelPlay": a document sent by another app ---------- */
+window.__openDoc = () => {
+  const n = window.ReelNative;
+  const raw = n && n.consumeOpenDoc ? n.consumeOpenDoc() : "";
+  if (!raw) return;
+  let info;
+  try { info = JSON.parse(raw); } catch (e) { return; }
+  closeDrawer();
+  import("./docs-ui.js").then((d) => d.openExternalDoc(info)).catch((e) => { console.error(e); toast("Couldn\u2019t open Documents"); });
+};
+window.__openDoc(); // the file may have arrived before the page was ready
