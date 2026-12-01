@@ -1911,6 +1911,37 @@ function updateMusicView() {
   $("mTitle").textContent = titleOf(current);
   $("mArtist").textContent = current.artist && current.artist !== "<unknown>" ? current.artist : "Unknown artist";
   $("mAlbum").textContent = current.album && current.album !== "<unknown>" ? current.album : current.folder || "";
+  // Update play/pause icon to match current state
+  const pb = $("mPlayBtn");
+  if (pb) pb.innerHTML = ico(player.paused ? "play" : "pause", 28);
+  // Show up-next track name
+  const nextEl = $("mNext");
+  if (nextEl) {
+    const ni = (queue.indexOf(current) + 1) % queue.length;
+    const nxt = queue.length > 1 ? queue[ni] : null;
+    nextEl.textContent = nxt ? "Up next: " + titleOf(nxt) : "";
+  }
+  updateMusicProgress();
+}
+
+function updateMusicProgress() {
+  if (settings.mode !== "music") return;
+  const s = $("mSeek"), c = $("mCur"), d = $("mDur");
+  if (!s) return;
+  const dur = player.duration;
+  const pos = player.currentTime;
+  if (isFinite(dur) && dur > 0) {
+    const pct = ((pos / dur) * 100).toFixed(1);
+    s.value = Math.round((pos / dur) * 1000);
+    s.style.setProperty("--p", pct + "%");
+    if (c) c.textContent = fmt(pos);
+    if (d) d.textContent = fmt(dur);
+  } else {
+    s.value = 0;
+    s.style.setProperty("--p", "0%");
+    if (c) c.textContent = "0:00";
+    if (d) d.textContent = current && current.duration ? fmt(current.duration / 1000) : "0:00";
+  }
 }
 
 // On narrow phones, or with a large system font, the centred tabs can run under the search button.
@@ -2182,6 +2213,20 @@ function injectMusicUI() {
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #mArtist{font-size:16px;margin-top:8px;opacity:.9}
   #mAlbum{font-size:12px;margin-top:6px;opacity:.6;letter-spacing:.4px}
+  #mProgress{width:min(96%,420px);margin-top:28px}
+  #mSeek{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;outline:none;cursor:pointer;
+    background:linear-gradient(to right,color-mix(in srgb,var(--c1,#fe2c55) 90%,white) var(--p,0%),rgba(255,255,255,.18) var(--p,0%))}
+  #mSeek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.5)}
+  #mTime{display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-top:7px;letter-spacing:.2px}
+  #mSkips{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:16px}
+  .mskip{background:rgba(255,255,255,.1);border:0;border-radius:50%;width:46px;height:46px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;transition:background .15s}
+  .mskip:active{background:rgba(255,255,255,.22)}
+  .mskip svg{display:block;flex-shrink:0}
+  #mPlayBtn{background:rgba(255,255,255,.15);border:0;border-radius:50%;width:60px;height:60px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;color:#fff;transition:background .15s}
+  #mPlayBtn:active{background:rgba(255,255,255,.28)}
+  #mNext{font-size:11px;opacity:.45;margin-top:16px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
   #stage.music #info{display:none}
   #stage.pip #bar,#stage.pip #rail,#stage.pip #info,#stage.pip #toast{display:none!important}
   #sortSel{width:100%;background:#22222b;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:14px}
@@ -2194,8 +2239,30 @@ function injectMusicUI() {
   m.id = "music";
   m.innerHTML = `<div class="disc"><div class="lbl"><span id="mInit">\u266A</span></div></div>
     <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
-    <div id="mTitle"></div><div id="mArtist"></div><div id="mAlbum"></div>`;
+    <div id="mTitle"></div><div id="mArtist"></div><div id="mAlbum"></div>
+    <div id="mProgress">
+      <input type="range" id="mSeek" min="0" max="1000" value="0" style="--p:0%">
+      <div id="mTime"><span id="mCur">0:00</span><span id="mDur">0:00</span></div>
+    </div>
+    <div id="mSkips">
+      <button class="mskip" id="mSkipBack" title="Back 15s" style="flex-direction:column;gap:2px">${ico("skipBack",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
+      <button id="mPlayBtn" title="Play / Pause">${ico("play",28)}</button>
+      <button class="mskip" id="mSkipFwd" title="Forward 15s" style="flex-direction:column;gap:2px">${ico("skipFwd",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
+    </div>
+    <div id="mNext"></div>`;
   $("vwrap").appendChild(m);
+
+  // Music progress bar wiring
+  $("mSeek").addEventListener("input", (e) => {
+    if (isFinite(player.duration)) player.currentTime = (Number(e.target.value) / 1000) * player.duration;
+  });
+  $("mSkipBack").addEventListener("click", () => skipBy(-15));
+  $("mSkipFwd").addEventListener("click", () => skipBy(15));
+  $("mPlayBtn").addEventListener("click", () => togglePlay());
+  player.addEventListener("play", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("pause", 28); const mu = $("music"); if (mu) mu.classList.add("playing"); });
+  player.addEventListener("pause", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("play", 28); const mu = $("music"); if (mu) mu.classList.remove("playing"); });
+  player.addEventListener("timeupdate", updateMusicProgress);
+  player.addEventListener("loadedmetadata", updateMusicProgress);
 
   const sec = document.createElement("div");
   sec.className = "dsec";
