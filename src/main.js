@@ -2227,7 +2227,7 @@ function injectMusicUI() {
     display:flex;align-items:center;justify-content:center;color:#fff;transition:background .15s}
   #mPlayBtn:active{background:rgba(255,255,255,.28)}
   #mNext{font-size:11px;opacity:.45;margin-top:16px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
-  #stage.music #info{display:none}
+  #stage.music #info,#stage.music #bar,#stage.music #rail{display:none!important}
   #stage.pip #bar,#stage.pip #rail,#stage.pip #info,#stage.pip #toast{display:none!important}
   #sortSel{width:100%;background:#22222b;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:14px}
   .seg{display:flex;gap:6px;margin-bottom:10px}.seg .tab{flex:1;padding:9px 6px;font-size:13px}
