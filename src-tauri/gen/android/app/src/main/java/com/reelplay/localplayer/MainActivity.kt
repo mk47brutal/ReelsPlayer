@@ -23,6 +23,7 @@ import android.webkit.MimeTypeMap
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 
 class MainActivity : TauriActivity() {
@@ -38,6 +39,24 @@ class MainActivity : TauriActivity() {
   // Only these section names are accepted from outside the app (widgets / other apps).
   private val validModes = setOf("video", "music", "photos")
   private val thumbPool = Executors.newFixedThreadPool(3)
+
+  // ---------- Backup: the user picks where to save the file ----------
+  private var backupText = ""
+  private val backupSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+    val text = backupText
+    backupText = ""
+    thumbPool.execute {
+      var saved = false
+      if (uri != null && text.isNotEmpty()) {
+        try {
+          contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)); saved = true }
+        } catch (e: Exception) {
+          saved = false
+        }
+      }
+      runOnUiThread { webView?.evaluateJavascript("window.__backupSaved && window.__backupSaved($saved)", null) }
+    }
+  }
 
   // ---------- "Open with": a document sent to ReelPlay by another app ----------
   @Volatile private var pendingDoc = ""
@@ -224,6 +243,18 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun leaveApp() {
       runOnUiThread { moveTaskToBack(true) }
+    }
+
+    @JavascriptInterface
+    fun saveBackup(name: String, text: String) {
+      runOnUiThread {
+        try {
+          backupText = text
+          backupSaver.launch(name)
+        } catch (e: Exception) {
+          webView?.evaluateJavascript("window.__backupSaved && window.__backupSaved(false)", null)
+        }
+      }
     }
 
     // The document another app asked us to open, as {"path","name"} or {"error"}; "" when there is none

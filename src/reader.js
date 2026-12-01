@@ -10,6 +10,7 @@
 
 export const RICH_FORMATS = new Set(["xlsx", "pptx", "docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
 
+import { offsetIn, wrapRange, unwrap } from "./marks.js";
 import { readPptx, readXlsx } from "./extract.js";
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const mk = (tag, cls, text) => {
@@ -1182,14 +1183,13 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   const hlBtn = mk("button", "rr-hlbtn", "Highlight");
   root.appendChild(hlBtn);
   let picked = null, marks = new Map();
-  const offsetOf = (node, off) => { const r = document.createRange(); r.selectNodeContents(page); r.setEnd(node, off); return r.toString().length; };
   const onSelect = () => {
     const sel = window.getSelection();
     picked = null;
     if (sel && sel.rangeCount && !sel.isCollapsed) {
       const rg = sel.getRangeAt(0);
       if (page.contains(rg.startContainer) && page.contains(rg.endContainer)) {
-        const start = offsetOf(rg.startContainer, rg.startOffset), end = offsetOf(rg.endContainer, rg.endOffset);
+        const start = offsetIn(page, rg.startContainer, rg.startOffset), end = offsetIn(page, rg.endContainer, rg.endOffset);
         const text = page.textContent.slice(start, end);
         if (text.trim() && end - start <= 3000) picked = { start, end, text };
       }
@@ -1206,28 +1206,9 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
       if (start < 0) return;
       end = start + m.text.length;
     }
-    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
-    const parts = [];
-    let pos = 0;
-    while (walker.nextNode() && pos < end) {
-      const n = walker.currentNode, len = n.nodeValue.length;
-      if (pos + len > start) parts.push([n, Math.max(0, start - pos), Math.min(len, end - pos)]);
-      pos += len;
-    }
-    for (const [n, a, b] of parts) {
-      if (!n.nodeValue.slice(a, b).trim()) continue;
-      if (b < n.nodeValue.length) n.splitText(b);
-      const piece = a > 0 ? n.splitText(a) : n;
-      const el = mk("mark", "hl");
-      el.dataset.id = m.id;
-      piece.replaceWith(el);
-      el.appendChild(piece);
-    }
+    wrapRange(page, start, end, () => { const el = mk("mark", "hl"); el.dataset.id = m.id; return el; });
   };
-  const unpaint = (id) => {
-    page.querySelectorAll("mark.hl").forEach((e) => { if (e.dataset.id === id) e.replaceWith(...e.childNodes); });
-    page.normalize();
-  };
+  const unpaint = (id) => unwrap(page, `mark.hl[data-id="${CSS.escape(String(id))}"]`);
   hlBtn.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the selection while tapping
   hlBtn.onclick = async () => {
     if (!picked) return;
