@@ -726,7 +726,7 @@ async function buildContent(d, L) {
 /* ====================================================================== */
 /*  Reader interface                                                      */
 /* ====================================================================== */
-const DEFAULTS = { theme: "dusk", size: 17, font: "sans", lh: 1.6, margin: "normal", justify: false };
+const DEFAULTS = { theme: "dusk", size: 17, font: "sans", lh: 1.6, margin: "normal", justify: false, awake: true, flow: "scroll" };
 const KEY = "reelplay.reader";
 // "look: 2" marks settings saved since the plain redesign. Older ones had the serif font saved
 // automatically, so they move to the new default once; choosing Serif afterwards is kept.
@@ -751,8 +751,16 @@ const FONTS = {
   mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace',
 };
 const PADS = { narrow: 12, normal: 22, wide: 40 };
+// formats that read well as turned pages (sheets, slides and raw data stay scrolling)
+const PAGED_FORMATS = new Set(["docx", "epub", "md", "txt", "html", "rtf"]);
+export const readerSettings = () => loadSettings();
+export const saveReaderSetting = (k, val) => { const s = loadSettings(); s[k] = val; saveSettings(s); };
+// Keep the screen on while a document is open (Android app only; does nothing elsewhere).
+export function keepAwake(on) {
+  try { if (window.ReelNative && window.ReelNative.keepScreenOn) window.ReelNative.keepScreenOn(!!on); } catch (e) { /* ignore */ }
+}
 
-const ICO = {
+export const ICO = {
   list: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></svg>',
   mark: '<svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" /></svg>',
@@ -840,9 +848,22 @@ const RR_CSS = `
 .rr-sw.on{border-color:var(--cur)}
 .rr-toc a{display:block;padding:11px 4px;border-bottom:1px solid var(--rule);color:var(--fg);font-size:15px;line-height:1.35;text-decoration:none}
 .rr-toc a:active{background:var(--btn)}
+.rr-page,.rr-page *{-webkit-user-select:text;user-select:text}
+.rr-page mark.hl{background:rgba(255,213,74,.42);color:inherit;border-radius:2px}
+.rr-hlbtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);z-index:7;display:none;height:46px;padding:0 22px;border:1px solid var(--rule);border-radius:999px;background:var(--cfg);color:var(--bg);font:700 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rr-hlbtn.on{display:block}
+.rr-quote{margin:0 0 14px;padding-left:12px;border-left:3px solid #ffd54a;font:15px/1.5 system-ui,sans-serif;max-height:30vh;overflow:auto}
+/* turned pages: the text flows into screen-wide columns */
+.rr.paged .rr-scroll{overflow:hidden;touch-action:none}
+.rr.paged .rr-page{max-width:none;margin:0;height:100%;box-sizing:border-box;padding-top:70px;padding-bottom:62px;column-width:var(--cw);column-gap:calc(var(--pad,22px) * 2);column-fill:auto}
+.rr.paged .rr-page img{max-height:60vh;object-fit:contain;break-inside:avoid}
+.rr.paged .rr-page .tblwrap,.rr.paged .rr-page pre{overflow:visible;white-space:pre-wrap}
+.rr.paged .rr-page table{table-layout:fixed;width:100%;min-width:0;overflow-wrap:anywhere}
+.rr.paged .rr-page h1,.rr.paged .rr-page h2,.rr.paged .rr-page h3{break-after:avoid}
 .rr-empty{padding:90px 24px;text-align:center;color:var(--mut);font:15px/1.5 system-ui,sans-serif}
 `;
 
+export function injectReaderCss() { injectCss(); }
 function injectCss() {
   if (document.getElementById("rrCss")) return;
   const s = document.createElement("style");
@@ -912,20 +933,55 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   host.appendChild(root);
 
   /* ---- appearance ---- */
-  const frac = () => { const m = scroll.scrollHeight - scroll.clientHeight; return m > 0 ? scroll.scrollTop / m : 0; };
-  const setFrac = (f) => { const m = scroll.scrollHeight - scroll.clientHeight; scroll.scrollTop = Math.max(0, f) * m; };
+  const canPage = PAGED_FORMATS.has(doc.format);
+  const isPaged = () => canPage && S.flow === "pages";
+  let pages = 1;
+  const pageW = () => scroll.clientWidth || 360;
+  const pageNo = () => Math.round(scroll.scrollLeft / pageW());
+  const goPage = (n, smooth) => {
+    const left = Math.max(0, Math.min(pages - 1, n)) * pageW();
+    scroll.scrollTo({ left, behavior: smooth && document.documentElement.dataset.motion !== "off" ? "smooth" : "auto" });
+  };
+  const frac = () => {
+    if (root.classList.contains("paged")) return pages > 1 ? Math.min(1, pageNo() / (pages - 1)) : 0;
+    const m = scroll.scrollHeight - scroll.clientHeight; return m > 0 ? scroll.scrollTop / m : 0;
+  };
+  const setFrac = (f) => {
+    if (root.classList.contains("paged")) { goPage(Math.round(Math.max(0, f) * (pages - 1)), false); return; }
+    const m = scroll.scrollHeight - scroll.clientHeight; scroll.scrollTop = Math.max(0, f) * m;
+  };
+  const layout = () => {
+    const on = isPaged();
+    root.classList.toggle("paged", on);
+    page.style.width = "";
+    if (!on) { scroll.scrollLeft = 0; return; }
+    const w = pageW(), pad = PADS[S.margin];
+    page.style.setProperty("--cw", w - pad * 2 + "px");
+    page.style.width = w + "px";
+    pages = Math.max(1, Math.ceil((scroll.scrollWidth - 2) / w));
+    page.style.width = pages * w + "px";
+    scroll.scrollTop = 0;
+  };
+  // bring a heading, link target or search hit into view
+  const reveal = (el, block) => {
+    if (!root.classList.contains("paged")) { el.scrollIntoView({ block }); return; }
+    const x = el.getBoundingClientRect().left - page.getBoundingClientRect().left;
+    goPage(Math.floor((x + 1) / pageW()), false);
+    update();
+  };
   const fixColors = () => {
     const th = THEMES.find((t) => t.id === S.theme) || THEMES[2];
     page.querySelectorAll("[data-rc]").forEach((e) => { e.style.color = contrast(e.dataset.rc, th.bg.slice(1)) >= 3.2 ? "#" + e.dataset.rc : ""; });
   };
   const applyLook = (keepPos) => {
     const f = keepPos ? frac() : null;
-    root.className = "rr t-" + S.theme + (S.justify ? " j" : "") + (root.classList.contains("hide") ? " hide" : "");
+    root.className = "rr t-" + S.theme + (S.justify ? " j" : "") + (root.classList.contains("hide") ? " hide" : "") + (root.classList.contains("paged") ? " paged" : "");
     page.style.setProperty("--fs", S.size + "px");
     page.style.setProperty("--ff", FONTS[S.font] || FONTS.serif);
     page.style.setProperty("--lh", String(S.lh));
     page.style.setProperty("--pad", PADS[S.margin] + "px");
     fixColors();
+    layout();
     if (f != null) setFrac(f);
     saveSettings(S);
   };
@@ -938,7 +994,8 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     pPct.textContent = Math.round(f * 100) + "%";
     slider.value = String(Math.round(f * 1000));
     const left = Math.max(0, Math.round((words * (1 - f)) / 230));
-    pLeft.textContent = left > 59 ? `${Math.floor(left / 60)} h ${left % 60} min left` : left > 0 ? `${left} min left` : "";
+    if (root.classList.contains("paged")) { pPct.textContent = `${pageNo() + 1} / ${pages}`; pLeft.textContent = ""; }
+    else pLeft.textContent = left > 59 ? `${Math.floor(left / 60)} h ${left % 60} min left` : left > 0 ? `${left} min left` : "";
     clearTimeout(saveT);
     saveT = setTimeout(() => { if (!dead) L.setProgress(doc.id, { frac: f, page: 1, mode: "rich" }); }, 300);
   };
@@ -953,9 +1010,17 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   scroll.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   scroll.addEventListener("pointerup", (e) => {
     if (!down) return;
+    if (root.classList.contains("paged") && !(window.getSelection && String(window.getSelection())) && !e.target.closest("a,mark.hl")) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      const swipe = Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy);
+      const tap = Math.hypot(dx, dy) <= 8 && Date.now() - down.t <= 450;
+      const box = scroll.getBoundingClientRect(), at = (e.clientX - box.left) / box.width;
+      const step = swipe ? (dx < 0 ? 1 : -1) : tap && at > 0.7 ? 1 : tap && at < 0.3 ? -1 : 0;
+      if (step) { down = null; goPage(pageNo() + step, true); return; }
+    }
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || Date.now() - down.t > 450;
     down = null;
-    if (moved || e.target.closest("a")) return;
+    if (moved || e.target.closest("a,mark.hl")) return;
     const sel = window.getSelection && String(window.getSelection());
     if (sel) return;
     root.classList.toggle("hide");
@@ -970,7 +1035,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     let target = null;
     if (a.dataset.anchor) target = page.querySelector(`[id="bm-${a.dataset.anchor.replace(/"/g, "")}"]`);
     else if (h && h.startsWith("#")) target = page.querySelector(`[id="${h.slice(1).replace(/"/g, "")}"]`);
-    if (target) { target.scrollIntoView({ block: "start" }); return; }
+    if (target) { reveal(target, "start"); return; }
     if (h && safeHref(h)) {
       try { window.open(h, "_blank", "noopener"); } catch (err) { /* ignore */ }
       toast("Link: " + h, 3200);
@@ -985,7 +1050,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     if (!pinch || e.touches.length !== 2) return;
     e.preventDefault();
     const ns = Math.max(12, Math.min(34, Math.round(pinch.s * (dist(e.touches) / pinch.d))));
-    if (ns !== S.size) { S.size = ns; page.style.setProperty("--fs", ns + "px"); setFrac(pinch.f); }
+    if (ns !== S.size) { S.size = ns; page.style.setProperty("--fs", ns + "px"); layout(); setFrac(pinch.f); }
   }, { passive: false });
   scroll.addEventListener("touchend", () => { if (pinch) { pinch = null; saveSettings(S); } });
 
@@ -1031,6 +1096,8 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     p.appendChild(seg("Spacing", [[1.45, "Tight"], [1.7, "Normal"], [2.0, "Roomy"]], S.lh, (x) => { S.lh = Number(x); applyLook(true); }));
     p.appendChild(seg("Margins", [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]], S.margin, (x) => { S.margin = x; applyLook(true); }));
     p.appendChild(seg("Align", [[false, "Left"], [true, "Justified"]], S.justify, (x) => { S.justify = x === true || x === "true"; applyLook(true); }));
+    if (canPage) p.appendChild(seg("Reading", [["scroll", "Scroll"], ["pages", "Turn pages"]], S.flow, (x) => { const f = frac(); S.flow = x; layout(); setFrac(f); update(); saveSettings(S); }));
+    p.appendChild(seg("Screen", [[true, "Stay on"], [false, "Normal"]], S.awake, (x) => { S.awake = x === true || x === "true"; keepAwake(S.awake); saveSettings(S); }));
     const plain = mk("button", "rr-b", "Show as plain text");
     plain.style.cssText = "width:100%;margin-top:10px";
     plain.onclick = () => { closeSheet(); onPlain(); };
@@ -1047,7 +1114,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
       a.href = "#";
       a.style.paddingLeft = (4 + (h.level - 1) * 16) + "px";
       if (h.level === 1) a.style.fontWeight = "600";
-      a.onclick = (e) => { e.preventDefault(); closeSheet(); h.el.scrollIntoView({ block: "start" }); };
+      a.onclick = (e) => { e.preventDefault(); closeSheet(); reveal(h.el, "start"); };
       toc.appendChild(a);
     });
     p.appendChild(toc);
@@ -1071,7 +1138,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     hits.forEach((m) => m.classList.remove("cur"));
     if (cur < 0 || !hits[cur]) { fCnt.textContent = hits.length ? "" : fIn.value ? "0" : ""; return; }
     hits[cur].classList.add("cur");
-    hits[cur].scrollIntoView({ block: "center" });
+    reveal(hits[cur], "center");
     fCnt.textContent = `${cur + 1}/${hits.length}`;
   };
   const runFind = () => {
@@ -1111,6 +1178,91 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   fX.onclick = closeFind;
   bFind.onclick = () => { if (find.classList.contains("on")) closeFind(); else { find.classList.add("on"); fIn.focus(); } };
 
+  /* ---- highlights: saved as character positions in the document's text ---- */
+  const hlBtn = mk("button", "rr-hlbtn", "Highlight");
+  root.appendChild(hlBtn);
+  let picked = null, marks = new Map();
+  const offsetOf = (node, off) => { const r = document.createRange(); r.selectNodeContents(page); r.setEnd(node, off); return r.toString().length; };
+  const onSelect = () => {
+    const sel = window.getSelection();
+    picked = null;
+    if (sel && sel.rangeCount && !sel.isCollapsed) {
+      const rg = sel.getRangeAt(0);
+      if (page.contains(rg.startContainer) && page.contains(rg.endContainer)) {
+        const start = offsetOf(rg.startContainer, rg.startOffset), end = offsetOf(rg.endContainer, rg.endOffset);
+        const text = page.textContent.slice(start, end);
+        if (text.trim() && end - start <= 3000) picked = { start, end, text };
+      }
+    }
+    hlBtn.classList.toggle("on", !!picked);
+  };
+  document.addEventListener("selectionchange", onSelect);
+  cleanups.push(() => document.removeEventListener("selectionchange", onSelect));
+  const paint = (m) => {
+    let { start, end } = m.at_pos || {};
+    const all = page.textContent;
+    if (all.slice(start, end) !== m.text) { // the text moved: look for the same words instead
+      start = all.indexOf(m.text);
+      if (start < 0) return;
+      end = start + m.text.length;
+    }
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    let pos = 0;
+    while (walker.nextNode() && pos < end) {
+      const n = walker.currentNode, len = n.nodeValue.length;
+      if (pos + len > start) parts.push([n, Math.max(0, start - pos), Math.min(len, end - pos)]);
+      pos += len;
+    }
+    for (const [n, a, b] of parts) {
+      if (!n.nodeValue.slice(a, b).trim()) continue;
+      if (b < n.nodeValue.length) n.splitText(b);
+      const piece = a > 0 ? n.splitText(a) : n;
+      const el = mk("mark", "hl");
+      el.dataset.id = m.id;
+      piece.replaceWith(el);
+      el.appendChild(piece);
+    }
+  };
+  const unpaint = (id) => {
+    page.querySelectorAll("mark.hl").forEach((e) => { if (e.dataset.id === id) e.replaceWith(...e.childNodes); });
+    page.normalize();
+  };
+  hlBtn.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the selection while tapping
+  hlBtn.onclick = async () => {
+    if (!picked) return;
+    const { start, end, text } = picked;
+    const m = { docId: doc.id, kind: "highlight", text, mode: "rich", at_pos: { start, end, frac: frac() } };
+    window.getSelection().removeAllRanges();
+    hlBtn.classList.remove("on");
+    await L.saveMark(m);
+    if (dead) return;
+    marks.set(m.id, m);
+    paint(m);
+    toast("Highlighted");
+  };
+  page.addEventListener("click", (e) => {
+    const el = e.target.closest("mark.hl");
+    if (!el || (window.getSelection && String(window.getSelection()))) return;
+    const m = marks.get(el.dataset.id);
+    if (!m) return;
+    openSheet((p) => {
+      p.appendChild(mk("h3", "", "Highlight"));
+      p.appendChild(mk("div", "rr-quote", m.text));
+      const rm = mk("button", "rr-b", "Remove highlight");
+      rm.style.width = "100%";
+      rm.onclick = async () => { await L.deleteMark(m.id); marks.delete(m.id); unpaint(m.id); closeSheet(); toast("Highlight removed"); };
+      p.appendChild(rm);
+    });
+  });
+
+  /* ---- keep the screen on, and re-flow pages when the screen turns ---- */
+  keepAwake(S.awake);
+  cleanups.push(() => keepAwake(false));
+  const onResize = () => { if (!root.classList.contains("paged")) return; const f = frac(); layout(); setFrac(f); update(); };
+  window.addEventListener("resize", onResize);
+  cleanups.push(() => window.removeEventListener("resize", onResize));
+
   /* ---- build and show the content ---- */
   const ready = (async () => {
     page.appendChild(mk("div", "rr-empty", "Opening…"));
@@ -1135,6 +1287,12 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     words = (page.textContent.match(/\S+/g) || []).length;
     heads = [...page.querySelectorAll("h1,h2,h3,h4")].map((el) => ({ el, level: +el.tagName[1], text: el.textContent.trim().replace(/\s+/g, " ") })).filter((h) => h.text && h.text.length < 160).slice(0, 500);
     fixColors();
+    try {
+      const saved = (await L.marksFor(doc.id)).filter((m) => m.kind === "highlight").sort((a, b) => a.at - b.at);
+      if (dead) return;
+      saved.forEach((m) => { marks.set(m.id, m); paint(m); });
+    } catch (e) { console.warn("highlights not loaded", e); }
+    layout();
     const start = v.at && v.at.frac != null ? v.at.frac : doc.progress && doc.progress.mode === "rich" ? doc.progress.frac : 0;
     requestAnimationFrame(() => { setFrac(start || 0); update(); });
     // the controls fade away on their own after a few seconds; tap the page to bring them back

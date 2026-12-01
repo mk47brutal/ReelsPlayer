@@ -17,6 +17,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.util.Rational
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
@@ -35,6 +38,63 @@ class MainActivity : TauriActivity() {
   // Only these section names are accepted from outside the app (widgets / other apps).
   private val validModes = setOf("video", "music", "photos")
   private val thumbPool = Executors.newFixedThreadPool(3)
+
+  // ---------- "Open with": a document sent to ReelPlay by another app ----------
+  @Volatile private var pendingDoc = ""
+  private val docExtensions = setOf("pdf", "txt", "md", "markdown", "html", "htm", "docx", "pptx", "xlsx", "epub", "csv", "log", "json", "xml", "rtf")
+  private val maxDocBytes = 200L * 1024L * 1024L
+
+  private fun isDocumentIntent(i: Intent?): Boolean =
+    i != null && i.action == Intent.ACTION_VIEW && i.data != null &&
+      (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
+
+  // Copy the shared file into our cache, then hand it to the page (window.__openDoc / consumeOpenDoc).
+  private fun receiveDocument(uri: Uri) {
+    // Only content:// from another app. A file:// path or one of our own providers could point at private data.
+    if (uri.scheme != "content" || (uri.authority ?: "").contains(packageName)) return
+    thumbPool.execute {
+      val result = JSONObject()
+      try {
+        var shown = ""
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+          if (c.moveToFirst()) shown = c.getString(0) ?: ""
+        }
+        // the name comes from the other app, so keep only a plain, safe file name
+        var name = shown.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[\\u0000-\\u001f:*?\"<>|]"), "_").trim().trimStart('.')
+        var ext = name.substringAfterLast('.', "").lowercase()
+        if (ext !in docExtensions) {
+          ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(contentResolver.getType(uri) ?: "") ?: ""
+          if (ext !in docExtensions) throw IllegalStateException("unsupported")
+          name = (if (name.isEmpty()) "Document" else name) + "." + ext
+        }
+        if (name.length > 120) name = name.take(100) + "." + ext
+        val dir = File(cacheDir, "reelplay_open")
+        dir.deleteRecursively()
+        if (!dir.mkdirs()) throw IllegalStateException("no space")
+        val out = File(dir, name)
+        var total = 0L
+        val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("unreadable")
+        input.use { src ->
+          FileOutputStream(out).use { dst ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+              val n = src.read(buf)
+              if (n < 0) break
+              total += n
+              if (total > maxDocBytes) throw IllegalStateException("too-big")
+              dst.write(buf, 0, n)
+            }
+          }
+        }
+        result.put("path", out.absolutePath).put("name", name)
+      } catch (e: Throwable) {
+        File(cacheDir, "reelplay_open").deleteRecursively()
+        result.put("error", if (e.message == "too-big" || e.message == "unsupported") e.message else "unreadable")
+      }
+      pendingDoc = result.toString()
+      runOnUiThread { webView?.evaluateJavascript("window.__openDoc && window.__openDoc()", null) }
+    }
+  }
 
   // Small cached JPEG thumbnail for a MediaStore photo, then tell the page (window.__thumb).
   private fun makeThumb(uriStr: String) {
@@ -72,11 +132,17 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     val startMode = intent?.getStringExtra("mode") ?: ""
     pendingMode = if (startMode in validModes) startMode else ""
+    if (savedInstanceState == null && isDocumentIntent(intent)) receiveDocument(intent.data!!)
   }
 
   // Home-screen widget tapped while the app is already running -> switch section
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    if (isDocumentIntent(intent)) {
+      webView?.onResume()
+      receiveDocument(intent.data!!)
+      return
+    }
     val m = intent.getStringExtra("mode")
     if (m != null && m in validModes) {
       webView?.onResume()
@@ -158,6 +224,47 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun leaveApp() {
       runOnUiThread { moveTaskToBack(true) }
+    }
+
+    // The document another app asked us to open, as {"path","name"} or {"error"}; "" when there is none
+    @JavascriptInterface
+    fun consumeOpenDoc(): String {
+      val d = pendingDoc
+      pendingDoc = ""
+      return d
+    }
+
+    // The page has imported it: remove the temporary copy
+    @JavascriptInterface
+    fun clearOpenDoc() {
+      thumbPool.execute { File(cacheDir, "reelplay_open").deleteRecursively() }
+    }
+
+    @JavascriptInterface
+    fun keepScreenOn(on: Boolean) {
+      runOnUiThread {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      }
+    }
+
+    // A video or song ReelPlay can't play: let another installed player try. Media library items only.
+    @JavascriptInterface
+    fun openExternal(uri: String, kind: String) {
+      runOnUiThread {
+        try {
+          val u = Uri.parse(uri)
+          if (u.scheme != "content" || u.authority != "media") return@runOnUiThread
+          val mime = contentResolver.getType(u) ?: if (kind == "audio") "audio/*" else "video/*"
+          val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(u, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          }
+          startActivity(Intent.createChooser(view, "Open in another player"))
+        } catch (e: Exception) {
+          // no app can open it
+        }
+      }
     }
 
     // Page asks for thumbnails of the photos it is about to show
