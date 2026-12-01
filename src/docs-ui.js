@@ -673,14 +673,14 @@ async function viewPdf(d, v, restore) {
     cleanupRender = await renderPdf(d, v, view.scroller, view.pages, view.label, (p, total) => {
       view.setPage(p, total);
       L.setProgress(d.id, { frac: total > 1 ? (p - 1) / (total - 1) : 0, page: p, mode: "pages" });
-    });
+    }, (p, layer) => view.pageText(p, layer));
     view.ready(cleanupRender);
   } catch (e) {
     if (!view.stopped()) { view.stop(); view.fail(e); }
   }
 }
 
-async function renderPdf(d, v, scroller, pagesEl, pgn, onPage) {
+async function renderPdf(d, v, scroller, pagesEl, pgn, onPage, onText) {
   const blob = await L.getBlob(d.id);
   if (!blob) throw new Error("The stored copy of this file is missing");
   const lib2 = await loadPdfJs();
@@ -724,7 +724,8 @@ async function renderPdf(d, v, scroller, pagesEl, pgn, onPage) {
   let io; // assigned below; the zoom helper above uses it
   const draw = async (i) => {
     if (rendered.has(i)) return;
-    rendered.set(i, true);
+    const turn = {}; // a zoom or scroll-away while drawing makes this drawing out of date
+    rendered.set(i, turn);
     try {
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
@@ -735,10 +736,18 @@ async function renderPdf(d, v, scroller, pagesEl, pgn, onPage) {
       c.height = Math.floor(vp.height);
       await page.render({ canvasContext: c.getContext("2d"), viewport: vp, canvas: c }).promise;
       const h = holders[i - 1];
-      if (!h || !h.isConnected) return;
+      if (!h || !h.isConnected || rendered.get(i) !== turn) return;
       h.style.height = Math.round(width() * base.height / base.width) + "px";
       h.innerHTML = "";
       h.appendChild(c);
+      try {
+        // invisible text over the picture, so it can be selected, searched and highlighted
+        const layer = el("div", "textLayer");
+        layer.style.setProperty("--total-scale-factor", String(scale));
+        h.appendChild(layer);
+        await new lib2.TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport: page.getViewport({ scale }) }).render();
+        if (layer.isConnected && rendered.get(i) === turn) onText(i, layer);
+      } catch (e) { console.warn("page text unavailable", e); }
       page.cleanup();
     } catch (e) { rendered.delete(i); }
   };
@@ -758,5 +767,18 @@ async function renderPdf(d, v, scroller, pagesEl, pgn, onPage) {
   const startPage = v.at && v.at.page ? v.at.page : d.progress && d.progress.mode === "pages" && d.progress.page ? d.progress.page : 1;
   const goto = (n) => { const h = holders[Math.min(holders.length, Math.max(1, n)) - 1]; if (h) scroller.scrollTop = h.offsetTop - 8; update(); };
   requestAnimationFrame(() => goto(startPage));
-  return { total: pdf.numPages, goto, zoom: scroller._zoom, zoomNow: scroller._zoomNow, stop: () => io.disconnect() };
+  // all the words on a page, for search: raw matches the text layer, plain has a space where a line ends
+  const textOf = async (n) => {
+    const content = await (await pdf.getPage(n)).getTextContent();
+    let raw = "", plain = "";
+    const at = []; // position in plain -> position in raw
+    for (const it of content.items) {
+      const s = it.str || "";
+      for (let k = 0; k < s.length; k++) { at.push(raw.length + k); plain += s[k]; }
+      raw += s;
+      if (it.hasEOL && !/\s$/.test(plain)) { at.push(raw.length); plain += " "; }
+    }
+    return { raw, plain, at };
+  };
+  return { total: pdf.numPages, goto, textOf, zoom: scroller._zoom, zoomNow: scroller._zoomNow, stop: () => io.disconnect() };
 }

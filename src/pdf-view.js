@@ -1,11 +1,21 @@
 // The PDF page reader: same look and controls as the formatted reader, plus pinch zoom,
 // dark pages and "go to page". Page drawing itself stays in docs-ui.js (renderPdf).
 import { ICO, injectReaderCss, readerSettings, saveReaderSetting, keepAwake } from "./reader.js";
+import { offsetIn, wrapRange, unwrap } from "./marks.js";
 
 const CSS = `
 .rr.pdf{--bg:#101118}
 .rr.pdf .dx-rd{position:absolute;inset:0;touch-action:pan-x pan-y}
 .pdf-pages{min-width:min-content;padding:56px 0 62px}
+.textLayer{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:clip;line-height:1;text-align:left;letter-spacing:normal;word-spacing:normal;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;--min-font-size:1;--scale-round-x:1px;--scale-round-y:1px}
+.textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;transform-origin:0 0;-webkit-user-select:text;user-select:text;cursor:text}
+.textLayer>span{--font-height:0;--scale-x:1;--rotate:0deg;font-size:calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height));transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size)))}
+.textLayer br{-webkit-user-select:none;user-select:none}
+.textLayer ::selection{background:rgba(70,130,255,.35);color:transparent}
+.textLayer mark{color:transparent;padding:0;border-radius:2px;-webkit-user-select:text;user-select:text}
+.textLayer mark.hl{background:rgba(255,200,0,.38)}
+.textLayer mark.f{background:rgba(70,130,255,.32)}
+.textLayer mark.f.cur{background:rgba(255,105,0,.5)}
 .rr.pdf.dark .dx-pg{background:#141414}
 .rr.pdf.dark .dx-pg canvas{filter:invert(.9) hue-rotate(180deg)}
 .rr.pdf .rr-b[aria-pressed="true"]{background:var(--btn);color:var(--cur)}
@@ -49,9 +59,19 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
   prog.append(bPage, slider, bOut, bIn);
   bot.appendChild(prog);
 
+  const bFind = button("Search in document", ICO.search);
+  top.insertBefore(bFind, bDark);
+  const find = mk("div", "rr-find");
+  const fIn = mk("input");
+  fIn.type = "text"; fIn.placeholder = "Find in PDF"; fIn.setAttribute("enterkeyhint", "search"); fIn.setAttribute("autocomplete", "off");
+  const fCnt = mk("span", "cnt", "");
+  const fUp = button("Previous match", ICO.up), fDn = button("Next match", ICO.down), fX = button("Close search", ICO.close);
+  find.append(fIn, fCnt, fUp, fDn, fX);
+  const hlBtn = mk("button", "rr-hlbtn", "Highlight");
+
   const sheet = mk("div", "rr-sheet"), bd = mk("div", "bd"), pn = mk("div", "pn");
   sheet.append(bd, pn);
-  root.append(scroller, wait, top, bot, sheet);
+  root.append(scroller, wait, top, find, bot, hlBtn, sheet);
   host.appendChild(root);
 
   const closeSheet = () => sheet.classList.remove("on");
@@ -133,11 +153,143 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
   scroller.addEventListener("touchend", endPinch);
   scroller.addEventListener("touchcancel", endPinch);
 
+  /* ---- the text on each drawn page ---- */
+  const layers = new Map(); // page number -> text layer
+  const layerOf = (n) => { const l = layers.get(n); return l && l.isConnected ? l : null; };
+  let marks = [];
+  const paintHighlights = (n, layer) => {
+    unwrap(layer, "mark.hl");
+    for (const m of marks) {
+      if (!m.at_pos || m.at_pos.page !== n) continue;
+      let { start, end } = m.at_pos;
+      const all = layer.textContent, want = m.raw || m.text;
+      if (all.slice(start, end) !== want) { start = all.indexOf(want); if (start < 0) continue; end = start + want.length; }
+      wrapRange(layer, start, end, () => { const e = mk("mark", "hl"); e.dataset.id = m.id; return e; });
+    }
+  };
+
+  /* ---- search ---- */
+  let hits = [], cur = -1, run = 0, needScroll = false, findT = 0;
+  const paintHits = (n, layer) => {
+    unwrap(layer, "mark.f");
+    let currentEl = null;
+    // from the end of the page, so earlier positions stay correct
+    for (let k = hits.length - 1; k >= 0; k--) {
+      const h = hits[k];
+      if (h.page !== n) continue;
+      const made = wrapRange(layer, h.start, h.end, () => mk("mark", k === cur ? "f cur" : "f"));
+      if (k === cur) currentEl = made[0] || null;
+    }
+    if (currentEl && needScroll) { needScroll = false; currentEl.scrollIntoView({ block: "center", inline: "nearest" }); }
+  };
+  const repaintHits = () => layers.forEach((l, n) => { if (l.isConnected) paintHits(n, l); });
+  const count = (busy) => { fCnt.textContent = hits.length ? `${cur + 1}/${hits.length}` : busy ? "\u2026" : fIn.value.trim() ? "0" : ""; };
+  const show = (k) => {
+    if (!hits.length) return;
+    cur = (k + hits.length) % hits.length;
+    needScroll = true;
+    const n = hits[cur].page;
+    if (!layerOf(n)) handle.goto(n);
+    repaintHits(); // a page that is not drawn yet is painted, and scrolled to, when it arrives
+    count();
+  };
+  const search = async () => {
+    const mine = ++run;
+    const q = fIn.value.trim().toLowerCase().replace(/\s+/g, " ");
+    hits = []; cur = -1;
+    repaintHits();
+    count(q.length > 1);
+    if (q.length < 2 || !handle) return;
+    const from = page;
+    let first = true;
+    const found = [];
+    for (let n = 1; n <= total && found.length < 500; n++) {
+      let t;
+      try { t = await handle.textOf(n); } catch (e) { continue; }
+      if (mine !== run || dead) return;
+      const low = t.plain.toLowerCase();
+      for (let i = low.indexOf(q); i >= 0 && found.length < 500; i = low.indexOf(q, i + q.length)) found.push({ page: n, start: t.at[i], end: t.at[i + q.length - 1] + 1 });
+      if (found.length > hits.length) {
+        hits = found.slice();
+        // jump to the first match at or after the page being read, as soon as there is one
+        if (first && hits[hits.length - 1].page >= from) { first = false; show(hits.findIndex((h) => h.page >= from)); } else count();
+      }
+      if (n % 10 === 0) await new Promise((res) => setTimeout(res)); // keep scrolling smooth in long files
+    }
+    if (mine !== run || dead) return;
+    if (first && hits.length) show(0);
+    else count();
+  };
+  bFind.onclick = () => { find.classList.add("on"); root.classList.remove("hide"); fIn.focus(); };
+  fIn.oninput = () => { clearTimeout(findT); findT = setTimeout(search, 250); };
+  fIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); show(cur + (e.shiftKey ? -1 : 1)); } };
+  fUp.onclick = () => show(cur - 1);
+  fDn.onclick = () => show(cur + 1);
+  fX.onclick = () => { run++; clearTimeout(findT); fIn.value = ""; hits = []; cur = -1; repaintHits(); count(); find.classList.remove("on"); };
+
+  /* ---- highlights ---- */
+  let picked = null;
+  const onSelect = () => {
+    const sel = window.getSelection();
+    picked = null;
+    if (sel && sel.rangeCount && !sel.isCollapsed) {
+      const rg = sel.getRangeAt(0);
+      for (const [n, layer] of layers) {
+        if (!layer.isConnected || !layer.contains(rg.startContainer) || !layer.contains(rg.endContainer)) continue;
+        const start = offsetIn(layer, rg.startContainer, rg.startOffset), end = offsetIn(layer, rg.endContainer, rg.endOffset);
+        const raw = layer.textContent.slice(start, end);
+        if (raw.trim() && end - start <= 3000) picked = { n, start, end, raw, text: sel.toString().replace(/\s+/g, " ").trim() || raw };
+      }
+    }
+    hlBtn.classList.toggle("on", !!picked);
+  };
+  document.addEventListener("selectionchange", onSelect);
+  hlBtn.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the selection while tapping
+  hlBtn.onclick = async () => {
+    if (!picked) return;
+    const { n, start, end, raw, text } = picked;
+    const m = { docId: doc.id, kind: "highlight", text, raw, mode: "pages", at_pos: { page: n, start, end } };
+    window.getSelection().removeAllRanges();
+    hlBtn.classList.remove("on");
+    await L.saveMark(m);
+    if (dead) return;
+    marks.push(m);
+    const l = layerOf(n);
+    if (l) { paintHighlights(n, l); paintHits(n, l); }
+    toast("Highlighted");
+  };
+  const askRemove = (m) => {
+    pn.innerHTML = "";
+    pn.appendChild(mk("h3", "", "Highlight"));
+    pn.appendChild(mk("div", "rr-quote", m.text));
+    const rm = mk("button", "rr-b", "Remove highlight");
+    rm.style.width = "100%";
+    rm.onclick = async () => {
+      await L.deleteMark(m.id);
+      marks = marks.filter((x) => x.id !== m.id);
+      layers.forEach((l, n) => { if (l.isConnected) { paintHighlights(n, l); paintHits(n, l); } });
+      closeSheet();
+      toast("Highlight removed");
+    };
+    pn.appendChild(rm);
+    sheet.classList.add("on");
+  };
+  const marksReady = L.marksFor(doc.id).then((all) => {
+    marks = all.filter((m) => m.kind === "highlight" && m.mode === "pages").concat(marks);
+    layers.forEach((l, n) => { if (l.isConnected) paintHighlights(n, l); });
+  }).catch((e) => console.warn("highlights not loaded", e));
+
   /* tap the page to hide or show the bars */
   let down = null;
   scroller.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   scroller.addEventListener("pointerup", (e) => {
-    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8 && Date.now() - down.t <= 450) root.classList.toggle("hide");
+    const onMark = e.target.closest && e.target.closest("mark.hl");
+    const selecting = window.getSelection && String(window.getSelection());
+    if (down && !selecting && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8 && Date.now() - down.t <= 450) {
+      const m = onMark && marks.find((x) => String(x.id) === onMark.dataset.id);
+      if (m) askRemove(m);
+      else root.classList.toggle("hide");
+    }
     down = null;
   });
 
@@ -148,7 +300,8 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
     label: { set textContent(v) { bPage.textContent = v; }, get textContent() { return bPage.textContent; } },
     setPage(p, n) { page = p; total = n; slider.max = String(n); if (document.activeElement !== slider) slider.value = String(p); },
     ready(h) { if (dead) { h.stop(); return; } handle = h; total = h.total; slider.max = String(total); wait.remove(); },
-    stop() { if (dead) return; dead = true; if (handle) handle.stop(); keepAwake(false); },
+    pageText(n, layer) { layers.set(n, layer); marksReady.then(() => { if (!dead && layer.isConnected) { paintHighlights(n, layer); paintHits(n, layer); } }); },
+    stop() { if (dead) return; dead = true; run++; clearTimeout(findT); document.removeEventListener("selectionchange", onSelect); if (handle) handle.stop(); keepAwake(false); },
     stopped: () => dead,
     fail(e) { host.innerHTML = ""; host.style.overflow = "auto"; onPlainFail(e); },
   };

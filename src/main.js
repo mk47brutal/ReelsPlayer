@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { applyLook } from "./look.js";
 import { initThemes } from "./themes/index.js";
 import { initMotion } from "./motion.js";
+import { initLibraryTools } from "./library-tools.js";
 
 const $ = (id) => document.getElementById(id);
 const player = $("v");
@@ -83,7 +84,8 @@ const AUDIO_RE = /\.(mp3|m4a|aac|flac|wav|ogg|oga|opus|wma|amr)$/i;
 const titleOf = (v) => v.title || stripExt(v.name);
 const IMAGE_RE = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i;
 const MODE_KIND = { video: "video", music: "audio", photos: "image" };
-const modeLib = () => library.filter((v) => v.kind === MODE_KIND[settings.mode]);
+const isHidden = (v) => !!settings.hidden && settings.hidden.includes(v.dir);
+const modeLib = () => library.filter((v) => v.kind === MODE_KIND[settings.mode] && !isHidden(v));
 
 function tagLibrary(arr) {
   arr.forEach((v, i) => {
@@ -172,6 +174,8 @@ function rebuildQueue() {
 
 /* ---------- empty state ---------- */
 function emptyMessage() {
+  const kind = MODE_KIND[settings.mode];
+  if (!modeLib().length && library.some((v) => v.kind === kind)) return "All folders here are hidden. Open Library, then Playback & tools, then Hide folders.";
   if (scanningLibrary) return "Scanning your library\u2026";
   if (searchQ && !queue.length) return `No results for \u201C${searchQ}\u201D.`;
   if (settings.filter.startsWith("pl:") && !queue.length) return "This playlist is empty. Use the Save button on a video or song to add it.";
@@ -201,7 +205,8 @@ function syncEmpty() {
   $("empty").classList.toggle("show", empty);
   if (empty) {
     $("emptyText").textContent = emptyMessage();
-    $("emptyAdd").style.display = modeLib().length ? "none" : "";
+    // no scan button when the files are there but their folders are hidden
+    $("emptyAdd").style.display = library.some((v) => v.kind === MODE_KIND[settings.mode]) ? "none" : "";
     player.pause();
   }
   return empty;
@@ -342,6 +347,20 @@ function toggleLike() {
     p.classList.add("go");
   }
   saveLikes();
+  updateUI();
+  renderDrawer();
+}
+
+// hidden folders or restored likes/playlists changed what the lists should show
+function libraryChanged() {
+  if (settings.filter.startsWith("dir:") && (settings.hidden || []).includes(settings.filter.slice(4))) settings.filter = "all";
+  saveSettings();
+  const wasEmpty = $("empty").classList.contains("show");
+  const keep = rebuildQueue();
+  if (!syncEmpty() && settings.mode !== "photos") {
+    if (!keep) playVideo(queue[0], "next");
+    else if (wasEmpty) tryPlay();
+  }
   updateUI();
   renderDrawer();
 }
@@ -2282,6 +2301,10 @@ injectMusicUI();
 applyLook(); // warm visual theme; must come after every other style is injected
 initThemes({ settings, saveSettings, relayout: moveModeIndicator }); // optional themes, on top of the plain look
 initMotion({ settings, saveSettings }); // animations, with an on/off switch in the Library
+initLibraryTools({
+  getLibrary: () => library, getKind: () => MODE_KIND[settings.mode], likes, playlists, saveLikes, savePlaylists, settings, saveSettings, toast, isAndroid,
+  onChange: libraryChanged,
+}); // hide folders, back up and restore
 player.addEventListener("pause", () => stage.classList.remove("idle"));
 player.volume = settings.volume;
 player.muted = settings.muted;
