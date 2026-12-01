@@ -99,4 +99,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "ReelPlay v$VERSION" --notes "ReelPlay: videos, music, photos and documents."
-          gh release upload "v$VERSION" "ReelPlay_${VERSION}_android-arm64.apk"
+          gh release upload "v$VERSION" "ReelPlay_${VERSION}_android-arm64.apk" --clobber
