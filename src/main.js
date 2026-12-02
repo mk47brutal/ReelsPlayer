@@ -23,7 +23,7 @@ let folders = load("folders", []);
 const likes = new Set(load("likes", []));
 let history = load("history", {});
 const settings = Object.assign(
-  { random: false, autoNext: false, volume: 1, muted: false, filter: "all", last: null, mode: "video", sort: "folder", anVideo: false, fill: false, speed: 1 },
+  { random: false, autoNext: false, volume: 1, muted: false, filter: "all", last: null, mode: "video", sort: "folder", anVideo: false, fill: false, speed: 1, repeatOne: false },
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
@@ -256,7 +256,7 @@ function playVideo(v, dir) {
   saveSettings();
   const h = history[v.path];
   pendingSeek = h && h.dur && h.pos > 3 && h.pos < h.dur - 3 ? h.pos : 0;
-  player.loop = !settings.autoNext;
+  player.loop = settings.repeatOne ? true : !settings.autoNext;
   const requestId = ++playbackRequestId;
   if (dir) animate(dir);
   updateUI();
@@ -1874,7 +1874,7 @@ function setMode(m, silent) {
   player.removeAttribute("src");
   player.load();
   current = null;
-  player.loop = !settings.autoNext;
+  player.loop = settings.repeatOne ? true : !settings.autoNext;
   rebuildQueue();
   if (silent) { updateUI(); return; } // the new shell picks what to play
   if (!syncEmpty()) playVideo(queue[0], "next");
@@ -1914,6 +1914,9 @@ function updateMusicView() {
   // Update play/pause icon to match current state
   const pb = $("mPlayBtn");
   if (pb) pb.innerHTML = ico(player.paused ? "play" : "pause", 28);
+  // Sync repeat button state
+  const rb = $("mRepeat");
+  if (rb) { rb.classList.toggle("on", !!settings.repeatOne); rb.innerHTML = ico(settings.repeatOne ? "repeatOne" : "repeat", 18) + "<span>Repeat</span>"; }
   // Show up-next track name
   const nextEl = $("mNext");
   if (nextEl) {
@@ -2227,6 +2230,11 @@ function injectMusicUI() {
     display:flex;align-items:center;justify-content:center;color:#fff;transition:background .15s}
   #mPlayBtn:active{background:rgba(255,255,255,.28)}
   #mNext{font-size:11px;opacity:.45;margin-top:16px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+  #mExtras{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:18px}
+  .mextra{background:none;border:0;border-radius:10px;padding:7px 10px;cursor:pointer;color:rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s,background .15s;font-size:10px;letter-spacing:.3px}
+  .mextra:active{background:rgba(255,255,255,.1)}
+  .mextra.on{color:#fff;background:rgba(255,255,255,.12)}
+  #mSleepLabel{font-size:10px;opacity:.6;margin-top:10px;letter-spacing:.3px;min-height:14px}
   #stage.music #info,#stage.music #bar,#stage.music #rail{display:none!important}
   #stage.pip #bar,#stage.pip #rail,#stage.pip #info,#stage.pip #toast{display:none!important}
   #sortSel{width:100%;background:#22222b;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:14px}
@@ -2249,7 +2257,12 @@ function injectMusicUI() {
       <button id="mPlayBtn" title="Play / Pause">${ico("play",28)}</button>
       <button class="mskip" id="mSkipFwd" title="Forward 15s" style="flex-direction:column;gap:2px">${ico("skipFwd",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
     </div>
-    <div id="mNext"></div>`;
+    <div id="mNext"></div>
+    <div id="mExtras">
+      <button class="mextra" id="mRepeat" title="Repeat one song">${ico("repeat",18)}<span>Repeat</span></button>
+      <button class="mextra" id="mSleep" title="Sleep timer">${ico("moon",18)}<span>Sleep</span></button>
+    </div>
+    <div id="mSleepLabel"></div>`;
   $("vwrap").appendChild(m);
 
   // Music progress bar wiring
@@ -2263,6 +2276,51 @@ function injectMusicUI() {
   player.addEventListener("pause", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("play", 28); const mu = $("music"); if (mu) mu.classList.remove("playing"); });
   player.addEventListener("timeupdate", updateMusicProgress);
   player.addEventListener("loadedmetadata", updateMusicProgress);
+
+  // Repeat-one toggle
+  $("mRepeat").addEventListener("click", () => {
+    settings.repeatOne = !settings.repeatOne;
+    saveSettings();
+    player.loop = settings.repeatOne;
+    // when repeat-one is on, autoNext must be off so the ended event doesn't fire go(1)
+    if (settings.repeatOne) player.loop = true;
+    else player.loop = !settings.autoNext;
+    $("mRepeat").classList.toggle("on", !!settings.repeatOne);
+    $("mRepeat").innerHTML = ico(settings.repeatOne ? "repeatOne" : "repeat", 18) + "<span>Repeat</span>";
+    toast(settings.repeatOne ? "Repeating this song" : "Repeat off");
+  });
+
+  // Sleep timer
+  const SLEEP_STEPS = [0, 15, 30, 45, 60]; // minutes; 0 = off
+  let sleepTimer = 0, sleepEnd = 0, sleepTick = 0;
+  function clearSleep() {
+    clearTimeout(sleepTimer); clearInterval(sleepTick);
+    sleepTimer = sleepEnd = 0;
+    const lbl = $("mSleepLabel"); if (lbl) lbl.textContent = "";
+    const btn = $("mSleep"); if (btn) btn.classList.remove("on");
+  }
+  function setSleep(mins) {
+    clearSleep();
+    if (!mins) { toast("Sleep timer off"); return; }
+    sleepEnd = Date.now() + mins * 60000;
+    sleepTimer = setTimeout(() => { player.pause(); toast("Sleep timer: music paused"); clearSleep(); }, mins * 60000);
+    const btn = $("mSleep"); if (btn) btn.classList.add("on");
+    const tick = () => {
+      const left = Math.max(0, sleepEnd - Date.now());
+      const lbl = $("mSleepLabel");
+      if (lbl) lbl.textContent = left > 0 ? "Sleep in " + Math.ceil(left / 60000) + " min" : "";
+    };
+    tick();
+    sleepTick = setInterval(tick, 30000);
+    toast("Sleep timer: " + mins + " min");
+  }
+  $("mSleep").addEventListener("click", () => {
+    // find current step and advance
+    const minLeft = sleepEnd ? Math.ceil((sleepEnd - Date.now()) / 60000) : 0;
+    const cur = SLEEP_STEPS.findIndex((s) => s >= minLeft && (s === 0 ? !sleepEnd : true));
+    const next = SLEEP_STEPS[(cur < 0 ? 0 : cur + 1) % SLEEP_STEPS.length];
+    setSleep(next);
+  });
 
   const sec = document.createElement("div");
   sec.className = "dsec";
@@ -2305,6 +2363,8 @@ Object.assign(ICONS, {
   skipFwd: '<path fill="currentColor" stroke="none" d="M5 5l10 7-10 7zM16.6 5H19v14h-2.4z"/>',
   rotate: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M19 9v5a3 3 0 0 1-3 3M21 12l-2 2-2-2"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+  repeatOne: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="11" y="14" font-size="6" fill="currentColor" text-anchor="middle" font-weight="700">1</text>',
   hand: '<path d="M9 11V5.5a1.8 1.8 0 0 1 3.6 0V10M12.6 9.5V8a1.8 1.8 0 0 1 3.6 0v3M16.2 10.5a1.8 1.8 0 0 1 3.6 0V15a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.8 14.6a1.8 1.8 0 0 1 2.8-2.2L9 14.5"/>',
   db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
