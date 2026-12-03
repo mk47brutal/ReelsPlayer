@@ -6,6 +6,9 @@ description = "Open documents with the system viewer on Android"
 authors = ["ReelPlay"]
 license = "MIT"
 
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
 [dependencies]
 tauri = { version = "2", default-features = false }
 serde = { version = "1", features = ["derive"] }
