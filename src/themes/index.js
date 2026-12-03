@@ -17,10 +17,14 @@ import hardcut from "./styles/hardcut.css?inline";
 import still from "./styles/still.css?inline";
 import dream from "./styles/dream.css?inline";
 import noir from "./styles/noir.css?inline";
+import pulse from "./styles/pulse.css?inline";
+import gallery from "./styles/gallery.css?inline";
+import blueprint from "./styles/blueprint.css?inline";
+import transit from "./styles/transit.css?inline";
 import { findTheme } from "./registry.js";
 import { mountPicker } from "./picker.js";
 
-const CSS = [fonts, base, chrome, archive, press, terminal, flashback, eden, hardcut, still, dream, noir, picker];
+const CSS = [fonts, base, chrome, archive, press, terminal, flashback, eden, hardcut, still, dream, noir, pulse, gallery, blueprint, transit, picker];
 
 /**
  * settings / saveSettings: the app's own settings object and its save function.

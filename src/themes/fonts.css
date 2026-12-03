@@ -18,3 +18,12 @@
 @font-face{font-family:"RP VT323";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"RP Cinzel";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:"RP Cinzel";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Bricolage";font-weight:600;font-display:swap;src:url("../../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Bricolage";font-weight:800;font-display:swap;src:url("../../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"RP DM";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP DM";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP DM Serif";font-weight:400;font-display:swap;src:url("../../node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Barlow";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Barlow";font-weight:700;font-display:swap;src:url("../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Overpass";font-weight:500;font-display:swap;src:url("../../node_modules/@fontsource/overpass/files/overpass-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"RP Overpass";font-weight:800;font-display:swap;src:url("../../node_modules/@fontsource/overpass/files/overpass-latin-800-normal.woff2") format("woff2")}

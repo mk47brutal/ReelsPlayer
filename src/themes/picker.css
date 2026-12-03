@@ -100,3 +100,28 @@
 #themeSheet .tp-noir .a{left:22%;right:22%;top:17px;height:46px;border-radius:70px 70px 0 0;background:repeating-conic-gradient(from -90deg at 50% 100%,#cba95c 0 2.5deg,transparent 3deg 12deg)}
 #themeSheet .tp-noir .b{left:0;right:0;top:73px;text-align:center;font:700 23px "RP Cinzel",serif;letter-spacing:.24em;padding-left:.24em;color:#f1dfae}
 #themeSheet .tp-noir .c{left:0;right:0;top:105px;text-align:center;font:700 13px "RP Cormorant",serif;letter-spacing:.3em;color:#cba95c}
+
+#themeSheet .tp-pulse{background:#17121f;color:#f6f2ff;font-family:"RP Bricolage",sans-serif;border-radius:14px}
+#themeSheet .tp-pulse .a{left:12px;top:12px;font-weight:800;font-size:22px}
+#themeSheet .tp-pulse .b{left:12px;right:12px;top:46px;height:42px;border-radius:14px;background:repeating-linear-gradient(90deg,transparent 0 6px,#17121f 6px 10px),#7c5cff}
+#themeSheet .tp-pulse .c{left:12px;bottom:10px;width:52px;height:24px;border-radius:999px;background:#c8ff3d;color:#15101d;text-align:center;line-height:24px;font-size:11px}
+#themeSheet .tp-pulse .d{left:76px;right:12px;bottom:19px;height:6px;border-radius:6px;background:linear-gradient(90deg,#c8ff3d 55%,#463862 55%)}
+
+#themeSheet .tp-gallery{background:#f7f7f5;color:#1c1c1a;font-family:"RP DM",sans-serif}
+#themeSheet .tp-gallery .a{left:14px;top:14px;width:56px;height:68px;background:#b9745c;border:6px solid #fff;box-shadow:0 0 0 1px #d0d0c8,0 8px 10px -6px rgba(0,0,0,.45)}
+#themeSheet .tp-gallery .b{right:14px;top:14px;width:56px;height:68px;background:#6e7f78;border:6px solid #fff;box-shadow:0 0 0 1px #d0d0c8,0 8px 10px -6px rgba(0,0,0,.45)}
+#themeSheet .tp-gallery .c{left:14px;right:14px;top:93px;border-top:1px solid #1c1c1a;padding-top:4px;font-family:"RP DM Serif",Georgia,serif;font-size:17px}
+#themeSheet .tp-gallery .d{left:14px;bottom:7px;font-size:9px;color:#55554f}
+
+#themeSheet .tp-blueprint{background:linear-gradient(rgba(220,238,255,.12) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(220,238,255,.12) 1px,transparent 1px) 0 0/14px 14px,#0d3760;color:#eef6ff;font-family:"RP Barlow",sans-serif}
+#themeSheet .tp-blueprint .a{left:12px;top:10px;font-weight:700;font-size:18px;letter-spacing:.14em}
+#themeSheet .tp-blueprint .b{left:14px;top:42px;width:60px;height:60px;border:1px solid #eef6ff;border-radius:50%;box-shadow:0 0 0 7px transparent,inset 0 0 0 12px transparent,inset 0 0 0 13px rgba(238,246,255,.7)}
+#themeSheet .tp-blueprint .c{left:90px;right:14px;top:72px;height:9px;background:linear-gradient(#ffc857,#ffc857) center/100% 1px no-repeat,linear-gradient(#ffc857,#ffc857) left/1px 100% no-repeat,linear-gradient(#ffc857,#ffc857) right/1px 100% no-repeat}
+#themeSheet .tp-blueprint .d{left:12px;bottom:8px;font-size:10px;letter-spacing:.08em;color:#ffc857}
+
+#themeSheet .tp-transit{background:#f3f5f4;color:#102442;font-family:"RP Overpass",sans-serif;border-radius:6px}
+#themeSheet .tp-transit .a{left:0;right:0;top:0;padding:9px 12px 7px;background:#102442;color:#fff;font-weight:800;font-size:15px;border-bottom:5px solid #e8590c}
+#themeSheet .tp-transit .b{left:20px;top:50px;bottom:14px;width:5px;background:#e8590c}
+#themeSheet .tp-transit .c{left:16px;top:55px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #102442;box-shadow:0 27px 0 -3px #fff,0 27px 0 0 #102442}
+#themeSheet .tp-transit .d{left:16px;top:109px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #102442}
+#themeSheet .tp-transit .e{left:42px;top:54px;font-weight:800;font-size:12px;line-height:27px}

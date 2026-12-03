@@ -25,6 +25,14 @@ export const EXCLUSIVE = [
     preview: `<i class="a"></i><i class="b"></i><span class="c">□ ×</span><span class="d">DREAM SIGNAL</span>` },
   { id: "noir", name: "NOIR 1926", tone: "dark", desc: "Art Deco black and antique gold with stepped frames and engraved capitals.",
     preview: `<i class="a"></i><span class="b">NOIR</span><span class="c">— 1926 —</span>` },
+  { id: "pulse", name: "PULSE", tone: "dark", desc: "A loud night beat: graphite plum, electric lime, violet and meter bars.",
+    preview: `<span class="a">PULSE</span><i class="b"></i><span class="c">▶</span><i class="d"></i>` },
+  { id: "gallery", name: "GALLERY", tone: "light", desc: "A white-walled exhibition: matted prints, wall labels and serif titles.",
+    preview: `<i class="a"></i><i class="b"></i><span class="c">Gallery</span><span class="d">No. 12 • Camera</span>` },
+  { id: "blueprint", name: "BLUEPRINT", tone: "dark", desc: "A drafting table: blueprint blue, fine grid, white lines and amber pencil.",
+    preview: `<span class="a">BLUEPRINT</span><i class="b"></i><i class="c"></i><span class="d">SHEET 01 — SCALE 1:1</span>` },
+  { id: "transit", name: "TRANSIT", tone: "light", desc: "Station signs: navy bands, an orange line and a stop on every title.",
+    preview: `<span class="a">TRANSIT</span><i class="b"></i><i class="c"></i><i class="d"></i><span class="e">Videos<br>Music<br>Docs</span>` },
 ];
 
 export const findTheme = (id) => EXCLUSIVE.find((t) => t.id === id) || STANDARD;
