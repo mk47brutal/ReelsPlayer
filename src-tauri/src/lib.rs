@@ -61,6 +61,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_media_store::init())
+        .plugin(tauri_plugin_doc_viewer::init())
         .invoke_handler(tauri::generate_handler![scan_folder])
         .run(tauri::generate_context!())
         .expect("error while running ReelPlay");
