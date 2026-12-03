@@ -6,6 +6,7 @@ import { RICH_FORMATS, mountRichReader } from "./reader.js";
 import { mountPdfView } from "./pdf-view.js";
 import { CATEGORIES, TYPES, ONTOLOGY } from "./classify.js";
 import { SUPPORTED, loadPdfJs } from "./extract.js";
+import { openWithViewer, NATIVE_EXTS } from "./doc-viewer.js";
 
 const { lib } = L;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -516,6 +517,21 @@ function viewDoc(v) {
   const read = el("button", "dx-btn", d.readFrac > 0.01 && d.readFrac < 0.97 ? "Continue reading" : "Read");
   read.onclick = () => push({ t: "read", id: d.id });
   acts.appendChild(read);
+  // "Open with" \u2014 fires a native Android intent so any installed viewer (WPS, Google Docs, etc.) can handle the file
+  if (d.uri && NATIVE_EXTS.has((d.format || "").toLowerCase())) {
+    const owBtn = el("button", "dx-btn", "Open with\u2026");
+    owBtn.onclick = async () => {
+      owBtn.disabled = true;
+      owBtn.textContent = "Opening\u2026";
+      const handled = await openWithViewer(d.uri, d.format || "");
+      if (!handled) {
+        toast("No document viewer installed. Install WPS Office or Google Docs.");
+        owBtn.disabled = false;
+        owBtn.textContent = "Open with\u2026";
+      }
+    };
+    acts.appendChild(owBtn);
+  }
   const del = el("button", "dx-btn danger", "Remove");
   del.onclick = async () => { if (confirm(`Remove \u201C${d.title || d.name}\u201D from the library?`)) { await L.removeDoc(d.id); stack.pop(); render(); } };
   acts.appendChild(del);
