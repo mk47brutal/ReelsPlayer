@@ -73,7 +73,6 @@ const CSS = `
 .dx-text{max-width:760px;margin:0 auto;padding:18px 18px 80px;line-height:1.7;color:#e8e9ef;white-space:pre-wrap;word-wrap:break-word}
 .dx-rdwrap{position:relative;flex:1;min-height:0}
 .dx-pgn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:#000b;border-radius:10px;padding:5px 10px;font-size:12px;pointer-events:none}
-`
 /* Mi Doc Viewer-inspired document browser */
 #docsApp{
  --mi-bg:#f7f7f8;--mi-surface:#fff;--mi-line:#e7e7e9;--mi-text:#17181b;--mi-muted:#7d7f86;--mi-blue:#1677ff;
