@@ -5,6 +5,7 @@ edition = "2021"
 description = "Open documents with the system viewer on Android"
 authors = ["ReelPlay"]
 license = "MIT"
+links = "tauri-plugin-doc-viewer"
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }
