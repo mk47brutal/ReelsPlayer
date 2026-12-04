@@ -1,64 +1,58 @@
 package com.plugin.docviewer
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.content.FileProvider
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
-import app.tauri.plugin.Invoke
+import java.io.File
+
+@InvokeArg
+class OpenDocumentArgs {
+    var path: String = ""
+    var mime: String = "*/*"
+}
 
 /**
- * DocViewerPlugin — fires a standard Android ACTION_VIEW intent so the user's
- * installed document viewer (any app — WPS, Google Docs, Microsoft Office, etc.)
- * opens the file. No rendering code, no bundled viewer, zero copied assets.
- *
- * Returns { "value": true }  when a viewer handled the file.
- * Returns { "value": false } when no compatible viewer is installed.
+ * Hands a file to whichever viewer app the person has installed (WPS, Google Docs, Office, ...)
+ * with a standard ACTION_VIEW intent. The file is a copy in the app's cache folder, shared
+ * through the app's own FileProvider. Answers { opened: true } when a viewer took it and
+ * { opened: false } when no installed app can open that type.
  */
 @TauriPlugin
-class DocViewerPlugin(private val activity: android.app.Activity) : Plugin(activity) {
+class DocViewerPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun openDocument(invoke: Invoke) {
-        val args   = invoke.parseArgs(OpenDocumentArgs::class.java)
-        val uri    = args.uri   ?: return invoke.reject("uri is required")
-        val mime   = args.mime  ?: "*/*"
-
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.parse(uri), mime)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        // Check if any app can handle this before firing, so we can return false cleanly.
-        val canHandle = activity.packageManager
-            .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            .isNotEmpty()
-
-        if (!canHandle) {
-            val ret = JSObject()
-            ret.put("value", false)
-            invoke.resolve(ret)
+        val args = invoke.parseArgs(OpenDocumentArgs::class.java)
+        val file = File(args.path)
+        if (!file.isFile) {
+            invoke.reject("The file to open is missing")
             return
         }
-
-        try {
-            activity.startActivity(intent)
-            val ret = JSObject()
-            ret.put("value", true)
-            invoke.resolve(ret)
-        } catch (e: ActivityNotFoundException) {
-            val ret = JSObject()
-            ret.put("value", false)
-            invoke.resolve(ret)
-        } catch (e: Exception) {
-            invoke.reject("Failed to open document: ${e.message}")
+        activity.runOnUiThread {
+            try {
+                val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, args.mime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val result = JSObject()
+                try {
+                    activity.startActivity(intent)
+                    result.put("opened", true)
+                } catch (e: ActivityNotFoundException) {
+                    result.put("opened", false)
+                }
+                invoke.resolve(result)
+            } catch (e: Exception) {
+                invoke.reject("Couldn't open the document: " + e.message)
+            }
         }
     }
 }
-
-/** Arguments parsed from the JS invoke call. */
-data class OpenDocumentArgs(val uri: String? = null, val mime: String? = null)

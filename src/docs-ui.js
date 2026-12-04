@@ -517,20 +517,18 @@ function viewDoc(v) {
   const read = el("button", "dx-btn", d.readFrac > 0.01 && d.readFrac < 0.97 ? "Continue reading" : "Read");
   read.onclick = () => push({ t: "read", id: d.id });
   acts.appendChild(read);
-  // "Open with" \u2014 fires a native Android intent so any installed viewer (WPS, Google Docs, etc.) can handle the file
-  if (d.uri && NATIVE_EXTS.has((d.format || "").toLowerCase())) {
-    const owBtn = el("button", "dx-btn", "Open with\u2026");
-    owBtn.onclick = async () => {
-      owBtn.disabled = true;
-      owBtn.textContent = "Opening\u2026";
-      const handled = await openWithViewer(d.uri, d.format || "");
-      if (!handled) {
-        toast("No document viewer installed. Install WPS Office or Google Docs.");
-        owBtn.disabled = false;
-        owBtn.textContent = "Open with\u2026";
-      }
+  // "Open with..." hands the file to a viewer app the person has installed (WPS, Google Docs, ...)
+  if (NATIVE_EXTS.has(d.format) && window.ReelNative) {
+    const ow = el("button", "dx-btn", "Open with\u2026");
+    ow.onclick = async () => {
+      ow.disabled = true;
+      try {
+        const blob = await L.getBlob(d.id);
+        if (!blob) { toast("The stored copy of this file is missing"); return; }
+        if (!(await openWithViewer(blob, d.name, d.format))) toast("No app on this phone can open this file type");
+      } finally { ow.disabled = false; }
     };
-    acts.appendChild(owBtn);
+    acts.appendChild(ow);
   }
   const del = el("button", "dx-btn danger", "Remove");
   del.onclick = async () => { if (confirm(`Remove \u201C${d.title || d.name}\u201D from the library?`)) { await L.removeDoc(d.id); stack.pop(); render(); } };
