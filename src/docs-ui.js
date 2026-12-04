@@ -334,10 +334,12 @@ function badges(d) {
   return h;
 }
 function docRow(d, extra) {
-  const b = el("button", "dx-row");
+  const b = el("button", "dx-row dx-doc");
+  b.dataset.format = d.format || "";
   const frac = Math.round((d.readFrac || 0) * 100);
-  b.innerHTML = `<div class="dx-fmt" data-f="${esc(d.format || "")}">${esc((d.format || "").toUpperCase().slice(0, 4))}</div><div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}${badges(d)}</div><div class="dx-sub">${esc(subline(d))}</div>${extra ? `<div class="dx-snip">${extra}</div>` : ""}${ready(d) && frac > 1 && frac < 97 ? `<div class="dx-bar"><i style="width:${frac}%"></i></div>` : ""}</div>`;
-  b.onclick = () => (ready(d) ? push({ t: "doc", id: d.id }) : d.state === "failed" ? push({ t: "doc", id: d.id }) : toast("Still being organized\u2026"));
+  b.innerHTML = `<div class="dx-fmt" data-f="${esc(d.format || "")}" aria-hidden="true"></div><div class="dx-main"><div class="dx-nm">${esc(d.title || d.name)}${badges(d)}</div><div class="dx-sub">${esc(subline(d))}</div>${extra ? `<div class="dx-snip">${extra}</div>` : ""}${ready(d) && frac > 1 && frac < 97 ? `<div class="dx-bar"><i style="width:${frac}%"></i></div>` : ""}</div>`;
+  b.title = d.title || d.name;
+  b.onclick = () => (ready(d) ? push({ t: "doc", id: d.id }) : d.state === "failed" ? push({ t: "doc", id: d.id }) : toast("Still being organized…"));
   return b;
 }
 function empty(title, text, btn, fn) {
@@ -398,52 +400,88 @@ async function renderHome(out) {
   const all = docsList();
   const working = all.filter(L.isWorking);
   if (working.length) {
-    const w = el("div", "dx-card", `<b>Organizing ${working.length} document${working.length > 1 ? "s" : ""}\u2026</b><div class="dx-sub">You can keep using the app; they\u2019ll appear below as they finish.</div>`);
-    out.appendChild(w);
+    out.appendChild(el("div", "dx-card", `<b>Organizing ${working.length} document${working.length > 1 ? "s" : ""}…</b><div class="dx-sub">You can keep using the app while they finish.</div>`));
   }
+
+  const tabs = el("div", "dx-chips");
+  const types = [["all","All"],["pdf","PDF"],["docx","Word"],["xlsx","Excel"],["pptx","PPT"]];
+  const currentType = window.__reelDocType || "all";
+  types.forEach(([id,label]) => {
+    const b = el("button", "dx-chip" + (currentType === id ? " on" : ""), label);
+    b.onclick = () => { window.__reelDocType = id; render(); };
+    tabs.appendChild(b);
+  });
+  out.appendChild(tabs);
+
   if (query) return renderSearch(out);
-  if (!all.length) {
-    const em = empty("Your document library is empty", "Add PDFs, Word, Excel and PowerPoint files, EPUBs, text or web pages. They\u2019re read on your device and sorted automatically \u2014 nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
-    if (IS_ANDROID) {
-      const sb = el("button", "dx-btn ghost", "Scan a folder");
-      sb.onclick = scanFolder;
-      const col = el("div");
-      col.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:10px;max-width:220px;margin:14px auto 0";
-      em.querySelectorAll("button").forEach((x) => col.appendChild(x));
-      col.appendChild(sb);
-      col.querySelectorAll("button").forEach((x) => x.style.setProperty("margin", "0", "important"));
-      em.appendChild(col);
+
+  const visible = all.filter(d => currentType === "all" || d.format === currentType);
+  if (!visible.length) {
+    if (!all.length) {
+      const em = empty("Your document library is empty", "Add PDFs, Word, Excel and PowerPoint files, EPUBs, text or web pages. They’re read on your device and sorted automatically — nothing is uploaded.", "Add documents", () => root.querySelector("#dxFile").click());
+      if (IS_ANDROID) {
+        const sb = el("button", "dx-btn ghost", "Scan a folder");
+        sb.onclick = scanFolder;
+        const col = el("div");
+        col.style.cssText = "display:flex;flex-direction:column;gap:10px;max-width:220px;margin:14px auto 0";
+        em.querySelectorAll("button").forEach(x => col.appendChild(x));
+        col.appendChild(sb);
+        em.appendChild(col);
+      }
+      out.appendChild(em);
+    } else {
+      out.appendChild(empty("No documents in this category", "Try another tab or add a matching file."));
     }
-    out.appendChild(em);
     return;
   }
-  const done = all.filter(ready);
-  const failed = all.filter((d) => d.state === "failed");
-  const reading = done.filter((d) => L.statusOf(d) === "reading").sort((a, b) => (b.progress ? b.progress.at : 0) - (a.progress ? a.progress.at : 0)).slice(0, 4);
-  const review = done.filter((d) => d.state === "review");
-  const dups = working.length || scanning ? [] : L.findDuplicates(); // checked once imports are done
-  const links = el("div", "dx-chips");
-  const lk = (t, fn, on) => { const b = el("button", "dx-chip" + (on ? " on" : ""), esc(t)); b.onclick = fn; links.appendChild(b); };
-  if (review.length) lk(`Needs review (${review.length})`, () => push({ t: "review" }), true);
-  lk("Collections", () => push({ t: "cols" }));
-  if (dups.length) lk(`Duplicates (${dups.length})`, () => push({ t: "dups" }));
-  out.appendChild(links);
-  if (failed.length) failed.forEach((d) => out.appendChild(docRow(d)));
-  if (reading.length) { out.appendChild(section("Continue reading")); reading.forEach((d) => out.appendChild(docRow(d))); }
+
+  const done = visible.filter(ready);
+  const reading = done.filter(d => L.statusOf(d) === "reading").sort((a,b) => (b.progress?.at || 0) - (a.progress?.at || 0)).slice(0,6);
+  if (reading.length) {
+    out.appendChild(section("Continue reading"));
+    const rg = el("div", "dx-doc-grid");
+    reading.forEach(d => rg.appendChild(docRow(d)));
+    out.appendChild(rg);
+  }
+
+  const recent = done.slice().sort((a,b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0,18);
+  out.appendChild(section("Recent documents", "All", () => push({t:"cat",name:"__all"})));
+  const grid = el("div", "dx-doc-grid");
+  recent.forEach(d => grid.appendChild(docRow(d)));
+  out.appendChild(grid);
+
   const byCat = new Map();
-  done.forEach((d) => { const c = d.category || "Unsorted"; byCat.set(c, (byCat.get(c) || 0) + 1); });
+  done.forEach(d => { const cat = d.category || "Unsorted"; byCat.set(cat, (byCat.get(cat) || 0) + 1); });
   if (byCat.size) {
-    out.appendChild(section("Categories"));
+    out.appendChild(section("Categories", "Collections", () => push({t:"cols"})));
     const g = el("div", "dx-grid");
-    [...byCat.entries()].sort((a, b) => b[1] - a[1]).forEach(([c, n]) => {
-      const b = el("button", "dx-cat", `<b>${esc(c)}</b><span>${n} document${n > 1 ? "s" : ""}</span>`);
-      b.onclick = () => push({ t: "cat", name: c });
-      g.appendChild(b);
+    [...byCat.entries()].sort((a,b) => b[1] - a[1]).slice(0,8).forEach(([cat,n]) => {
+      const x = el("button", "dx-cat", `<b>${esc(cat)}</b><span>${n} document${n > 1 ? "s" : ""}</span>`);
+      x.onclick = () => push({t:"cat",name:cat});
+      g.appendChild(x);
     });
     out.appendChild(g);
   }
-  const recent = done.slice().sort((a, b) => b.addedAt - a.addedAt).slice(0, 8);
-  if (recent.length) { out.appendChild(section("Recently added", "All", () => push({ t: "cat", name: "__all" }))); recent.forEach((d) => out.appendChild(docRow(d))); }
+
+  const review = all.filter(d => d.state === "review");
+  const dups = working.length || scanning ? [] : L.findDuplicates();
+  if (review.length || dups.length) {
+    const actions = el("div", "dx-acts");
+    if (review.length) {
+      const x = el("button", "dx-btn ghost", `Needs review (${review.length})`);
+      x.onclick = () => push({t:"review"});
+      actions.appendChild(x);
+    }
+    const x = el("button", "dx-btn ghost", "Collections");
+    x.onclick = () => push({t:"cols"});
+    actions.appendChild(x);
+    if (dups.length) {
+      const y = el("button", "dx-btn ghost", `Duplicates (${dups.length})`);
+      y.onclick = () => push({t:"dups"});
+      actions.appendChild(y);
+    }
+    out.appendChild(actions);
+  }
 }
 async function renderSearch(out) {
   await L.ensureIndex();
