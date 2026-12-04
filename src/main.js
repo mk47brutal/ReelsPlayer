@@ -2425,8 +2425,8 @@ try {
   if (lm && MODE_KIND[lm]) { settings.mode = lm; settings.filter = "all"; saveSettings(); }
 } catch (e) { /* not on Android */ }
 injectMusicUI();
-applyLook(); // warm visual theme; must come after every other style is injected
-initThemes({ settings, saveSettings, relayout: moveModeIndicator }); // optional themes, on top of the plain look
+initThemes({ settings, saveSettings, relayout: moveModeIndicator }); // theme data is loaded first; the product look below is the final visual layer
+applyLook(); // final visual system; overrides decorative theme treatments without changing behavior
 initMotion({ settings, saveSettings }); // animations, with an on/off switch in the Library
 initLibraryTools({
   getLibrary: () => library, getKind: () => MODE_KIND[settings.mode], likes, playlists, saveLikes, savePlaylists, settings, saveSettings, toast, isAndroid,
