@@ -1,3 +1,7 @@
+const COMMANDS: &[&str] = &["open_doc"];
+
 fn main() {
-    tauri_build::mobile::PluginBuilder::new().run();
+    tauri_plugin::Builder::new(COMMANDS)
+        .android_path("android")
+        .build();
 }
