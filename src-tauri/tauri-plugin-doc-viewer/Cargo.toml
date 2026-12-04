@@ -2,18 +2,16 @@
 name = "tauri-plugin-doc-viewer"
 version = "0.1.0"
 edition = "2021"
-description = "Open documents with the system viewer on Android"
+description = "Open a document with the viewer app installed on the device"
 authors = ["ReelPlay"]
 license = "MIT"
 links = "tauri-plugin-doc-viewer"
 
-[build-dependencies]
-tauri-plugin = { version = "2", features = ["build"] }
-
 [dependencies]
-tauri = { version = "2", default-features = false }
+tauri = { version = "2" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror = "2"
 
-[target.'cfg(target_os = "android")'.dependencies]
-jni = { version = "0.21", default-features = false }
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

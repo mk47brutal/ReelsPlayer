@@ -1,36 +1,45 @@
-use tauri::{plugin::{Builder, TauriPlugin}, Manager, Runtime};
+use tauri::{
+    plugin::{Builder, TauriPlugin},
+    Manager, Runtime,
+};
 
-mod models;
 pub use models::*;
+#[cfg(desktop)]
+mod desktop;
+#[cfg(mobile)]
+mod mobile;
 
-#[cfg(target_os = "android")]
-mod android;
+mod commands;
+mod error;
+mod models;
 
-/// Open a document URI with the best available viewer on the device.
-/// Returns Ok(true) if a viewer was found, Ok(false) if none installed.
-pub fn open_document<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str, mime: &str) -> Result<bool, String> {
-    #[cfg(target_os = "android")]
-    return android::open_document(app, uri, mime);
-    #[cfg(not(target_os = "android"))]
-    return Err("doc-viewer: Android only".into());
+pub use error::{Error, Result};
+
+#[cfg(desktop)]
+use desktop::DocViewer;
+#[cfg(mobile)]
+use mobile::DocViewer;
+
+pub trait DocViewerExt<R: Runtime> {
+    fn doc_viewer(&self) -> &DocViewer<R>;
+}
+
+impl<R: Runtime, T: Manager<R>> DocViewerExt<R> for T {
+    fn doc_viewer(&self) -> &DocViewer<R> {
+        self.state::<DocViewer<R>>().inner()
+    }
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
-    Builder::<R>::new("doc-viewer")
+    Builder::new("doc-viewer")
         .invoke_handler(tauri::generate_handler![commands::open_doc])
+        .setup(|app, api| {
+            #[cfg(mobile)]
+            let doc_viewer = mobile::init(app, api)?;
+            #[cfg(desktop)]
+            let doc_viewer = desktop::init(app, api)?;
+            app.manage(doc_viewer);
+            Ok(())
+        })
         .build()
-}
-
-pub(crate) mod commands {
-    use tauri::Runtime;
-    use super::open_document;
-
-    #[tauri::command]
-    pub fn open_doc<R: Runtime>(
-        app: tauri::AppHandle<R>,
-        uri: String,
-        mime: String,
-    ) -> Result<bool, String> {
-        open_document(&app, &uri, &mime)
-    }
 }

@@ -10,6 +10,7 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
     "dialog:default",
-    "media-store:default"
+    "media-store:default",
+    "doc-viewer:default"
   ]
 }
