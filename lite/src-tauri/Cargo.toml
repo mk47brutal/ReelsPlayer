@@ -1,0 +1,20 @@
+[package]
+name="reelplay_reels_lite"
+version="0.1.0"
+description="ReelPlay Reels-only Android build"
+edition="2021"
+
+[lib]
+name="reelplay_reels_lite_lib"
+crate-type=["staticlib","cdylib","rlib"]
+
+[build-dependencies]
+tauri-build={version="2",features=[]}
+
+[dependencies]
+tauri={version="2",features=["protocol-asset"]}
+tauri-plugin-media-store={path="../../src-tauri/tauri-plugin-media-store"}
+
+[features]
+default=["custom-protocol"]
+custom-protocol=["tauri/custom-protocol"]
