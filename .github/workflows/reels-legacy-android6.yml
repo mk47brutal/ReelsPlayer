@@ -49,16 +49,18 @@ jobs:
 
       - name: Prepare release APK
         run: |
-          cp legacy-android6/app/build/outputs/apk/debug/app-debug.apk ReelPlay_Legacy_Android6_0.1.1.apk
+          cp legacy-android6/app/build/outputs/apk/debug/app-debug.apk ReelPlay_Legacy_Android6_0.1.2.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: reels-legacy-v0.1.1
-          name: ReelPlay Legacy Android 6 v0.1.1
+          tag_name: reels-legacy-v0.1.2
+          name: ReelPlay Legacy Android 6 v0.1.2
           body: |
             Native Reels-only build for Android 6.0/API 23 and low-memory devices.
 
+            Playback backend changed from Android MediaPlayer/OMX to IJKPlayer 0.8.8 with FFmpeg software decoding for the legacy ARMv7 target.
+
             This is a direct-sideload build for older Android phones. No Google Play release is required.
-          files: ReelPlay_Legacy_Android6_0.1.1.apk
+          files: ReelPlay_Legacy_Android6_0.1.2.apk
           make_latest: false
