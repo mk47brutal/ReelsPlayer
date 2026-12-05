@@ -622,6 +622,17 @@ async function viewReader(v) {
 
   const isPdf = d.format === "pdf" && !d.scanned;
   let mode = v.mode || (isPdf ? "pages" : RICH_FORMATS.has(d.format) ? "rich" : "text");
+  if (d.format === "pptx" && mode !== "text") {
+    // PowerPoint: real slides, with Play, notes, thumbnails, find and bookmarks
+    const sv = (await import("./slides.js")).mountSlides({
+      host: body, doc: d, v, L, toast,
+      onBack: back,
+      onPlain: () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "text", at: {} }; render(); },
+    });
+    root.classList.add("rich"); // the viewer has its own bar, so hide the Docs header
+    readerCleanup = () => { sv.stop(); root.classList.remove("rich"); restore(); };
+    return;
+  }
   if (mode === "rich") {
     // Formatted reader (Word, EPUB, Markdown, web pages, ...): it builds its own toolbar and page.
     const r = mountRichReader({
@@ -635,7 +646,7 @@ async function viewReader(v) {
   }
   const mk = (label, fn) => { const b = el("button", "dx-chip", esc(label)); b.onclick = fn; bar.appendChild(b); return b; };
   if (isPdf) mk("Page view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "pages", at: {} }; render(); });
-  if (!isPdf && RICH_FORMATS.has(d.format)) mk("Formatted view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "rich", at: {} }; render(); });
+  if (!isPdf && RICH_FORMATS.has(d.format)) mk(d.format === "pptx" ? "Slide view" : "Formatted view", () => { stack[stack.length - 1] = { t: "read", id: d.id, mode: "rich", at: {} }; render(); });
   let fontSize = Number(localStorage.getItem("reelplay.docFont")) || 17;
   if (mode === "text") {
     mk("A\u2212", () => { fontSize = Math.max(12, fontSize - 1); localStorage.setItem("reelplay.docFont", fontSize); const t = scroller.querySelector(".dx-text"); if (t) t.style.fontSize = fontSize + "px"; });
