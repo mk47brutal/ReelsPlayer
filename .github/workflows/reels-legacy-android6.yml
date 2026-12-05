@@ -36,11 +36,10 @@ jobs:
         run: |
           set -eux
           mkdir -p app/libs
-          curl -fL --retry 3 --retry-all-errors             -o app/libs/ijkplayer-java-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar
-          curl -fL --retry 3 --retry-all-errors             -o app/libs/ijkplayer-armv7a-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-armv7a/0.8.8/ijkplayer-armv7a-0.8.8.aar
+          curl -fL --retry 3 --retry-all-errors -o app/libs/ijkplayer-java-0.8.8.aar https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar
+          curl -fL --retry 3 --retry-all-errors -o app/libs/ijkplayer-armv7a-0.8.8.aar https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-armv7a/0.8.8/ijkplayer-armv7a-0.8.8.aar
           test -s app/libs/ijkplayer-java-0.8.8.aar
           test -s app/libs/ijkplayer-armv7a-0.8.8.aar
-          ls -lh app/libs/*.aar
           unzip -t app/libs/ijkplayer-java-0.8.8.aar >/dev/null
           unzip -t app/libs/ijkplayer-armv7a-0.8.8.aar >/dev/null
 
@@ -48,14 +47,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Verify IJKPlayer files before Gradle
-        working-directory: legacy-android6
-        run: |
-          pwd
-          ls -la app/libs
-          test -f app/libs/ijkplayer-java-0.8.8.aar
-          test -f app/libs/ijkplayer-armv7a-0.8.8.aar
 
       - name: Build APK
         working-directory: legacy-android6
@@ -70,18 +61,16 @@ jobs:
 
       - name: Prepare release APK
         run: |
-          cp legacy-android6/app/build/outputs/apk/debug/app-debug.apk ReelPlay_Legacy_Android6_0.1.3.apk
+          cp legacy-android6/app/build/outputs/apk/debug/app-debug.apk ReelPlay_Legacy_Android6_0.1.4.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: reels-legacy-v0.1.3
-          name: ReelPlay Legacy Android 6 v0.1.3
+          tag_name: reels-legacy-v0.1.4
+          name: ReelPlay Legacy Android 6 v0.1.4
           body: |
             Native Reels-only build for Android 6.0/API 23 and low-memory devices.
 
-            Playback backend changed from Android MediaPlayer/OMX to IJKPlayer 0.8.8 with FFmpeg software decoding for the legacy ARMv7 target.
-
-            This is a direct-sideload build for older Android phones. No Google Play release is required.
-          files: ReelPlay_Legacy_Android6_0.1.3.apk
+            Fixes legacy video presentation by requesting IJKPlayer RV16/RGB565 output and matching the SurfaceView format for old PowerVR hardware.
+          files: ReelPlay_Legacy_Android6_0.1.4.apk
           make_latest: false
