@@ -9,9 +9,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // IJKPlayer 0.8.8 was originally published to Bintray/JCenter.
-        // Appodeal mirrors the original tv.danmaku artifacts so modern
-        // Gradle builds can still resolve the legacy ARMv7 AARs.
+        flatDir {
+            dirs "$rootDir/app/libs"
+        }
         maven { url = uri("https://artifactory.appodeal.com/appodeal-public/") }
         google()
         mavenCentral()
