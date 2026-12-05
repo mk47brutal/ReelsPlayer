@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.PixelFormat;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -21,7 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import tv.danmaku.ijk.media.player.IjkMediaPlayer;
-import tv.danmaku.ijk.media.player.IMediaPlayer;
 
 public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private static final int REQ_STORAGE = 10;
@@ -63,7 +63,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         surface = new SurfaceView(this);
         surface.setBackgroundColor(0xFF000000);
         holder = surface.getHolder();
+
+        // Android 6 devices with old PowerVR drivers are more reliable with RGB565
+        // than the default RGBA/RV32 native-window buffer used by IJKPlayer.
+        holder.setFormat(PixelFormat.RGB_565);
         holder.addCallback(this);
+
         root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
 
         status = new TextView(this);
@@ -146,8 +151,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         try {
             player = new IjkMediaPlayer();
 
-            // The tablet's vendor OMX path is the source of the black-screen/color-format
-            // failure. Force FFmpeg software decoding and keep audio on AudioTrack.
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", 0);
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 0);
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER,
@@ -156,7 +159,11 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", 1);
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 0);
 
-            // Keep buffering conservative for a 1 GB RAM device.
+            // IJKPlayer's default RV32 output is problematic on this old PowerVR stack.
+            // Request RGB565 so the native window uses the legacy-compatible 16-bit path.
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER,
+                    "overlay-format", IjkMediaPlayer.SDL_FCC_RV16);
+
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", 1);
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 1000000);
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 1024 * 16);
@@ -194,12 +201,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 
     private void releasePlayer() {
         if (player != null) {
-            try {
-                player.stop();
-            } catch (Exception ignored) {}
-            try {
-                player.release();
-            } catch (Exception ignored) {}
+            try { player.stop(); } catch (Exception ignored) {}
+            try { player.release(); } catch (Exception ignored) {}
             player = null;
         }
         prepared = false;
