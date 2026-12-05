@@ -31,9 +31,15 @@ android {
     }
 }
 
+repositories {
+    flatDir {
+        dirs 'libs'
+    }
+}
+
 dependencies {
-    // Downloaded by CI because the original IJKPlayer Maven repository is no
-    // longer reliably visible to Gradle on GitHub-hosted runners.
-    implementation files('libs/ijkplayer-java-0.8.8.aar')
-    implementation files('libs/ijkplayer-armv7a-0.8.8.aar')
+    // IJKPlayer 0.8.8 is downloaded into app/libs by CI.
+    // flatDir makes the AARs resolvable as local Android libraries.
+    implementation(name: 'ijkplayer-java-0.8.8', ext: 'aar')
+    implementation(name: 'ijkplayer-armv7a-0.8.8', ext: 'aar')
 }
