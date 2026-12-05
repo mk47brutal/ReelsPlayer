@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -30,6 +30,15 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Download IJKPlayer 0.8.8 AARs
+        working-directory: legacy-android6
+        run: |
+          mkdir -p app/libs
+          curl -fL --retry 3 -o app/libs/ijkplayer-java-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar
+          curl -fL --retry 3 -o app/libs/ijkplayer-armv7a-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-armv7a/0.8.8/ijkplayer-armv7a-0.8.8.aar
+          test -s app/libs/ijkplayer-java-0.8.8.aar
+          test -s app/libs/ijkplayer-armv7a-0.8.8.aar
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
