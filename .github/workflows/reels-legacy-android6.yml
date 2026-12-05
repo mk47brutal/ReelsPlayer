@@ -34,20 +34,32 @@ jobs:
       - name: Download IJKPlayer 0.8.8 AARs
         working-directory: legacy-android6
         run: |
+          set -eux
           mkdir -p app/libs
-          curl -fL --retry 3 -o app/libs/ijkplayer-java-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar
-          curl -fL --retry 3 -o app/libs/ijkplayer-armv7a-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-armv7a/0.8.8/ijkplayer-armv7a-0.8.8.aar
+          curl -fL --retry 3 --retry-all-errors             -o app/libs/ijkplayer-java-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar
+          curl -fL --retry 3 --retry-all-errors             -o app/libs/ijkplayer-armv7a-0.8.8.aar             https://artifactory.appodeal.com/appodeal-public/tv/danmaku/ijk/media/ijkplayer-armv7a/0.8.8/ijkplayer-armv7a-0.8.8.aar
           test -s app/libs/ijkplayer-java-0.8.8.aar
           test -s app/libs/ijkplayer-armv7a-0.8.8.aar
+          ls -lh app/libs/*.aar
+          unzip -t app/libs/ijkplayer-java-0.8.8.aar >/dev/null
+          unzip -t app/libs/ijkplayer-armv7a-0.8.8.aar >/dev/null
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
+      - name: Verify IJKPlayer files before Gradle
+        working-directory: legacy-android6
+        run: |
+          pwd
+          ls -la app/libs
+          test -f app/libs/ijkplayer-java-0.8.8.aar
+          test -f app/libs/ijkplayer-armv7a-0.8.8.aar
+
       - name: Build APK
         working-directory: legacy-android6
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
         working-directory: legacy-android6
