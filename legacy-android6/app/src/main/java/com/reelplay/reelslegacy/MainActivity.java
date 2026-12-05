@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private int index = 0;
     private float downY;
+    private boolean prepared = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -52,11 +53,23 @@ public class MainActivity extends Activity {
         root.addView(status, new FrameLayout.LayoutParams(-1, -1));
         status.setVisibility(View.GONE);
         setContentView(root);
-        video.setOnPreparedListener(mp -> { mp.setLooping(true); status.setVisibility(View.GONE); video.start(); });
+        video.setOnPreparedListener(mp -> {
+            prepared = true;
+            status.setVisibility(View.GONE);
+            video.start();
+        });
+        video.setOnCompletionListener(mp -> {
+            // Never loop the same reel. Advance exactly once so Android 6 does not
+            // repeatedly tear down/recreate the same software decoder at EOS.
+            prepared = false;
+            next();
+        });
         video.setOnErrorListener((mp, what, extra) -> {
             status.setText("This video cannot be played on this phone");
             status.setVisibility(View.VISIBLE);
-            video.stopPlayback();
+            prepared = false;
+            status.setText("This video cannot be played on this phone");
+            status.setVisibility(View.VISIBLE);
             return true;
         });
         video.setOnTouchListener((v, e) -> handleTouch(e));
@@ -91,7 +104,9 @@ public class MainActivity extends Activity {
     private void show(int i) {
         if (videos.isEmpty()) return;
         index = (i + videos.size()) % videos.size();
+        prepared = false;
         video.stopPlayback();
+        status.setVisibility(View.GONE);
         video.setVideoURI(videos.get(index));
     }
     private void next() { show(index + 1); }
@@ -110,5 +125,13 @@ public class MainActivity extends Activity {
         else { status.setText("Storage permission is needed to show your videos"); status.setVisibility(View.VISIBLE); }
     }
 
-    @Override protected void onPause() { super.onPause(); if (video != null) video.pause(); }
+    @Override protected void onPause() {
+        super.onPause();
+        if (video != null && video.isPlaying()) video.pause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (video != null && prepared && !video.isPlaying()) video.start();
+    }
 }
