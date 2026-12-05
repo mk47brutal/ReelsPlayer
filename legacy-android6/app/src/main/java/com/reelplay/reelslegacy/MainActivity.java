@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.media.MediaPlayer;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.VideoView;
@@ -53,7 +54,13 @@ public class MainActivity extends Activity {
         root.addView(status, new FrameLayout.LayoutParams(-1, -1));
         status.setVisibility(View.GONE);
         setContentView(root);
-        video.setOnPreparedListener(mp -> { mp.setLooping(true); video.start(); });
+        video.setOnPreparedListener(mp -> { mp.setLooping(true); status.setVisibility(View.GONE); video.start(); });
+        video.setOnErrorListener((mp, what, extra) -> {
+            status.setText("This video cannot be played on this phone");
+            status.setVisibility(View.VISIBLE);
+            video.stopPlayback();
+            return true;
+        });
         video.setOnTouchListener((v, e) -> handleTouch(e));
     }
 
@@ -69,7 +76,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadVideos() {
-        status.setText("Loading videos…"); status.setVisibility(View.VISIBLE);
+        status.setText("Loading videos..."); status.setVisibility(View.VISIBLE);
         ContentResolver resolver = getContentResolver();
         String[] projection = { MediaStore.Video.Media._ID };
         Cursor c = resolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, projection, null, null, MediaStore.Video.Media.DATE_ADDED + " DESC");
