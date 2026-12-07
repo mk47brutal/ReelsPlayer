@@ -9,6 +9,7 @@
 //
 // It sits inside the Documents screen and uses the app's theme variables, so it follows the chosen look.
 import { loadDeck } from "./pptx-render.js";
+import { playTransition, createAnim } from "./slide-motion.js";
 
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -440,7 +441,7 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
   on(fIn, "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (fIn.value.trim() !== query) runSearch(fIn.value); else stepHit(e.shiftKey ? -1 : 1); } });
 
   /* ------------------------------------------------------------ slideshow */
-  let playing = false, order = [], pos = 0, atEnd = false, autoMs = 0, loopOn = false, plNotesOn = false, uiT = 0, autoT = 0, showTok = 0, landscape = false;
+  let curAnim = null, curMotion = null, playing = false, order = [], pos = 0, atEnd = false, autoMs = 0, loopOn = false, plNotesOn = false, uiT = 0, autoT = 0, showTok = 0, landscape = false;
   const AUTO_STEPS = [0, 3000, 5000, 10000, 15000];
   const label = () => { cTimer.innerHTML = ico("timer", 18) + "<span>" + (autoMs ? "Auto " + autoMs / 1000 + "s" : "Auto off") + "</span>"; cTimer.classList.toggle("on", !!autoMs); };
   const plFit = (slideEl) => {
@@ -451,9 +452,14 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
     const hold = slideEl.firstChild; if (hold) hold.style.transform = `scale(${s})`;
   };
   const ping = () => { play.classList.add("ui"); clearTimeout(uiT); uiT = setTimeout(() => play.classList.remove("ui"), 2400); };
-  const kick = () => { clearTimeout(autoT); if (playing && autoMs && !atEnd) autoT = setTimeout(() => step(1), autoMs); };
+  const kick = () => {
+    clearTimeout(autoT);
+    const tr = curMotion && curMotion.transition;
+    const ms = autoMs || (tr && tr.advTm != null ? tr.advTm : 0);
+    if (playing && ms && !atEnd) autoT = setTimeout(() => step(1), ms);
+  };
 
-  async function plShow(p, dir) {
+  async function plShow(p, dir, finalState) {
     const my = ++showTok;
     const i = order[p];
     const el = await deck.slides[i].render();
@@ -463,10 +469,24 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
     hold.appendChild(el); wrap.appendChild(hold);
     plStage.appendChild(wrap); plFit(wrap);
     const old = [...plStage.children].filter((c) => c !== wrap);
-    if (motionOn()) {
+    const mo = deck.slides[i].motion || { transition: null, groups: [] };
+    const trSrc = dir < 0 && old.length ? (deck.slides[cur] && deck.slides[cur].motion) : mo;
+    const tr = trSrc && trSrc.transition;
+    if (curAnim) curAnim.stop();
+    curAnim = null; curMotion = mo;
+    if (motionOn() && old.length && dir !== 0 && tr) {
+      old.forEach((o) => { o.style.zIndex = "0"; }); wrap.style.zIndex = "1";
+      playTransition(tr, old[old.length - 1], wrap, dir < 0).then(() => old.forEach((o) => o.remove()));
+    } else if (motionOn() && dir !== 0 && !tr && old.length === 0) {
+      wrap.animate([{ opacity: 0, transform: `translateX(${dir * 5}%)` }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+    } else if (motionOn() && dir !== 0 && !tr) {
       wrap.animate([{ opacity: 0, transform: `translateX(${dir * 5}%)` }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
       setTimeout(() => old.forEach((o) => o.remove()), 230);
     } else old.forEach((o) => o.remove());
+    if (mo.groups.length) {
+      curAnim = createAnim(el, mo.groups, deck.width, deck.height);
+      if (finalState) curAnim.all(); else curAnim.runAuto(() => kick());
+    }
     plPos.textContent = `${p + 1} / ${order.length}`;
     plProgFill.style.width = (order.length > 1 ? (p / (order.length - 1)) * 100 : 100) + "%";
     const sn = deck.slides[i].notes;
@@ -478,13 +498,15 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
   function step(d) {
     if (!playing) return;
     if (atEnd) { if (d > 0) { stopPlay(); } else { atEnd = false; plNotes.style.visibility = ""; plEnd.classList.remove("on"); plStage.style.visibility = ""; plShow(pos, -1); } return; }
+    if (d > 0 && curAnim && curAnim.remaining()) { clearTimeout(autoT); const ms = curAnim.next(); autoT = setTimeout(kick, ms); return; }
+    if (d < 0 && curAnim && curAnim.done > 0) { curAnim.back(); return; }
     const np = pos + d;
     if (np >= order.length) {
       if (loopOn) { pos = 0; plShow(pos, 1); return; }
       atEnd = true; plNotes.style.visibility = "hidden"; plEnd.classList.add("on"); plStage.style.visibility = "hidden"; plProgFill.style.width = "100%"; clearTimeout(autoT); return;
     }
     if (np < 0) { say("This is the first slide"); return; }
-    pos = np; plShow(pos, d);
+    pos = np; plShow(pos, d, d < 0);
   }
   function startPlay() {
     if (!deck || playing) return;

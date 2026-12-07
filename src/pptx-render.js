@@ -198,18 +198,69 @@ function autoNumber(type, n) {
 
 const merge = (a, b) => { const o = { ...a }; for (const k in b) if (b[k] !== undefined) o[k] = k === "run" ? { ...(a.run || {}), ...b.run } : b[k]; return o; };
 
-const FONT_STACKS = [
-  [/arial|helvetica|segoe|verdana|tahoma|trebuchet|calibri|aptos|open sans|roboto|gill|franklin/i, "sans-serif"],
-  [/times|georgia|cambria|garamond|palatino|book antiqua|constantia|serif/i, "serif"],
-  [/courier|consolas|mono|lucida console/i, "monospace"],
+// Metric-compatible open fonts are bundled so text wraps exactly like it does in PowerPoint
+// (Carlito = Calibri, Caladea = Cambria, Arimo = Arial, Tinos = Times New Roman, Cousine = Courier New).
+const FAMILIES = {
+  Carlito: { lh: 1.22, load: () => Promise.all([import("@fontsource/carlito/latin-400.css"), import("@fontsource/carlito/latin-700.css")]) },
+  Caladea: { lh: 1.17, load: () => Promise.all([import("@fontsource/caladea/latin-400.css"), import("@fontsource/caladea/latin-700.css")]) },
+  Arimo: { lh: 1.149, load: () => Promise.all([import("@fontsource/arimo/latin-400.css"), import("@fontsource/arimo/latin-700.css")]) },
+  Tinos: { lh: 1.149, load: () => Promise.all([import("@fontsource/tinos/latin-400.css"), import("@fontsource/tinos/latin-700.css")]) },
+  Cousine: { lh: 1.133, load: () => Promise.all([import("@fontsource/cousine/latin-400.css"), import("@fontsource/cousine/latin-700.css")]) },
+};
+const FONT_MAP = [
+  [/calibri|carlito|candara|corbel/i, "Carlito", "sans-serif"],
+  [/cambria|caladea/i, "Caladea", "serif"],
+  [/courier|consolas|mono|lucida console|cousine/i, "Cousine", "monospace"],
+  [/times|georgia|garamond|palatino|book antiqua|constantia|tinos|serif/i, "Tinos", "serif"],
 ];
+const usedFams = new Set();
+const famLoads = new Map();
+function famReady(fam) {
+  if (!famLoads.has(fam)) {
+    famLoads.set(fam, (async () => {
+      try {
+        await FAMILIES[fam].load();
+        await Promise.all([`400 16px "${fam}"`, `700 16px "${fam}"`].map((f) => document.fonts.load(f)));
+      } catch (e) { console.warn("font", fam, e); }
+    })());
+  }
+  return famLoads.get(fam);
+}
+function famOf(css) { const m = /^"([^"]+)"/.exec(css || ""); return m && FAMILIES[m[1]] ? m[1] : "Carlito"; }
+function lhFactor(css) { return FAMILIES[famOf(css)].lh; }
 function fontFamily(face, theme) {
   if (!face) return "";
   if (face === "+mj-lt") face = theme.major || "";
   else if (face === "+mn-lt") face = theme.minor || "";
   if (!face || face.startsWith("+")) return "";
-  const stack = (FONT_STACKS.find(([re]) => re.test(face)) || [0, "sans-serif"])[1];
-  return `"${face.replace(/"/g, "")}",${stack}`;
+  const hit = FONT_MAP.find(([re]) => re.test(face));
+  const fam = hit ? hit[1] : "Arimo";
+  usedFams.add(fam);
+  return `"${fam}",${hit ? hit[2] : "sans-serif"}`;
+}
+
+// Shrink / grow text boxes the way PowerPoint's autofit does. Runs on a laid-out (off-screen) slide.
+function fitBodies(root) {
+  for (const body of root.querySelectorAll(".sl-tx[data-fit]")) {
+    const inner = body.firstElementChild;
+    if (!inner) continue;
+    const cs = getComputedStyle(body);
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const avail = () => body.clientHeight - pad;
+    const over = () => inner.offsetHeight > avail() + 1;
+    const set = (f, l) => { body.style.setProperty("--fsc", f); body.style.setProperty("--lnr", l); };
+    if (body.dataset.fit === "sp") {
+      const wrap = body.parentElement;
+      wrap.style.height = Math.ceil(inner.offsetHeight + pad) + "px";
+    } else if (over()) {
+      let f = +body.style.getPropertyValue("--fsc") || 1, l = +body.style.getPropertyValue("--lnr") || 0;
+      for (const lr of [0.1, 0.2]) { if (lr <= l) continue; l = lr; set(f, l); if (!over()) break; }
+      for (let i = 0; i < 8 && over() && f > 0.25; i++) {
+        f = Math.max(0.25, Math.floor(f * Math.sqrt(avail() / inner.offsetHeight) * 0.985 * 200) / 200);
+        set(f, l);
+      }
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- geometry */
@@ -352,6 +403,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
       index: slides.length, path, title: title || lines[0] || "", text: lines.join("\n"), notes,
       hidden: doc.documentElement.getAttribute("show") === "0",
       render: () => renderSlide(slide, layoutPath),
+      motion: parseMotion(doc),
     };
     slides.push(slide);
     if (i % 4 === 3) { onProgress((i + 1) / ids.length); await tick(); }
@@ -383,6 +435,13 @@ export async function loadDeck(buf, onProgress = () => {}) {
     if (master && !hideMaster) await drawTree(root, dig(master.root, "cSld", "spTree"), { ...cx, rels: master.rels }, base, false);
     if (layout && !hideAll) await drawTree(root, dig(layout.root, "cSld", "spTree"), { ...cx, rels: layout.rels }, base, false);
     await drawTree(root, dig(doc.documentElement, "cSld", "spTree"), cx, base, true);
+    await Promise.all([...usedFams].map(famReady));
+    const stage = document.createElement("div");
+    stage.style.cssText = "position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none;";
+    stage.appendChild(root);
+    document.body.appendChild(stage);
+    try { fitBodies(root); } catch (e) { console.warn("autofit", e); }
+    root.remove(); stage.remove();
     return root;
   }
 
@@ -457,6 +516,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
   async function drawTree(parent, tree, cx, g, isSlide) {
     if (!tree) return;
     for (const node of kids(tree)) {
+      const before = parent.lastElementChild;
       try {
         const n = node.localName;
         if (n === "sp") await drawSp(parent, node, cx, g, isSlide);
@@ -465,6 +525,10 @@ export async function loadDeck(buf, onProgress = () => {}) {
         else if (n === "grpSp") await drawGroup(parent, node, cx, g, isSlide);
         else if (n === "graphicFrame") await drawFrame(parent, node, cx, g);
       } catch (e) { console.warn("slide shape skipped", e); }
+      if (isSlide && parent.lastElementChild && parent.lastElementChild !== before) {
+        const id = dig(node, node.localName === "grpSp" ? "nvGrpSpPr" : "nv" + node.localName.charAt(0).toUpperCase() + node.localName.slice(1) + "Pr", "cNvPr");
+        if (id) parent.lastElementChild.dataset.spid = id.getAttribute("id");
+      }
     }
   }
 
@@ -472,6 +536,10 @@ export async function loadDeck(buf, onProgress = () => {}) {
     const xf = dig(grp, "grpSpPr", "xfrm");
     const off = kid(xf, "off"), ext = kid(xf, "ext"), cho = kid(xf, "chOff"), che = kid(xf, "chExt");
     if (!off || !ext || !cho || !che) { await drawTree(parent, grp, cx, g, isSlide); return; }
+    const holder = mk("div", "sl-grp");
+    holder.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:visible;";
+    parent.appendChild(holder);
+    parent = holder;
     const sx = num(ext.getAttribute("cx")) / (num(che.getAttribute("cx")) || 1), sy = num(ext.getAttribute("cy")) / (num(che.getAttribute("cy")) || 1);
     const gx = num(off.getAttribute("x")) - num(cho.getAttribute("x")) * sx, gy = num(off.getAttribute("y")) - num(cho.getAttribute("y")) * sy;
     const inner = { a: g.a * sx, c: g.a * gx + g.c, b: g.b * sy, d: g.b * gy + g.d };
@@ -570,7 +638,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
     const tx = kid(sp, "txBody");
     if (tx && deep(tx, "p").some((q) => deep(q, "t").length || deep(q, "fld").length)) {
       const chain = textChain(cx, inh, tx);
-      wrap.appendChild(drawText(tx, chain, cx, p, ph));
+      wrap.appendChild(drawText(tx, chain, cx, p, ph, inh));
     }
     parent.appendChild(wrap);
   }
@@ -594,22 +662,39 @@ export async function loadDeck(buf, onProgress = () => {}) {
     return chain;
   }
 
-  function drawText(tx, chain, cx, p, ph) {
-    const bp = kid(tx, "bodyPr");
-    const inset = (n, d) => (bp && bp.hasAttribute(n) ? num(bp.getAttribute(n)) : d) / EMU;
+  function drawText(tx, chain, cx, p, ph, inh) {
+    // bodyPr is inherited slide -> layout -> master
+    const bps = [kid(tx, "bodyPr"), inh && inh.lay && inh.lay.body, inh && inh.mas && inh.mas.body].filter(Boolean);
+    const bAttr = (n) => { const b = bps.find((x) => x.hasAttribute(n)); return b ? b.getAttribute(n) : null; };
+    const inset = (n, d) => (bAttr(n) != null ? num(bAttr(n)) : d) / EMU;
     const body = mk("div", "sl-tx");
-    const anchor = bp && bp.getAttribute("anchor");
+    const anchor = bAttr("anchor");
     body.style.cssText = `position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:${anchor === "ctr" ? "center" : anchor === "b" ? "flex-end" : "flex-start"};padding:${inset("tIns", 45720)}px ${inset("rIns", 91440)}px ${inset("bIns", 45720)}px ${inset("lIns", 91440)}px;overflow:visible;`;
-    if (bp && bp.getAttribute("wrap") === "none") body.style.whiteSpace = "pre";
-    const fit = bp && kid(bp, "normAutofit");
-    const fontScale = fit && fit.hasAttribute("fontScale") ? num(fit.getAttribute("fontScale")) / 100000 : 1;
-    const lnRed = fit && fit.hasAttribute("lnSpcReduction") ? num(fit.getAttribute("lnSpcReduction")) / 100000 : 0;
-    const vert = bp && bp.getAttribute("vert");
+    if (bAttr("wrap") === "none") body.style.whiteSpace = "pre";
+    const fitOwner = bps.find((x) => kid(x, "normAutofit") || kid(x, "spAutoFit") || kid(x, "noAutofit"));
+    const fit = fitOwner && kid(fitOwner, "normAutofit");
+    // the file's own scale is only trusted on the shape that carries it
+    const own = bps[0] && kid(bps[0], "normAutofit");
+    const fontScale = own && own.hasAttribute("fontScale") ? num(own.getAttribute("fontScale")) / 100000 : 1;
+    const lnRed = own && own.hasAttribute("lnSpcReduction") ? num(own.getAttribute("lnSpcReduction")) / 100000 : 0;
+    const vert = bAttr("vert");
     if (vert && /vert/.test(vert)) { body.style.writingMode = "vertical-rl"; }
+    else if (fit) body.dataset.fit = "norm";
+    else if (fitOwner && kid(fitOwner, "spAutoFit")) body.dataset.fit = "sp";
+    body.style.setProperty("--fsc", fontScale);
+    body.style.setProperty("--lnr", lnRed);
+    const holder = mk("div", "sl-ti");
+    holder.style.cssText = "display:flex;flex-direction:column;flex:none;";
+    body.appendChild(holder);
+    const fs = (px) => `calc(${px}px * var(--fsc))`;
+    const defFf = fontFamily(ph && normType(ph.getAttribute("type")) === "title" ? "+mj-lt" : "+mn-lt", cx.theme) || '"Carlito",sans-serif';
+    usedFams.add(famOf(defFf));
 
     const defColor = "#" + (cx.theme.colors[cx.clrMap.tx1 || "dk1"] || "000000");
     const counters = [];
+    let pi = -1;
     for (const para of kids(tx, "p")) {
+      pi++;
       const pPr = kid(para, "pPr");
       const lvl = Math.min(8, Math.max(0, num(pPr && pPr.getAttribute("lvl"))));
       let props = { run: {} };
@@ -618,17 +703,20 @@ export async function loadDeck(buf, onProgress = () => {}) {
       props.run = { ...props.run, ...readRPr(kid(pPr, "defRPr"), cx) };
 
       const row = mk("div", "sl-p");
-      const sizePx = (props.run.sz || 1800) / 100 * PT * fontScale;
+      row.dataset.pi = pi;
+      const sizePx = (props.run.sz || 1800) / 100 * PT;
       const marL = (props.marL || 0) / EMU, indent = (props.indent || 0) / EMU;
       row.style.marginLeft = marL + "px";
       row.style.textIndent = indent + "px";
       row.style.textAlign = ({ ctr: "center", r: "right", just: "justify", dist: "justify" })[props.algn] || "left";
       const ls = props.lnSpc;
-      row.style.lineHeight = ls ? (ls.px ? ls.px + "px" : String(Math.max(0.6, (ls.pct - lnRed) * 1.2))) : String(1.2 - lnRed);
-      const sp = (v) => (v ? (v.px != null ? v.px : v.pct * sizePx * 1.2) : 0);
-      if (props.spcBef) row.style.marginTop = sp(props.spcBef) + "px";
-      if (props.spcAft) row.style.marginBottom = sp(props.spcAft) + "px";
-      row.style.fontSize = sizePx + "px";
+      const lh = (ff) => ls && ls.px ? ls.px + "px" : `calc(${lhFactor(ff)} * max(0.6, ${ls ? ls.pct : 1} - var(--lnr)))`;
+      row.style.lineHeight = lh(defFf);
+      row.style.fontFamily = defFf;
+      const sp = (v) => (v ? (v.px != null ? v.px : v.pct * sizePx * lhFactor(defFf)) : 0);
+      if (props.spcBef) row.style.marginTop = `calc(${sp(props.spcBef)}px * (1 - var(--lnr)))`;
+      if (props.spcAft) row.style.marginBottom = `calc(${sp(props.spcAft)}px * (1 - var(--lnr)))`;
+      row.style.fontSize = fs(sizePx);
       row.style.overflowWrap = "break-word";
 
       // bullets
@@ -642,7 +730,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
         } else { counters.length = Math.min(counters.length, lvl); label = bulletChar(bu, props.buFont); }
         const b = mk("span", "sl-bu", label);
         const hang = indent < 0 ? -indent : sizePx;
-        b.style.cssText = `display:inline-block;width:${hang}px;text-indent:0;white-space:nowrap;${props.buColor ? "color:" + props.buColor + ";" : ""}${props.buSize ? "font-size:" + props.buSize * 100 + "%;" : ""}`;
+        b.style.cssText = `display:inline-block;width:calc(${hang}px * var(--fsc));text-indent:0;white-space:nowrap;${props.buColor ? "color:" + props.buColor + ";" : ""}${props.buSize ? "font-size:" + props.buSize * 100 + "%;" : ""}`;
         if (!props.buColor && props.run.color) b.style.color = props.run.color;
         row.appendChild(b);
       } else if (!bu || bu.type === "none") counters.length = Math.min(counters.length, lvl);
@@ -662,30 +750,30 @@ export async function loadDeck(buf, onProgress = () => {}) {
         if (lrel && lrel.external && /^(https?:|mailto:)/i.test(lrel.target)) { span.dataset.href = lrel.target; span.style.cursor = "pointer"; }
         span.style.color = rp.color || defColor;
         if (link) { span.style.color = "#" + (cx.theme.colors.hlink || "0563C1"); span.style.textDecoration = "underline"; }
-        if (rp.sz) span.style.fontSize = rp.sz / 100 * PT * fontScale + "px";
+        if (rp.sz) span.style.fontSize = fs(rp.sz / 100 * PT);
         if (rp.b) span.style.fontWeight = "700";
         if (rp.i) span.style.fontStyle = "italic";
         const deco = [];
         if (rp.u) deco.push("underline");
         if (rp.strike) deco.push("line-through");
         if (deco.length) span.style.textDecoration = deco.join(" ");
-        if (rp.baseline) { span.style.verticalAlign = rp.baseline > 0 ? "super" : "sub"; span.style.fontSize = (rp.sz || 1800) / 100 * PT * fontScale * 0.65 + "px"; }
+        if (rp.baseline) { span.style.verticalAlign = rp.baseline > 0 ? "super" : "sub"; span.style.fontSize = fs((rp.sz || 1800) / 100 * PT * 0.65); }
         if (rp.cap === "all") span.style.textTransform = "uppercase";
         if (rp.spc) span.style.letterSpacing = rp.spc / 100 * PT + "px";
         const ff = fontFamily(rp.font, cx.theme) || fontFamily(ph && normType(ph.getAttribute("type")) === "title" ? "+mj-lt" : "+mn-lt", cx.theme);
-        if (ff) span.style.fontFamily = ff;
+        if (ff) { span.style.fontFamily = ff; if (!(ls && ls.px)) span.style.lineHeight = lh(ff); }
         row.appendChild(span);
         if (!firstRp) firstRp = { rp, ff };
         any = true;
       }
       const bul = row.querySelector(".sl-bu");
       if (bul && firstRp) { // a bullet follows the size and font of the text it leads
-        if (firstRp.rp.sz && !props.buSize) bul.style.fontSize = firstRp.rp.sz / 100 * PT * fontScale + "px";
+        if (firstRp.rp.sz && !props.buSize) bul.style.fontSize = fs(firstRp.rp.sz / 100 * PT);
         if (firstRp.ff && props.bu && props.bu.type === "auto") bul.style.fontFamily = firstRp.ff;
       }
-      if (!any && !row.querySelector(".sl-bu")) { const e = mk("span", "", "​"); const ep = kid(para, "endParaRPr"); if (ep && ep.hasAttribute("sz")) row.style.fontSize = num(ep.getAttribute("sz")) / 100 * PT * fontScale + "px"; row.appendChild(e); }
+      if (!any && !row.querySelector(".sl-bu")) { const e = mk("span", "", "​"); const ep = kid(para, "endParaRPr"); if (ep && ep.hasAttribute("sz")) row.style.fontSize = fs(num(ep.getAttribute("sz")) / 100 * PT); row.appendChild(e); }
       else if (!any) row.appendChild(mk("span", "", "​"));
-      body.appendChild(row);
+      holder.appendChild(row);
     }
     return body;
   }
@@ -784,4 +872,55 @@ export async function loadDeck(buf, onProgress = () => {}) {
     width: W, height: H, slides,
     dispose() { for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); },
   };
+}
+
+/* ---------------------------------------------------------------- transitions + animations (read from the file) */
+
+function parseMotion(doc) {
+  const out = { transition: null, groups: [] };
+  try {
+    const tr = deep(doc, "transition")[0];
+    if (tr) {
+      const speed = { fast: 500, med: 750, slow: 1000 }[tr.getAttribute("spd") || "med"] || 750;
+      let dur = speed;
+      for (const a of Array.from(tr.attributes)) if (a.localName === "dur" && num(a.value)) dur = num(a.value);
+      const child = Array.from(tr.children).find((c) => c.localName !== "sndAc");
+      out.transition = {
+        type: child ? child.localName : "fade", dir: child ? (child.getAttribute("dir") || child.getAttribute("orient") || "") : "",
+        thruBlk: !!(child && child.getAttribute("thruBlk") === "1"),
+        dur, advClick: tr.getAttribute("advClick") !== "0",
+        advTm: tr.hasAttribute("advTm") ? num(tr.getAttribute("advTm")) : null,
+      };
+    }
+    const seq = deep(doc, "cTn").find((c) => c.getAttribute("nodeType") === "mainSeq");
+    const list = seq && kid(seq, "childTnLst");
+    for (const grp of list ? kids(list, "par") : []) {
+      const gc = kid(grp, "cTn");
+      const cond = dig(gc, "stCondLst", "cond");
+      const auto = !!cond && cond.getAttribute("delay") !== "indefinite";
+      const effects = [];
+      for (const c of deep(grp, "cTn")) {
+        if (!c.hasAttribute("presetClass")) continue;
+        const tgt = deep(c, "spTgt")[0];
+        if (!tgt) continue;
+        let delay = 0;
+        for (let n = c; n && n !== gc; n = n.parentElement) {
+          if (n.localName !== "cTn") continue;
+          const d = dig(n, "stCondLst", "cond");
+          if (d && /^\d+$/.test(d.getAttribute("delay") || "")) delay += num(d.getAttribute("delay"));
+        }
+        let dur = 0;
+        for (const q of deep(c, "cTn")) { const v = q.getAttribute("dur"); if (v && /^\d+$/.test(v)) dur = Math.max(dur, num(v)); }
+        const flt = (deep(c, "animEffect")[0] || { getAttribute: () => "" }).getAttribute("filter") || "";
+        const px = deep(tgt, "pRg")[0];
+        effects.push({
+          spid: tgt.getAttribute("spid"), para: px ? num(px.getAttribute("st")) : null,
+          cls: c.getAttribute("presetClass"), id: num(c.getAttribute("presetID")), sub: num(c.getAttribute("presetSubtype")),
+          delay, dur: dur || 500, filter: flt,
+        });
+      }
+      if (effects.length) out.groups.push({ auto, effects });
+    }
+  } catch (e) { console.warn("motion", e); }
+  return out;
 }
