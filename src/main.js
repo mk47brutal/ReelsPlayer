@@ -2235,7 +2235,12 @@ function injectMusicUI() {
   .mextra:active{background:rgba(255,255,255,.1)}
   .mextra.on{color:#fff;background:rgba(255,255,255,.12)}
   #mSleepLabel{font-size:10px;opacity:.6;margin-top:10px;letter-spacing:.3px;min-height:14px}
-  #stage.music #info,#stage.music #bar,#stage.music #rail{display:none!important}
+  /* music uses the same rail, title row and bottom bar as the reels; the centre keeps only the cover and the extras */
+  #stage.music #music{padding:84px 24px 210px}
+  #stage.music .disc{width:min(58vw,38vh,340px)}
+  #stage.music :is(#mTitle,#mArtist,#mAlbum,#mProgress,#mNext,#mPlayBtn){display:none}
+  #stage.music .eq{margin:22px 0 6px}
+  #stage.music #mSkips{margin-top:8px}
   #stage.pip #bar,#stage.pip #rail,#stage.pip #info,#stage.pip #toast{display:none!important}
   #sortSel{width:100%;background:#22222b;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:14px}
   .seg{display:flex;gap:6px;margin-bottom:10px}.seg .tab{flex:1;padding:9px 6px;font-size:13px}
