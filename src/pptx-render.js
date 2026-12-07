@@ -651,10 +651,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
       const key = inh.type === "title" ? "titleStyle" : inh.type === "body" || inh.type === "subTitle" ? "bodyStyle" : "otherStyle";
       const s = kid(cx.master.tx, key);
       if (s) chain.push(s);
-    } else if (cx.master && cx.master.tx) {
-      const s = kid(cx.master.tx, "otherStyle");
-      if (s) chain.push(s);
-    }
+    } // plain text boxes use the presentation default only, like PowerPoint
     if (inh && inh.mas && inh.mas.lst) chain.push(inh.mas.lst);
     if (inh && inh.lay && inh.lay.lst) chain.push(inh.lay.lst);
     const own = kid(tx, "lstStyle");
@@ -735,7 +732,7 @@ export async function loadDeck(buf, onProgress = () => {}) {
         row.appendChild(b);
       } else if (!bu || bu.type === "none") counters.length = Math.min(counters.length, lvl);
 
-      let any = false, firstRp = null;
+      let any = false, firstRp = null, maxSz = 0;
       for (const r of kids(para)) {
         const n = r.localName;
         if (n === "br") { row.appendChild(document.createElement("br")); continue; }
@@ -764,8 +761,10 @@ export async function loadDeck(buf, onProgress = () => {}) {
         if (ff) { span.style.fontFamily = ff; if (!(ls && ls.px)) span.style.lineHeight = lh(ff); }
         row.appendChild(span);
         if (!firstRp) firstRp = { rp, ff };
+        maxSz = Math.max(maxSz, rp.sz || props.run.sz || 1800);
         any = true;
       }
+      if (maxSz) row.style.fontSize = fs(maxSz / 100 * PT); // the line box follows the runs, not the paragraph default
       const bul = row.querySelector(".sl-bu");
       if (bul && firstRp) { // a bullet follows the size and font of the text it leads
         if (firstRp.rp.sz && !props.buSize) bul.style.fontSize = fs(firstRp.rp.sz / 100 * PT);
