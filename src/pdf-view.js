@@ -19,6 +19,9 @@ const CSS = `
 .rr.pdf.dark .dx-pg{background:#141414}
 .rr.pdf.dark .dx-pg canvas{filter:invert(.9) hue-rotate(180deg)}
 .rr.pdf .rr-b[aria-pressed="true"]{background:var(--btn);color:var(--cur)}
+.rr.pdf.feed .dx-rd{scroll-snap-type:y mandatory;overscroll-behavior-y:contain}
+.rr.pdf.feed .pdf-pages{padding:8px 0}
+.rr.pdf.feed .dx-pg{scroll-snap-align:center;scroll-snap-stop:always}
 .pdf-wait{position:absolute;left:0;right:0;top:42%;text-align:center;color:var(--mut);font:15px system-ui,sans-serif;pointer-events:none}
 .pdf-jump{display:flex;gap:10px}
 .pdf-jump input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid var(--rule);background:transparent;color:var(--fg);padding:0 14px;font-size:17px}
@@ -47,8 +50,12 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
   const ttl = mk("div", "rr-ttl", doc.title || doc.name);
   const bDark = button("Dark pages", MOON);
   const bText = button("Show as text", null, "Text");
+  const bFeed = button("Scroll page by page, like reels", '<svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M12 1.5v0M10 22.5h4"/></svg>');
+  let feedOn = false;
+  try { feedOn = localStorage.getItem("docs.feed") === "1"; } catch (e) { /* ignore */ }
+  const applyFeed = () => { root.classList.toggle("feed", feedOn); bFeed.setAttribute("aria-pressed", String(feedOn)); };
   const bMark = button("Bookmark this page", ICO.mark);
-  top.append(bBack, ttl, bDark, bText, bMark);
+  top.append(bBack, ttl, bFeed, bDark, bText, bMark);
 
   const bot = mk("div", "rr-bot");
   const prog = mk("div", "rr-prog");
@@ -74,6 +81,15 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
   root.append(scroller, wait, top, find, bot, hlBtn, sheet);
   host.appendChild(root);
 
+  applyFeed();
+  bFeed.onclick = () => {
+    feedOn = !feedOn;
+    try { localStorage.setItem("docs.feed", feedOn ? "1" : "0"); } catch (e) { /* ignore */ }
+    applyFeed();
+    toast(feedOn ? "Page by page: swipe up for the next page" : "Normal scrolling");
+    const cur = pages.querySelector(`.dx-pg[data-n="${page}"]`) || pages.children[page - 1];
+    if (cur && feedOn) cur.scrollIntoView({ block: "center" });
+  };
   const closeSheet = () => sheet.classList.remove("on");
   bd.onclick = closeSheet;
   bBack.onclick = onBack;

@@ -287,6 +287,46 @@ const POLY = {
   star5: [[50, 0], [61, 35], [98, 35], [68, 57], [79, 91], [50, 70], [21, 91], [32, 57], [2, 35], [39, 35]],
 };
 const ROUND = new Set(["roundRect", "round1Rect", "round2SameRect", "round2DiagRect", "snipRoundRect", "flowChartTerminator", "wedgeRoundRectCallout", "flowChartAlternateProcess"]);
+// More preset shapes, drawn in a 100x100 box. `open` shapes are strokes only (braces / brackets).
+const STAR_INNER = { star4: 0.25, star6: 0.577, star7: 0.69, star8: 0.75, star10: 0.85, star12: 0.75, star16: 0.75, star24: 0.75, star32: 0.75 };
+function starPoints(n, inner) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? 50 * inner : 50, a = -Math.PI / 2 + i * Math.PI / n;
+    pts.push([+(50 + r * Math.cos(a)).toFixed(2), +(50 + r * Math.sin(a)).toFixed(2)]);
+  }
+  return pts;
+}
+const PATHS = {
+  rightBrace: { d: "M0 0 Q40 0 40 20 L40 40 Q40 50 100 50 Q40 50 40 60 L40 80 Q40 100 0 100", open: true },
+  leftBrace: { d: "M100 0 Q60 0 60 20 L60 40 Q60 50 0 50 Q60 50 60 60 L60 80 Q60 100 100 100", open: true },
+  rightBracket: { d: "M0 0 L70 0 Q100 0 100 15 L100 85 Q100 100 70 100 L0 100", open: true },
+  leftBracket: { d: "M100 0 L30 0 Q0 0 0 15 L0 85 Q0 100 30 100 L100 100", open: true },
+  flowChartMerge: { d: "M0 0 L100 0 L50 100 Z" },
+  flowChartExtract: { d: "M50 0 L100 100 L0 100 Z" },
+  flowChartDelay: { d: "M0 0 L50 0 A50 50 0 0 1 50 100 L0 100 Z" },
+  flowChartTerminator: { d: "M20 0 L80 0 A20 50 0 0 1 80 100 L20 100 A20 50 0 0 1 20 0 Z" },
+  flowChartConnector: { d: "M50 0 A50 50 0 1 1 49.99 0 Z" },
+  stripedRightArrow: { d: "M0 30 L12 30 L12 70 L0 70 Z M18 30 L30 30 L30 70 L18 70 Z M36 30 L70 30 L70 10 L100 50 L70 90 L70 70 L36 70 Z" },
+  bentUpArrow: { d: "M0 60 L60 60 L60 25 L40 25 L75 0 L100 25 L80 25 L80 80 L0 80 Z" },
+  uturnArrow: { d: "M0 100 L0 30 Q0 0 30 0 Q60 0 60 30 L60 45 L80 45 L50 80 L20 45 L40 45 L40 30 Q40 20 30 20 Q20 20 20 30 L20 100 Z" },
+  curvedRightArrow: { d: "M0 10 Q60 10 60 50 Q60 85 28 94 L34 100 L8 96 L20 76 L24 88 Q42 80 42 50 Q42 30 0 30 Z" },
+  curvedLeftArrow: { d: "M100 10 Q40 10 40 50 Q40 85 72 94 L66 100 L92 96 L80 76 L76 88 Q58 80 58 50 Q58 30 100 30 Z" },
+  curvedDownArrow: { d: "M10 0 Q10 60 50 60 Q85 60 94 28 L100 34 L96 8 L76 20 L88 24 Q80 42 50 42 Q30 42 30 0 Z" },
+  curvedUpArrow: { d: "M10 100 Q10 40 50 40 Q85 40 94 72 L100 66 L96 92 L76 80 L88 76 Q80 58 50 58 Q30 58 30 100 Z" },
+  circularArrow: { d: "M10 55 A40 40 0 0 1 80 25 L72 15 L100 18 L92 45 L85 36 A52 52 0 0 0 28 56 Z" },
+  heart: { d: "M50 95 L10 55 A22 22 0 0 1 50 22 A22 22 0 0 1 90 55 Z" },
+  smileyFace: { d: "M50 0 A50 50 0 1 1 49.99 0 Z M30 35 A5 7 0 1 0 30.01 35 Z M70 35 A5 7 0 1 0 70.01 35 Z M22 62 Q50 92 78 62 Q50 80 22 62 Z", rule: "evenodd" },
+  sun: { d: "M50 25 A25 25 0 1 1 49.99 25 Z M50 0 L56 14 L44 14 Z M50 100 L56 86 L44 86 Z M0 50 L14 44 L14 56 Z M100 50 L86 44 L86 56 Z" },
+  moon: { d: "M70 0 A50 50 0 1 0 70 100 A38 50 0 1 1 70 0 Z" },
+  lightningBolt: { d: "M30 0 L70 0 L52 36 L80 36 L24 100 L40 52 L12 52 Z" },
+  can: { d: "M0 12 A50 12 0 0 1 100 12 L100 88 A50 12 0 0 1 0 88 Z M0 12 A50 12 0 0 0 100 12" },
+  cube: { d: "M0 25 L75 25 L75 100 L0 100 Z M0 25 L25 0 L100 0 L75 25 M75 100 L100 75 L100 0" },
+  donut: { d: "M50 0 A50 50 0 1 1 49.99 0 Z M50 25 A25 25 0 1 0 50.01 25 Z", rule: "evenodd" },
+  cloud: { d: "M25 80 A20 20 0 0 1 20 42 A25 25 0 0 1 62 25 A22 22 0 0 1 90 45 A18 18 0 0 1 80 80 Z" },
+  pie: { d: "M50 50 L100 50 A50 50 0 1 1 50 0 Z" },
+};
+const CALLOUT = { wedgeRectCallout: "rect", wedgeRoundRectCallout: "round", wedgeEllipseCallout: "ellipse", borderCallout1: "rect", callout1: "rect" };
 const ELLIPSE = new Set(["ellipse", "flowChartConnector", "donut", "flowChartOr", "flowChartSummingJunction"]);
 const LINES = new Set(["line", "straightConnector1", "bentConnector2", "bentConnector3", "bentConnector4", "bentConnector5", "curvedConnector2", "curvedConnector3", "curvedConnector4", "curvedConnector5"]);
 
@@ -604,7 +644,23 @@ export async function loadDeck(buf, onProgress = () => {}) {
     const box = mk("div", "sl-box");
     box.style.cssText = "position:absolute;inset:0;";
     const flip = `scale(${p.flipH ? -1 : 1},${p.flipV ? -1 : 1})`;
-    if (POLY[prst] || prst === "cust") {
+    const star = /^star(\d+)$/.exec(prst);
+    const known = POLY[prst] || PATHS[prst] || star || CALLOUT[prst] || prst === "cust" || ELLIPSE.has(prst) || ROUND.has(prst) || /rect|frame|text|bevel|process|predefined|internalStorage|snip|document|data|input|plaque|line/i.test(prst);
+    if (CALLOUT[prst]) {
+      const svg = svgEl("svg", { width: "100%", height: "100%", viewBox: "0 0 100 100", preserveAspectRatio: "none", overflow: "visible" });
+      svg.style.cssText = `position:absolute;left:0;top:0;transform:${flip}`;
+      const kind = CALLOUT[prst];
+      const body = kind === "ellipse" ? svgEl("ellipse", { cx: 50, cy: 46, rx: 50, ry: 46 }) : svgEl("rect", { x: 0, y: 0, width: 100, height: 92, rx: kind === "round" ? 10 : 0 });
+      const tail = svgEl("polygon", { points: "22,86 14,108 44,90" });
+      for (const sh of [body, tail]) {
+        sh.setAttribute("fill", fill && fill.css !== "transparent" ? fill.css : "none");
+        if (line) { sh.setAttribute("stroke", line.color); sh.setAttribute("stroke-width", line.width); sh.setAttribute("vector-effect", "non-scaling-stroke"); } else sh.setAttribute("stroke", "none");
+        svg.appendChild(sh);
+      }
+      box.appendChild(svg);
+    } else if (!known) {
+      if (fill && fill.css !== "transparent") box.style.background = fill.css; // unknown outline-only shapes are skipped, not boxed
+    } else if (POLY[prst] || PATHS[prst] || star || prst === "cust") {
       const svg = svgEl("svg", { width: "100%", height: "100%", preserveAspectRatio: "none", overflow: "visible" });
       svg.style.cssText = `position:absolute;left:0;top:0;transform:${flip}`;
       let shape;
@@ -613,10 +669,14 @@ export async function loadDeck(buf, onProgress = () => {}) {
         if (cp) { svg.setAttribute("viewBox", `0 0 ${cp.W} ${cp.H}`); shape = svgEl("path", { d: cp.d }); }
       } else {
         svg.setAttribute("viewBox", "0 0 100 100");
-        shape = svgEl("polygon", { points: POLY[prst].map((q) => q.join(",")).join(" ") });
+        if (PATHS[prst]) { shape = svgEl("path", { d: PATHS[prst].d }); if (PATHS[prst].rule) shape.setAttribute("fill-rule", PATHS[prst].rule); }
+        else {
+          const pts = star ? starPoints(+star[1], STAR_INNER[prst] || 0.5) : POLY[prst];
+          shape = svgEl("polygon", { points: pts.map((q) => q.join(",")).join(" ") });
+        }
       }
       if (shape) {
-        shape.setAttribute("fill", fill && fill.css.startsWith("#") || fill && fill.css.startsWith("rgb") ? fill.css : fill && fill.css !== "transparent" ? "#8883" : "none");
+        shape.setAttribute("fill", PATHS[prst] && PATHS[prst].open ? "none" : fill && fill.css.startsWith("#") || fill && fill.css.startsWith("rgb") ? fill.css : fill && fill.css !== "transparent" ? "#8883" : "none");
         if (line) { shape.setAttribute("stroke", line.color); shape.setAttribute("stroke-width", line.width); shape.setAttribute("vector-effect", "non-scaling-stroke"); if (line.dash) shape.setAttribute("stroke-dasharray", line.dash); } else shape.setAttribute("stroke", "none");
         svg.appendChild(shape);
         box.appendChild(svg);
@@ -774,6 +834,9 @@ export async function loadDeck(buf, onProgress = () => {}) {
       else if (!any) row.appendChild(mk("span", "", "​"));
       holder.appendChild(row);
     }
+    // space before the first paragraph and after the last one is not applied (PowerPoint / LibreOffice behaviour)
+    if (holder.firstElementChild) holder.firstElementChild.style.marginTop = "0";
+    if (holder.lastElementChild) holder.lastElementChild.style.marginBottom = "0";
     return body;
   }
 

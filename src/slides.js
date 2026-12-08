@@ -290,7 +290,7 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
       if (cm && zoom > 1) cm.scrollIntoView({ block: "center", inline: "center" });
     }
     layout();
-    if (dir && motionOn()) box.animate([{ transform: `translateX(${dir * 36}px)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 170, easing: "ease-out" });
+    if (dir && motionOn()) box.animate([{ transform: feed ? `translateY(${dir * 70}px)` : `translateX(${dir * 36}px)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: feed ? 220 : 170, easing: "ease-out" });
     bCnt.innerHTML = `${i + 1} <small>/ ${deck.slides.length}</small>`;
     bPrev.disabled = i === 0; bNext.disabled = i === deck.slides.length - 1;
     slideNotes(i);
@@ -322,7 +322,8 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
     if (!tStart || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - tStart.x, dy = e.changedTouches[0].clientY - tStart.y, dt = Date.now() - tStart.t;
     tStart = null;
-    if (zoom === 1 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
+    if (zoom === 1 && !feed && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
+    if (zoom === 1 && feed && Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.4 && dt < 700) { go(cur + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1); return; }
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 300) {
       const now = Date.now();
       if (now - lastTap < 320) { lastTap = 0; setZoom(zoom > 1 ? 1 : 2.4, e.changedTouches[0].clientX, e.changedTouches[0].clientY); }
@@ -366,6 +367,11 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
     const item = (label, fn) => { const b = mk("button", "", label); b.onclick = () => { closeMenu(); fn(); }; menu.appendChild(b); };
     item(marks.has(cur) ? "Remove bookmark" : "Bookmark this slide", toggleMark);
     item("Go to slide…", openJump);
+    item(feed ? "Scroll like reels: on" : "Scroll like reels: off", () => {
+      feed = !feed;
+      try { localStorage.setItem("docs.feed", feed ? "1" : "0"); } catch (e) { /* ignore */ }
+      toast(feed ? "Swipe up for the next slide" : "Swipe sideways for the next slide");
+    });
     item("Slideshow", () => startPlay());
     if (onPlain) item("Text outline", onPlain);
     menu.classList.add("on");
@@ -441,6 +447,7 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
   on(fIn, "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (fIn.value.trim() !== query) runSearch(fIn.value); else stepHit(e.shiftKey ? -1 : 1); } });
 
   /* ------------------------------------------------------------ slideshow */
+  let feed = false; try { feed = localStorage.getItem("docs.feed") === "1"; } catch (e) { /* ignore */ }
   let curAnim = null, curMotion = null, playing = false, order = [], pos = 0, atEnd = false, autoMs = 0, loopOn = false, plNotesOn = false, uiT = 0, autoT = 0, showTok = 0, landscape = false;
   const AUTO_STEPS = [0, 3000, 5000, 10000, 15000];
   const label = () => { cTimer.innerHTML = ico("timer", 18) + "<span>" + (autoMs ? "Auto " + autoMs / 1000 + "s" : "Auto off") + "</span>"; cTimer.classList.toggle("on", !!autoMs); };
@@ -564,7 +571,8 @@ export function mountSlides({ host, doc, v, L, toast, onBack, onPlain }) {
     const dx = e.clientX - pt.x, dy = e.clientY - pt.y, p0 = pt, was = lasering;
     pt = null; lasering = false; laser.style.display = "none";
     if (was) return;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { step(dx < 0 ? 1 : -1); ping(); return; }
+    if (!feed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { step(dx < 0 ? 1 : -1); ping(); return; }
+    if (feed && Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3) { step(dy < 0 ? 1 : -1); ping(); return; }
     if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && Date.now() - p0.t < 450) {
       const w = play.clientWidth;
       if (atEnd) { step(1); return; }
