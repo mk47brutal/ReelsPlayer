@@ -33,7 +33,14 @@ jobs:
 
       - name: Install Android NDK
         run: |
-          sdkmanager --install "ndk;27.2.12479018"
+          # the NDK download is sometimes cut off ("unknown archive"); retry a few times
+          for i in 1 2 3; do
+            sdkmanager --install "ndk;27.2.12479018" && break
+            echo "NDK install failed (attempt $i), retrying"
+            rm -rf "$ANDROID_HOME/ndk/27.2.12479018" "$ANDROID_HOME/.temp"
+            sleep 10
+          done
+          test -d "$ANDROID_HOME/ndk/27.2.12479018" || { echo "NDK install failed"; exit 1; }
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
