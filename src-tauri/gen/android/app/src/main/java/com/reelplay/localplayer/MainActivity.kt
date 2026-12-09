@@ -221,6 +221,16 @@ class MainActivity : TauriActivity() {
   }
 
   private var lastKey = ""
+  @Volatile private var lastTitle = ""
+  @Volatile private var lastArtist = ""
+  @Volatile private var lastPlaying = false
+
+  // Re-show the music notification with the same song (used when its cover arrives a moment later).
+  private fun refreshNotification() {
+    val intent = Intent(this, PlaybackService::class.java)
+      .putExtra("title", lastTitle).putExtra("artist", lastArtist).putExtra("playing", lastPlaying)
+    try { ContextCompat.startForegroundService(this, intent) } catch (e: Exception) { }
+  }
 
   // Android 13+ hides the music notification (and its lock-screen buttons) until the user allows notifications.
   // Ask once, the first time music plays, so it never collides with the media-library permission prompt at startup.
@@ -342,6 +352,36 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    // The page tells us which song is playing (content:// URI, or "" for none).
+    // Its cover is saved as a small JPEG for the home-screen widget, the notification and the lock screen.
+    @JavascriptInterface
+    fun setArtUri(uri: String) {
+      thumbPool.execute {
+        var path = ""
+        try {
+          val dir = File(cacheDir, "nowplaying")
+          dir.mkdirs()
+          if (uri.startsWith("content://") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val f = File(dir, uri.substringAfterLast('/').replace(Regex("[^A-Za-z0-9_-]"), "_") + ".jpg")
+            if (!f.exists() || f.length() == 0L) {
+              val bmp = contentResolver.loadThumbnail(Uri.parse(uri), Size(320, 320), null)
+              FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+              bmp.recycle()
+            }
+            path = f.absolutePath
+          }
+          // keep only the current cover
+          dir.listFiles()?.forEach { if (it.absolutePath != path) it.delete() }
+        } catch (e: Throwable) {
+          path = "" // the song has no cover
+        }
+        if (path == NowPlayingWidget.artPath(applicationContext)) return@execute
+        NowPlayingWidget.saveArt(applicationContext, path)
+        NowPlayingWidget.updateAll(applicationContext)
+        if (musicPlaying || lastKey.startsWith("true|")) refreshNotification()
+      }
+    }
+
     @JavascriptInterface
     fun setMedia(musicActive: Boolean, playing: Boolean, video: Boolean, title: String?, artist: String?, w: Int, h: Int) {
       videoPlaying = video
@@ -356,6 +396,7 @@ class MainActivity : TauriActivity() {
       val key = "$musicActive|$playing|$t|$a"
       if (key == lastKey) return
       lastKey = key
+      lastTitle = t; lastArtist = a; lastPlaying = playing
       // keep the home-screen "Now playing" widget in step with the player
       NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
       NowPlayingWidget.updateAll(applicationContext)

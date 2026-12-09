@@ -439,6 +439,7 @@ function updateUI() {
   if (vav && current) {
     vav.style.setProperty("--h", hueOf(current.album || current.artist || current.folder || current.name));
     vav.innerHTML = ico(current.kind === "audio" ? "music" : "film", 22);
+    if (current.path !== artFor || settings.mode !== "music") { vav.style.backgroundImage = ""; vav.classList.remove("art"); }
   }
   syncNative();
   player.style.objectFit = settings.fill || settings.filter === "shorts" ? "cover" : "contain";
@@ -470,7 +471,7 @@ function updatePlayIcon() {
 
 // Tell the Android shell what is playing so it can keep music alive in the background
 // and float the video in a small Picture-in-Picture window when you leave the app.
-let lastSync = "";
+let lastSync = "", lastArtUri = null;
 function syncNative() {
   try {
     const bridge = window.ReelNative;
@@ -486,6 +487,8 @@ function syncNative() {
     if (key === lastSync) return;
     lastSync = key;
     if (bridge.setMedia) bridge.setMedia(musicActive, musicActive && playing, video, title, artist, w, h);
+    const artUri = musicActive ? current.path : ""; // the widget and notification show this song's cover
+    if (bridge.setArtUri && artUri !== lastArtUri) { lastArtUri = artUri; bridge.setArtUri(artUri); }
   } catch (e) { /* not on Android */ }
 }
 // Notification / lock-screen buttons call this (from the Android shell).
@@ -1648,11 +1651,18 @@ function updateMusicView() {
     void m.offsetWidth;
     m.classList.add("swap");
   }
-  const h1 = hueOf(key);
-  const h2 = (h1 + 55) % 360;
-  m.style.setProperty("--c1", `hsl(${h1} 75% 55%)`);
-  m.style.setProperty("--c2", `hsl(${h2} 80% 42%)`);
+  if (m.dataset.tint !== current.path) { // colours from the song name until the cover (if any) tints them
+    m.dataset.tint = current.path;
+    const h1 = hueOf(key);
+    const h2 = (h1 + 55) % 360;
+    m.style.setProperty("--c1", `hsl(${h1} 75% 55%)`);
+    m.style.setProperty("--c2", `hsl(${h2} 80% 42%)`);
+  }
   $("mInit").textContent = (titleOf(current).trim()[0] || "\u266A").toUpperCase();
+  const artistName = current.artist && current.artist !== "<unknown>" ? current.artist : "";
+  $("mSlTitle").textContent = titleOf(current);
+  $("mSlArtist").textContent = artistName;
+  showCoverArt(current);
   $("mTitle").textContent = titleOf(current);
   $("mArtist").textContent = current.artist && current.artist !== "<unknown>" ? current.artist : "Unknown artist";
   $("mAlbum").textContent = current.album && current.album !== "<unknown>" ? current.album : current.folder || "";
@@ -1672,8 +1682,116 @@ function updateMusicView() {
   updateMusicProgress();
 }
 
+/* ---------- music: cover art and waveform ---------- */
+// The song's own cover (Android reads it from the file); without one, the sleeve is a typographic cover.
+let artFor = "";
+function showCoverArt(v) {
+  if (artFor === v.path) return;
+  artFor = v.path;
+  const m = $("music");
+  const set = (url) => {
+    if (artFor !== v.path) return;
+    const css = url ? `url("${url}")` : "";
+    m.classList.toggle("has-art", !!url);
+    ["mSleeve", "mBg", "mLabel"].forEach((id) => { const e = $(id); if (e) e.style.backgroundImage = css; });
+    const av = $("vav");
+    if (av) { av.style.backgroundImage = css; av.classList.toggle("art", !!url); }
+  };
+  set("");
+  whenThumb(v, (p) => {
+    const img = new Image();
+    img.onload = () => { set(img.src); tintFromCover(img, v); };
+    img.src = convertFileSrc(p);
+  });
+}
+
+// Take the waveform and backdrop colours from the cover itself, when the WebView lets us read its pixels.
+function tintFromCover(img, v) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 12;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, 12, 12);
+    const d = ctx.getImageData(0, 0, 12, 12).data;
+    let best = null, bestScore = -1, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      sum[0] += r; sum[1] += g; sum[2] += b;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const score = (mx - mn) * (mx > 40 ? 1 : 0.2); // the most colourful pixel that is not near-black
+      if (score > bestScore) { bestScore = score; best = [r, g, b]; }
+    }
+    const n = d.length / 4, avg = sum.map((x) => Math.round(x / n));
+    if (artFor !== v.path || !best) return;
+    const m = $("music");
+    m.style.setProperty("--c1", `rgb(${best.join(",")})`);
+    m.style.setProperty("--c2", `rgb(${avg.join(",")})`);
+    drawWave();
+  } catch (e) { /* the cover comes from another origin: keep the colours made from the song name */ }
+}
+
+// A waveform drawn from the song's name (the same song always gets the same shape).
+// The played part takes the cover colour; tap or drag it to seek.
+const wave = { key: "", bars: [], raf: 0, drag: false };
+function waveShape(seed, n) {
+  let x = hueOf(seed) * 2654435761 % 4294967296 || 1;
+  const rnd = () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  const raw = Array.from({ length: n }, (_, i) => 0.35 + 0.65 * rnd() * (0.6 + 0.4 * Math.sin((i / n) * Math.PI)));
+  return raw.map((v, i) => (v + (raw[i - 1] ?? v) + (raw[i + 1] ?? v)) / 3); // smooth neighbours
+}
+function drawWave() {
+  const c = $("mWave");
+  if (!c || !current || settings.mode !== "music" || !c.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const n = Math.max(28, Math.floor(w / 6));
+  if (wave.key !== current.path + "|" + n) { wave.key = current.path + "|" + n; wave.bars = waveShape(current.path, n); }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const d = player.duration;
+  const prog = isFinite(d) && d > 0 ? player.currentTime / d : 0;
+  const live = !player.paused && document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t = performance.now() / 1000;
+  const played = getComputedStyle($("music")).getPropertyValue("--c1").trim() || "#8b5cf6";
+  const step = w / n, bw = Math.max(2, step * 0.56);
+  for (let i = 0; i < n; i++) {
+    let a = wave.bars[i];
+    const near = Math.abs(i / n - prog) * n; // bars around the playhead breathe while it plays
+    if (live && near < 9) a *= 0.8 + 0.2 * Math.sin(t * 7 + i * 0.9) * (1 - near / 9) + 0.2 * (near / 9);
+    const bh = Math.max(3, a * h), x = i * step + (step - bw) / 2, y = (h - bh) / 2;
+    ctx.fillStyle = i / n <= prog ? played : "rgba(255,255,255,.26)";
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, bw, bh, bw / 2); ctx.fill(); } else ctx.fillRect(x, y, bw, bh);
+  }
+}
+function waveLoop() {
+  cancelAnimationFrame(wave.raf);
+  const tick = () => {
+    drawWave();
+    if (!player.paused && settings.mode === "music" && !document.hidden) wave.raf = requestAnimationFrame(tick);
+  };
+  wave.raf = requestAnimationFrame(tick);
+}
+function initWave() {
+  const c = $("mWave");
+  const seekTo = (e) => {
+    const r = c.getBoundingClientRect(), d = player.duration;
+    if (!isFinite(d) || !r.width) return;
+    player.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d;
+    drawWave();
+  };
+  c.addEventListener("pointerdown", (e) => { wave.drag = true; try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } seekTo(e); e.stopPropagation(); });
+  c.addEventListener("pointermove", (e) => { if (wave.drag) seekTo(e); });
+  const end = () => { wave.drag = false; };
+  c.addEventListener("pointerup", end);
+  c.addEventListener("pointercancel", end);
+  addEventListener("resize", drawWave);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) waveLoop(); });
+}
+
 function updateMusicProgress() {
   if (settings.mode !== "music") return;
+  if (player.paused) drawWave();
   const s = $("mSeek"), c = $("mCur"), d = $("mDur");
   if (!s) return;
   const dur = player.duration;
@@ -1922,17 +2040,23 @@ function injectMusicUI() {
 
   const m = document.createElement("div");
   m.id = "music";
-  m.innerHTML = `<div class="disc"><div class="lbl"><span id="mInit">\u266A</span></div></div>
-    <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+  m.innerHTML = `<div class="mbg" id="mBg" aria-hidden="true"></div>
+    <div class="deck">
+      <div class="disc"><div class="lbl" id="mLabel"><span id="mInit">\u266A</span></div></div>
+      <div class="sleeve" id="mSleeve"><b id="mSlTitle"></b><small id="mSlArtist"></small></div>
+    </div>
+    <canvas id="mWave" role="slider" aria-label="Song position" tabindex="-1"></canvas>
     <div id="mTitle"></div><div id="mArtist"></div><div id="mAlbum"></div>
     <div id="mProgress">
       <input type="range" id="mSeek" min="0" max="1000" value="0" style="--p:0%">
       <div id="mTime"><span id="mCur">0:00</span><span id="mDur">0:00</span></div>
     </div>
     <div id="mSkips">
+      <button class="mskip mtrack" id="mPrevBtn" title="Previous song" aria-label="Previous song">${ico("skipBack",22)}</button>
       <button class="mskip" id="mSkipBack" title="Back 15s" style="flex-direction:column;gap:2px">${ico("back15",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
       <button id="mPlayBtn" title="Play / Pause">${ico("play",28)}</button>
       <button class="mskip" id="mSkipFwd" title="Forward 15s" style="flex-direction:column;gap:2px">${ico("fwd15",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
+      <button class="mskip mtrack" id="mNextBtn" title="Next song" aria-label="Next song">${ico("skipFwd",22)}</button>
     </div>
     <div id="mNext"></div>
     <div id="mExtras">
@@ -1947,9 +2071,12 @@ function injectMusicUI() {
     if (isFinite(player.duration)) player.currentTime = (Number(e.target.value) / 1000) * player.duration;
   });
   $("mSkipBack").addEventListener("click", () => skipBy(-15));
+  $("mPrevBtn").addEventListener("click", () => go(-1));
+  $("mNextBtn").addEventListener("click", () => go(1));
+  initWave();
   $("mSkipFwd").addEventListener("click", () => skipBy(15));
   $("mPlayBtn").addEventListener("click", () => togglePlay());
-  player.addEventListener("play", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("pause", 28); const mu = $("music"); if (mu) mu.classList.add("playing"); });
+  player.addEventListener("play", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("pause", 28); const mu = $("music"); if (mu) mu.classList.add("playing"); waveLoop(); });
   player.addEventListener("pause", () => { const b = $("mPlayBtn"); if (b) b.innerHTML = ico("play", 28); const mu = $("music"); if (mu) mu.classList.remove("playing"); });
   player.addEventListener("timeupdate", updateMusicProgress);
   player.addEventListener("loadedmetadata", updateMusicProgress);

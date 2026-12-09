@@ -1,21 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Now Playing: title and controls on the left, a big vinyl record on the right (ids unchanged) -->
+<!-- Now Playing: the song's cover on the left, a big title and large controls on the right -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="18dp"
-    android:paddingEnd="8dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
+    android:padding="10dp"
     android:background="@drawable/widget_bg">
+
+    <FrameLayout
+        android:id="@+id/w_cover"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:background="@drawable/widget_cover"
+        android:clipToOutline="true">
+        <ImageView
+            android:id="@+id/w_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:contentDescription="Album cover" />
+        <ImageView
+            android:id="@+id/w_note"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_w_note"
+            android:contentDescription="@null" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:layout_marginStart="14dp"
         android:orientation="vertical">
 
         <TextView
@@ -24,22 +43,26 @@
             android:layout_height="wrap_content"
             android:maxLines="2"
             android:ellipsize="end"
-            android:fontFamily="serif"
+            android:fontFamily="sans-serif-black"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="0.95"
             android:text="ReelPlay"
-            android:textColor="#FFF4E9DB"
-            android:textSize="19sp"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFFFF"
+            android:textSize="20sp" />
 
         <TextView
             android:id="@+id/w_artist"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="3dp"
             android:singleLine="true"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:text="Tap to play music"
-            android:textColor="#CCF0B35A"
-            android:textSize="12sp" />
+            android:textAllCaps="true"
+            android:letterSpacing="0.06"
+            android:textColor="#FFC4B5FD"
+            android:textSize="11sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -50,44 +73,32 @@
 
             <ImageView
                 android:id="@+id/w_prev"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:padding="8dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="10dp"
                 android:background="@drawable/widget_btn"
-                android:src="@drawable/ic_w_prev" />
+                android:src="@drawable/ic_w_prev"
+                android:contentDescription="Previous song" />
 
             <ImageView
                 android:id="@+id/w_toggle"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
-                android:padding="11dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:padding="14dp"
                 android:background="@drawable/widget_btn_primary"
-                android:src="@drawable/ic_w_play" />
+                android:src="@drawable/ic_w_play"
+                android:contentDescription="Play or pause" />
 
             <ImageView
                 android:id="@+id/w_next"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:padding="8dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="10dp"
                 android:background="@drawable/widget_btn"
-                android:src="@drawable/ic_w_next" />
+                android:src="@drawable/ic_w_next"
+                android:contentDescription="Next song" />
         </LinearLayout>
     </LinearLayout>
-
-    <FrameLayout
-        android:layout_width="88dp"
-        android:layout_height="88dp"
-        android:layout_marginStart="6dp">
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:src="@drawable/widget_art" />
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_w_note" />
-    </FrameLayout>
 </LinearLayout>
