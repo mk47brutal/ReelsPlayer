@@ -46,9 +46,7 @@ body #music,body #drawer,body #gallery,body #docsApp,body #plsheet,body #empty,b
   --card2:var(--surface-2);
   --panel:var(--bg);
   --panel2:var(--surface-2);
-  --line:var(--line);
   --mut:var(--muted);
-  --bg:var(--bg);
 }
 
 body button,body input,body select{
@@ -108,7 +106,7 @@ body #searchIn:focus,body #speedSel:focus,body #sleepSel:focus,body #sortSel:foc
 /* ---------- player ---------- */
 body #modebar{
   width:max-content;
-  gap:4px;
+  gap:12px;
 }
 body #modebar.tight{left:16px;transform:none}
 body #stage.idle #modebar.tight{transform:translateY(-8px)}
@@ -176,25 +174,8 @@ body #music{
   color:var(--text);
 }
 body #music::before{display:none}
-body #music .disc{
-  width:min(56vw,34vh,300px);
-  border-radius:var(--radius);
-  background:var(--surface);
-  border:1px solid var(--line);
-  box-shadow:none;
-  animation:none;
-}
-body #music .disc::after,body #music .disc .lbl::after,body #music .eq{display:none}
-body #music .disc .lbl{
-  inset:0;
-  border-radius:var(--radius);
-  background:var(--surface-2);
-  box-shadow:none;
-  color:var(--muted);
-  font-size:64px;
-  font-weight:500;
-}
-body #music .disc .lbl span{top:0}
+body #music .disc{width:min(58vw,36vh,320px)}
+body #music .disc .lbl{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
 body #mTitle{
   font-size:20px;
   line-height:1.3;
@@ -507,6 +488,43 @@ body #cantplay b{font-size:16px}
 body #cantplay span{font-size:13px;color:var(--muted)}
 body #cantplay .btn{min-height:44px;margin:0;width:100%}
 body #cantplay .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+/* ---------- review fixes ---------- */
+/* music bar: the play button stays a circle; songs have no full-screen button */
+body #stage.music #bar #playBtn{flex:none;width:50px;height:50px;border-radius:50%;padding:0}
+body #stage.music #bar #fsBtn{display:none}
+body #music .mextra{color:rgba(255,255,255,.74)}
+body #music .mextra.on{color:#fff}
+/* touch screens: the side buttons and title stay while the bottom bar fades */
+.android body #stage.idle #rail,.android body #stage.idle #info{opacity:1!important;transform:none!important}
+/* short screens (phone sideways, small windows): side buttons in one row above the seek bar */
+@media (max-height:560px){
+  body #rail{flex-direction:row!important;top:auto!important;bottom:calc(78px + var(--bot,0px))!important;right:10px!important;gap:2px!important;align-items:center}
+  body #rail .rbtn{width:46px!important}
+  body #rail .rbtn svg,body #rail #likeBtn svg{width:24px!important;height:24px!important}
+  body #rail .rbtn small{display:none!important}
+  body #info{right:auto!important;max-width:max(40%,calc(100% - 360px));bottom:calc(84px + var(--bot,0px))!important}
+}
+/* library menu: the list keeps its room when "Playback & tools" is open; the menu scrolls instead */
+body #drawer{overflow-y:auto;overscroll-behavior:contain}
+body #drawer #dlist{flex:1 0 46vh;min-height:46vh}
+body #drawer .tabs{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+body #drawer #themeBtn,body #drawer #motionBtn{width:auto;box-sizing:border-box;margin:8px 16px 0;border:1px solid var(--line);border-radius:var(--radius)}
+body #drawer #motionBtn{margin-bottom:8px}
+/* documents: one palette (light or dark, following the phone), no dark boxes on a light page */
+html body #docsApp{
+  --mi-fill:#ececef;--mi-icon:#36383d;
+  --bg:var(--mi-bg);--surface:var(--mi-surface);--surface-2:var(--mi-fill);--surface-3:var(--mi-fill);
+  --text:var(--mi-text);--text-2:var(--mi-icon);--muted:var(--mi-muted);--line:var(--mi-line);--line-strong:var(--mi-line);
+  --card:var(--mi-surface);--card2:var(--mi-fill);--mut:var(--mi-muted);--panel:var(--mi-bg);--panel2:var(--mi-fill);
+  --accent:var(--mi-blue);--accent-soft:color-mix(in srgb,var(--mi-blue) 12%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  html body #docsApp{--mi-bg:#0b0c0f;--mi-surface:#111318;--mi-fill:#1d2027;--mi-line:rgba(255,255,255,.09);--mi-text:#f5f7fa;--mi-muted:#8b919d;--mi-icon:#c5c9d1;--mi-blue:#5b9bff}
+}
+html body #docsApp .dx-search{background:var(--mi-fill)!important;border-color:transparent!important;color:var(--mi-text)!important}
+html body #docsApp .dx-search:focus{border-color:var(--mi-blue)!important}
+html body #docsApp .dx-chip{border:0!important;border-radius:0;background:transparent!important;color:var(--mi-muted)!important}
+html body #docsApp .dx-chip.on{background:transparent!important;color:var(--mi-blue)!important}
 `;
 
 const $id = (i) => document.getElementById(i);

@@ -78,18 +78,18 @@ const CSS = `
  --mi-bg:#f7f7f8;--mi-surface:#fff;--mi-line:#e7e7e9;--mi-text:#17181b;--mi-muted:#7d7f86;--mi-blue:#1677ff;
  background:var(--mi-bg)!important;color:var(--mi-text)!important;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 }
-#docsApp .dx-h{height:64px;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;background:#fff;border-bottom:1px solid var(--mi-line);gap:10px}
+#docsApp .dx-h{height:64px;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;background:var(--mi-surface);border-bottom:1px solid var(--mi-line);gap:10px}
 #docsApp .dx-h .ttl{font-size:20px;font-weight:650;letter-spacing:-.02em;text-align:center}
-#docsApp .dx-ib{width:40px;height:40px;border-radius:20px;background:transparent!important;color:#36383d!important}
-#docsApp .dx-ib:hover{background:#f0f1f3!important}
+#docsApp .dx-ib{width:40px;height:40px;border-radius:20px;background:transparent!important;color:var(--mi-icon,#36383d)!important}
+#docsApp .dx-ib:hover{background:var(--mi-fill,#f0f1f3)!important}
 #docsApp .dx-body{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 30px);background:var(--mi-bg);color:var(--mi-text)}
-#docsApp .dx-search{margin:14px 0 12px;height:44px;padding:0 14px;border-radius:12px;border:0;background:#ececef;color:var(--mi-text);font-size:14px}
-#docsApp .dx-search::placeholder{color:#96989e}
-#docsApp .dx-sec{margin:20px 0 10px;color:#5f6269;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
+#docsApp .dx-search{margin:14px 0 12px;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--mi-fill,#ececef);color:var(--mi-text);font-size:14px}
+#docsApp .dx-search::placeholder{color:var(--mi-muted)}
+#docsApp .dx-sec{margin:20px 0 10px;color:var(--mi-muted);font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
 #docsApp .dx-sec button{color:var(--mi-blue)!important;font-weight:500}
 #docsApp .dx-chips{gap:0;margin:0 0 12px;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
 #docsApp .dx-chips::-webkit-scrollbar{display:none}
-#docsApp .dx-chip{flex:0 0 auto;padding:9px 17px;border:0!important;border-radius:0;background:transparent!important;color:#62656b!important;font-size:14px;font-weight:500;position:relative}
+#docsApp .dx-chip{flex:0 0 auto;padding:9px 17px;border:0!important;border-radius:0;background:transparent!important;color:var(--mi-muted)!important;font-size:14px;font-weight:500;position:relative}
 #docsApp .dx-chip:first-child{padding-left:0}
 #docsApp .dx-chip.on{color:var(--mi-blue)!important}
 #docsApp .dx-chip.on:after{content:"";position:absolute;left:50%;bottom:1px;width:20px;height:2px;transform:translateX(-50%);border-radius:2px;background:var(--mi-blue)}
@@ -106,18 +106,18 @@ const CSS = `
 #docsApp .dx-doc .dx-main{display:block;padding:8px 1px 0}
 #docsApp .dx-doc .dx-nm{font-size:13px;font-weight:500;line-height:1.25;color:var(--mi-text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #docsApp .dx-doc .dx-sub{font-size:11px;color:var(--mi-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#docsApp .dx-doc .dx-bar{height:2px;margin-top:6px;background:#e6e7e9}
+#docsApp .dx-doc .dx-bar{height:2px;margin-top:6px;background:var(--mi-line)}
 #docsApp .dx-doc .dx-bar i{background:var(--mi-blue)}
 #docsApp .dx-doc .dx-badge,#docsApp .dx-doc .hrt{display:none}
-#docsApp .dx-card{background:#fff;border:1px solid var(--mi-line);border-radius:12px;padding:14px;margin:10px 0;color:var(--mi-text)}
+#docsApp .dx-card{background:var(--mi-surface);border:1px solid var(--mi-line);border-radius:12px;padding:14px;margin:10px 0;color:var(--mi-text)}
 #docsApp .dx-btn{background:var(--mi-blue)!important;border-radius:10px;font-weight:600}
-#docsApp .dx-btn.ghost{background:#ececef!important;color:#34363b!important}
-#docsApp .dx-cat{background:#fff;border:1px solid var(--mi-line);border-radius:10px;color:var(--mi-text)}
+#docsApp .dx-btn.ghost{background:var(--mi-fill,#ececef)!important;color:var(--mi-icon,#34363b)!important}
+#docsApp .dx-cat{background:var(--mi-surface);border:1px solid var(--mi-line);border-radius:10px;color:var(--mi-text)}
 #docsApp .dx-empty{color:var(--mi-muted)}
 #docsApp .dx-empty b{color:var(--mi-text)}
-#docsApp .dx-sel,#docsApp .dx-in{background:#fff;color:var(--mi-text);border-color:var(--mi-line)}
+#docsApp .dx-sel,#docsApp .dx-in{background:var(--mi-surface);color:var(--mi-text);border-color:var(--mi-line)}
 #docsApp .dx-toast{background:#222;color:#fff;border-radius:9px}
-#docsApp .dx-rd{background:#f1f1f3}
+#docsApp .dx-rd{background:var(--mi-bg)}
 #docsApp .dx-pg{box-shadow:0 1px 4px rgba(0,0,0,.12)}
 #docsApp.rich .rr{background:#f7f7f8;color:#17181b}
 #docsApp.rich .rr-top{background:#fff;border-bottom:1px solid #e7e7e9}
