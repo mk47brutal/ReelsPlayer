@@ -924,16 +924,22 @@ body {
 #stage.scanning #scanbar {
   opacity:1;
 }
+/* Runs only while a scan is going, and moves with transform: animating "left" here used to
+   re-lay-out the whole page on every frame, all the time, even with the bar invisible. */
 #scanbar::after {
   content:"";
   position:absolute;
   top:0;
   bottom:0;
+  left:0;
   width:45%;
   background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  transform:translateX(-100%);
+}
+#stage.scanning #scanbar::after {
   animation:scanMove 1.1s ease-in-out infinite;
 }
-@keyframes scanMove{from{left:-45%}to{left:100%}}
+@keyframes scanMove{from{transform:translateX(-100%)}to{transform:translateX(223%)}}
 #drawer {
   border-radius:0 26px 26px 0;
   box-shadow:12px 0 50px rgba(0,0,0,.55);
@@ -1113,6 +1119,8 @@ body {
   color:#fff;
   background:linear-gradient(135deg,#fe2c55,#7a2cff);
   box-shadow:0 22px 60px rgba(254,44,85,.38);
+}
+#empty.show .elogo {
   animation:floaty 3.6s ease-in-out infinite;
 }
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -1145,7 +1153,7 @@ body {
 .gt {
   background:linear-gradient(110deg,#15151d 30%,#20202b 45%,#15151d 60%);
   background-size:200% 100%;
-  animation:tileIn .38s var(--ease) both,shimmer 1.5s linear infinite;
+  animation:tileIn .38s var(--ease) both; /* no endless shimmer: it repainted every waiting tile on every frame */
 }
 .ghead {
   background:linear-gradient(#0b0b10 70%,transparent);

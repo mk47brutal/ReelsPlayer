@@ -39,6 +39,9 @@ class MainActivity : TauriActivity() {
   // Only these section names are accepted from outside the app (widgets / other apps).
   private val validModes = setOf("video", "music", "photos")
   private val thumbPool = Executors.newFixedThreadPool(3)
+  // Widget and notification updates, in order, off the page's thread: a @JavascriptInterface call
+  // blocks the page until it returns, so slow work here made every play/pause tap feel late.
+  private val mediaWork = Executors.newSingleThreadExecutor()
 
   // ---------- Backup: the user picks where to save the file ----------
   private var backupText = ""
@@ -397,16 +400,18 @@ class MainActivity : TauriActivity() {
       if (key == lastKey) return
       lastKey = key
       npTitle = t; npArtist = a; npPlaying = playing
-      // keep the home-screen "Now playing" widget in step with the player
-      NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
-      NowPlayingWidget.updateAll(applicationContext)
-      val intent = Intent(this@MainActivity, PlaybackService::class.java)
-        .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
-      try {
-        if (musicActive) ContextCompat.startForegroundService(this@MainActivity, intent)
-        else stopService(intent)
-      } catch (e: Exception) {
-        // never crash the app because of the notification helper
+      mediaWork.execute {
+        // keep the home-screen "Now playing" widget in step with the player
+        NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
+        NowPlayingWidget.updateAll(applicationContext)
+        val intent = Intent(this@MainActivity, PlaybackService::class.java)
+          .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
+        try {
+          if (musicActive) ContextCompat.startForegroundService(this@MainActivity, intent)
+          else stopService(intent)
+        } catch (e: Exception) {
+          // never crash the app because of the notification helper
+        }
       }
     }
   }
