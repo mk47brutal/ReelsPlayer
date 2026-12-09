@@ -221,14 +221,14 @@ class MainActivity : TauriActivity() {
   }
 
   private var lastKey = ""
-  @Volatile private var lastTitle = ""
-  @Volatile private var lastArtist = ""
-  @Volatile private var lastPlaying = false
+  @Volatile private var npTitle = ""
+  @Volatile private var npArtist = ""
+  @Volatile private var npPlaying = false
 
   // Re-show the music notification with the same song (used when its cover arrives a moment later).
   private fun refreshNotification() {
     val intent = Intent(this, PlaybackService::class.java)
-      .putExtra("title", lastTitle).putExtra("artist", lastArtist).putExtra("playing", lastPlaying)
+      .putExtra("title", npTitle).putExtra("artist", npArtist).putExtra("playing", npPlaying)
     try { ContextCompat.startForegroundService(this, intent) } catch (e: Exception) { }
   }
 
@@ -396,7 +396,7 @@ class MainActivity : TauriActivity() {
       val key = "$musicActive|$playing|$t|$a"
       if (key == lastKey) return
       lastKey = key
-      lastTitle = t; lastArtist = a; lastPlaying = playing
+      npTitle = t; npArtist = a; npPlaying = playing
       // keep the home-screen "Now playing" widget in step with the player
       NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
       NowPlayingWidget.updateAll(applicationContext)
