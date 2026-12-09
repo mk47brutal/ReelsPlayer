@@ -17,7 +17,33 @@ let playbackRequestId = 0;
 const load = (k, d) => {
   try { const v = localStorage.getItem("reelplay." + k); return v ? JSON.parse(v) : d; } catch { return d; }
 };
-const save = (k, v) => { try { localStorage.setItem("reelplay." + k, JSON.stringify(v)); } catch {} };
+const save = (k, v) => {
+  const text = JSON.stringify(v);
+  try { localStorage.setItem("reelplay." + k, text); return; } catch (e) { /* probably full */ }
+  // Storage is full: drop the oldest watch history and subtitles, then try once more.
+  if (trimStorage()) { try { localStorage.setItem("reelplay." + k, k === "history" ? JSON.stringify(history) : text); } catch (e) { /* still full */ } }
+};
+const HISTORY_MAX = 1500, SUBS_MAX = 12;
+function pruneHistory(max) {
+  const keys = Object.keys(history);
+  if (keys.length <= max) return false;
+  keys.sort((a, b) => (history[b].ts || 0) - (history[a].ts || 0)).slice(max).forEach((k) => delete history[k]);
+  return true;
+}
+function pruneSubs(max) {
+  const keys = Object.keys(subsStore); // insertion order = oldest first
+  if (keys.length <= max) return false;
+  keys.slice(0, keys.length - max).forEach((k) => delete subsStore[k]);
+  return true;
+}
+function trimStorage() {
+  let changed = false;
+  try {
+    if (pruneHistory(Math.min(300, Math.floor(Object.keys(history).length / 2)))) { localStorage.setItem("reelplay.history", JSON.stringify(history)); changed = true; }
+    if (pruneSubs(Math.floor(Object.keys(subsStore).length / 2))) { localStorage.setItem("reelplay.subs", JSON.stringify(subsStore)); changed = true; }
+  } catch (e) { /* nothing more we can free */ }
+  return changed;
+}
 
 let folders = load("folders", []);
 const likes = new Set(load("likes", []));
@@ -27,6 +53,8 @@ const settings = Object.assign(
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
+const repeatOn = () => !!settings.repeatOne && settings.mode === "music";
+const syncLoop = () => { player.loop = repeatOn() || !settings.autoNext; };
 const saveLikes = () => save("likes", [...likes]);
 const playlists = load("playlists", []); // [{id, name, mode: "video"|"music", items: [path...]}]
 const savePlaylists = () => save("playlists", playlists);
@@ -190,7 +218,9 @@ function emptyMessage() {
     if (music) return isAndroid
       ? "No music found. Allow Music and audio access for ReelPlay in Settings, then tap Scan my library."
       : "No music found. Add a folder that contains music files.";
-    return "Add a folder with videos to start your feed.";
+    return isAndroid
+      ? "No videos found. Allow Videos access for ReelPlay in Settings, then tap Scan my library."
+      : "Add a folder with videos to start your feed.";
   }
   const what = music ? "songs" : "videos";
   if (settings.filter === "shorts") return "No short videos (60 seconds or less) found.";
@@ -244,6 +274,7 @@ function saveProgress(force) {
   const pos = player.currentTime;
   const dur = player.duration;
   history[current.path] = { pos: pos > dur - 1 ? 0 : pos, dur, ts: now };
+  pruneHistory(HISTORY_MAX);
   save("history", history);
 }
 
@@ -256,7 +287,7 @@ function playVideo(v, dir) {
   saveSettings();
   const h = history[v.path];
   pendingSeek = h && h.dur && h.pos > 3 && h.pos < h.dur - 3 ? h.pos : 0;
-  player.loop = settings.repeatOne ? true : !settings.autoNext;
+  syncLoop();
   const requestId = ++playbackRequestId;
   if (dir) animate(dir);
   updateUI();
@@ -375,7 +406,7 @@ function setRandom(on) {
 }
 function setAutoNext(on) {
   settings.autoNext = on;
-  player.loop = !on;
+  syncLoop();
   saveSettings();
   updateUI();
   toast(on ? "Auto-next on" : "Looping current video");
@@ -674,10 +705,7 @@ async function doRefresh() {
     syncEmpty();
     updateUI();
     renderDrawer();
-    if (isAndroid) {
-      $("emptyText").textContent = "No videos found. Allow ReelPlay video access, then tap Scan my library.";
-      $("emptyAdd").style.display = "";
-    }
+    if (isAndroid) $("emptyAdd").style.display = "";
     return;
   }
 
@@ -709,9 +737,11 @@ async function doRefresh() {
 async function addFolder() {
   if (isAndroid) {
     await refresh();
+    const n = (k) => library.filter((v) => v.kind === k).length;
+    const plural = (c, one, many) => c + " " + (c === 1 ? one : many);
     toast(library.length
-      ? "Found " + library.length + " videos. Use the folder tabs in Library to browse."
-      : "No videos found. Allow video access in Settings > Apps > ReelPlay.", 3500);
+      ? `Found ${plural(n("video"), "video", "videos")}, ${plural(n("audio"), "song", "songs")} and ${plural(n("image"), "photo", "photos")}.`
+      : "Nothing found. Allow media access in Settings > Apps > ReelPlay.", 3500);
     return;
   }
   try {
@@ -805,7 +835,7 @@ player.addEventListener("timeupdate", () => { updateTime(); saveProgress(false);
 player.addEventListener("play", updatePlayIcon);
 player.addEventListener("pause", () => { updatePlayIcon(); saveProgress(true); });
 player.addEventListener("playing", () => { skipCount = 0; });
-player.addEventListener("ended", () => { if (settings.autoNext) go(1); });
+player.addEventListener("ended", () => { if (settings.autoNext && !repeatOn()) go(1); });
 player.addEventListener("error", () => {
   if (!current) return;
   if (isAndroid && !current._copyTried) {
@@ -854,6 +884,7 @@ const vwrap = $("vwrap");
 let pd = null;
 let lastTap = 0;
 let tapTimer = null;
+const DOUBLE_TAP_MS = 280; // a single tap waits exactly this long, so it can't fire inside a double-tap
 let holdT = 0;
 let holding = false;
 
@@ -879,7 +910,7 @@ function endHold() {
 
 function tap(x) {
   const now = Date.now();
-  if (now - lastTap < 300) {
+  if (now - lastTap < DOUBLE_TAP_MS) {
     clearTimeout(tapTimer);
     lastTap = 0;
     const r = x / (stage.clientWidth || innerWidth);
@@ -888,7 +919,7 @@ function tap(x) {
     else toggleLike();
   } else {
     lastTap = now;
-    tapTimer = setTimeout(() => { togglePlay(); }, 230);
+    tapTimer = setTimeout(() => { lastTap = 0; togglePlay(); }, DOUBLE_TAP_MS);
   }
 }
 vwrap.addEventListener("pointerdown", (e) => {
@@ -921,6 +952,7 @@ vwrap.addEventListener("pointercancel", () => { pd = null; endHold(); });
 
 let wheelLock = false;
 stage.addEventListener("wheel", (e) => {
+  if (settings.mode === "photos" || (e.target.closest && e.target.closest("#gallery,#viewer,#drawer,#plsheet,#cantplay"))) return;
   e.preventDefault();
   if (wheelLock || Math.abs(e.deltaY) < 15) return;
   wheelLock = true;
@@ -939,10 +971,23 @@ $("scrim").onclick = closeDrawer;
 $("fsBtn").onclick = toggleFullscreen;
 $("addBtn").onclick = addFolder;
 $("emptyAdd").onclick = addFolder;
-$("rescanBtn").onclick = () => { refresh(); toast("Rescanned folders"); };
+$("rescanBtn").onclick = () => { toast("Rescanning folders\u2026", 1200); refresh().then(() => toast("Rescan finished")); };
 $("tgRandom").onclick = () => setRandom(!settings.random);
 $("tgAuto").onclick = () => setAutoNext(!settings.autoNext);
-$("clearHist").onclick = () => { history = {}; save("history", history); renderDrawer(); toast("Watch history cleared"); };
+let clearArm = 0;
+$("clearHist").onclick = () => {
+  const b = $("clearHist");
+  if (Date.now() - clearArm > 3000) {
+    clearArm = Date.now();
+    b.dataset.label = b.dataset.label || b.textContent;
+    b.textContent = "Tap again to clear watch history";
+    setTimeout(() => { if (Date.now() - clearArm >= 2900) b.textContent = b.dataset.label; }, 3000);
+    return;
+  }
+  clearArm = 0;
+  b.textContent = b.dataset.label || "Clear history";
+  history = {}; save("history", history); renderDrawer(); toast("Watch history cleared");
+};
 
 $("muteBtn").onclick = () => {
   player.muted = !player.muted;
@@ -978,6 +1023,10 @@ window.addEventListener("keydown", (e) => {
   const typing = t && (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT" ||
     (t.tagName === "INPUT" && t.type !== "range"));
   if (typing && k !== "Escape") return;
+  const viewerEl = $("viewer");
+  if (viewerEl && viewerEl.classList.contains("show")) return; // the photo viewer handles its own keys
+  const sheetEl = $("plsheet");
+  if (k === "Escape" && sheetEl && sheetEl.classList.contains("show")) { closePlaylistSheet(); e.preventDefault(); return; }
   let handled = true;
   switch (k) {
     case "ArrowDown": case "j": case "J": go(1); break;
@@ -1004,7 +1053,7 @@ let idleTimer = null;
 function wake() {
   stage.classList.remove("idle");
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (!player.paused && !drawerOpen()) stage.classList.add("idle"); }, 2500);
+  idleTimer = setTimeout(() => { if (!player.paused && !drawerOpen() && settings.mode === "video") stage.classList.add("idle"); }, 3000);
 }
 stage.addEventListener("mousemove", wake);
 stage.addEventListener("pointerdown", wake);
@@ -1054,7 +1103,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #bar{padding-bottom:calc(14px + var(--bot))}
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.28)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(254,44,85,.55)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}
 #modebar{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glass-b);z-index:12;transition:opacity .25s}
 #modebar button{display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;color:#cfcfda}
 #modebar button svg{width:16px;height:16px}
@@ -1240,7 +1289,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:.1px}
 #time{font-size:12px;font-variant-numeric:tabular-nums;opacity:.92}
 #scanbar{position:absolute;top:0;left:0;right:0;height:3px;z-index:30;overflow:hidden;opacity:0;transition:opacity .3s;pointer-events:none}
 #stage.scanning #scanbar{opacity:1}
-#scanbar::after{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(90deg,transparent,#fe2c55,#7a2cff,transparent);animation:scanMove 1.1s ease-in-out infinite}
+#scanbar::after{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scanMove 1.1s ease-in-out infinite}
 @keyframes scanMove{from{left:-45%}to{left:100%}}
 /* drawer */
 #drawer{border-radius:0 26px 26px 0;box-shadow:12px 0 50px rgba(0,0,0,.55);background:#101017}
@@ -1255,8 +1304,8 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:.1px}
 .tab{flex:none;scroll-snap-align:start;background:rgba(255,255,255,.07);color:#cfcfda;white-space:nowrap}
 .tab.active{background:#fff;color:#000}
 .item{border-radius:16px;margin:2px 10px;padding:9px 10px;border-bottom:0}
-.item.active{background:rgba(254,44,85,.13)}
-.item.active .nm{color:#ff7b95}
+.item.active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.item.active .nm{color:color-mix(in srgb,var(--accent) 55%,#fff)}
 .item .pb{height:3px;border-radius:2px;background:rgba(255,255,255,.1)}
 .slbl{font-size:11px;font-weight:700;color:#8a8a98;text-transform:uppercase;letter-spacing:.8px;margin:2px 0 8px}
 .swrow{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -1268,7 +1317,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:.1px}
 #clearHist{width:100%;margin-top:12px;background:none!important;color:#8a8a98;box-shadow:none;font-weight:600}
 .android .keys,.android #rescanBtn{display:none!important}
 #searchIn,#speedSel,#sleepSel,#sortSel{background:#1c1c26;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-#searchIn:focus,#speedSel:focus,#sleepSel:focus,#sortSel:focus{border-color:rgba(254,44,85,.6)}
+#searchIn:focus,#speedSel:focus,#sleepSel:focus,#sortSel:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}
 /* onboarding / empty */
 #empty{gap:14px;background:radial-gradient(80% 55% at 50% 0%,rgba(254,44,85,.24),transparent 70%),radial-gradient(70% 50% at 95% 100%,rgba(122,44,255,.26),transparent 70%),#0b0b10!important}
 .elogo{width:92px;height:92px;border-radius:29px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#fe2c55,#7a2cff);box-shadow:0 22px 60px rgba(254,44,85,.38);animation:floaty 3.6s ease-in-out infinite}
@@ -1380,7 +1429,7 @@ function renderGallery(force) {
   const key = [settings.filter, settings.sort, searchQ, queue.length, library.length].join("|");
   if (!force && key === gKey) return;
   gKey = key;
-  $("gTitle").textContent = `Photos (${queue.length})`;
+  $("gTitle").textContent = queue.length === 1 ? "1 photo" : `${queue.length} photos`;
   const grid = $("ggrid");
   grid.scrollTop = 0;
   if (!queue.length) {
@@ -1576,7 +1625,9 @@ async function loadSubtitleFile(file) {
   try {
     const vtt = srtToVtt(await file.text());
     if (vtt.length > 400000) { toast("Subtitle file is too large"); return; }
+    delete subsStore[current.path]; // re-adding moves it to the newest end
     subsStore[current.path] = vtt;
+    pruneSubs(SUBS_MAX);
     save("subs", subsStore);
     applySubs(current);
     toast("Subtitles loaded");
@@ -1838,7 +1889,11 @@ function injectTheme() {
   vw.addEventListener("pointerup", finish);
   vw.addEventListener("pointercancel", (e) => { pts.delete(e.pointerId); pinchStart = 0; });
   addEventListener("keydown", (e) => {
-    if (e.key === "s" || e.key === "S") { if (!(e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) shareItem(vw.classList.contains("show") ? queue[vIdx] : current); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.body.classList.contains("docs-open")) return; // Documents has its own keys
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))) return;
+    if (e.key === "s" || e.key === "S") shareItem(vw.classList.contains("show") ? queue[vIdx] : current);
     if (!vw.classList.contains("show")) return;
     if (e.key === "Escape") closeViewer();
     else if (e.key === "ArrowRight") viewerNav(1);
@@ -1874,7 +1929,7 @@ function setMode(m, silent) {
   player.removeAttribute("src");
   player.load();
   current = null;
-  player.loop = settings.repeatOne ? true : !settings.autoNext;
+  syncLoop();
   rebuildQueue();
   if (silent) { updateUI(); return; } // the new shell picks what to play
   if (!syncEmpty()) playVideo(queue[0], "next");
@@ -2078,6 +2133,7 @@ function tidyDrawer() {
   if (s4 && !s4.children.length) s4.remove();
 }
 let syncSwitches = () => {};
+let sleepApi = null; // set by injectMusicUI(): one timer for the Library menu and the Music screen
 
 // Runs after injectMusicUI() has created the sort select and the Fill button it hooks into.
 function injectExtras() {
@@ -2100,18 +2156,7 @@ function injectExtras() {
     saveSettings();
     toast("Speed " + settings.speed + "x");
   };
-  let sleepT = 0;
-  $("sleepSel").onchange = (e) => {
-    clearTimeout(sleepT);
-    const min = Number(e.target.value);
-    if (!min) { toast("Sleep timer off"); return; }
-    toast("Stopping playback in " + min + " min");
-    sleepT = setTimeout(() => {
-      player.pause();
-      $("sleepSel").value = "0";
-      toast("Sleep timer: playback stopped", 3500);
-    }, min * 60000);
-  };
+  $("sleepSel").onchange = (e) => { if (sleepApi) sleepApi.set(Number(e.target.value)); };
 
   let searchT = 0;
   $("searchIn").oninput = (e) => {
@@ -2258,9 +2303,9 @@ function injectMusicUI() {
       <div id="mTime"><span id="mCur">0:00</span><span id="mDur">0:00</span></div>
     </div>
     <div id="mSkips">
-      <button class="mskip" id="mSkipBack" title="Back 15s" style="flex-direction:column;gap:2px">${ico("skipBack",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
+      <button class="mskip" id="mSkipBack" title="Back 15s" style="flex-direction:column;gap:2px">${ico("back15",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
       <button id="mPlayBtn" title="Play / Pause">${ico("play",28)}</button>
-      <button class="mskip" id="mSkipFwd" title="Forward 15s" style="flex-direction:column;gap:2px">${ico("skipFwd",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
+      <button class="mskip" id="mSkipFwd" title="Forward 15s" style="flex-direction:column;gap:2px">${ico("fwd15",20)}<span style="font-size:9px;opacity:.8">15s</span></button>
     </div>
     <div id="mNext"></div>
     <div id="mExtras">
@@ -2286,30 +2331,29 @@ function injectMusicUI() {
   $("mRepeat").addEventListener("click", () => {
     settings.repeatOne = !settings.repeatOne;
     saveSettings();
-    player.loop = settings.repeatOne;
-    // when repeat-one is on, autoNext must be off so the ended event doesn't fire go(1)
-    if (settings.repeatOne) player.loop = true;
-    else player.loop = !settings.autoNext;
+    syncLoop();
     $("mRepeat").classList.toggle("on", !!settings.repeatOne);
     $("mRepeat").innerHTML = ico(settings.repeatOne ? "repeatOne" : "repeat", 18) + "<span>Repeat</span>";
     toast(settings.repeatOne ? "Repeating this song" : "Repeat off");
   });
 
   // Sleep timer
-  const SLEEP_STEPS = [0, 15, 30, 45, 60]; // minutes; 0 = off
+  const SLEEP_STEPS = [0, 15, 30, 45, 60]; // minutes; 0 = off (same steps as the Library menu)
   let sleepTimer = 0, sleepEnd = 0, sleepTick = 0;
   function clearSleep() {
     clearTimeout(sleepTimer); clearInterval(sleepTick);
     sleepTimer = sleepEnd = 0;
     const lbl = $("mSleepLabel"); if (lbl) lbl.textContent = "";
     const btn = $("mSleep"); if (btn) btn.classList.remove("on");
+    const sel = $("sleepSel"); if (sel) sel.value = "0";
   }
   function setSleep(mins) {
     clearSleep();
     if (!mins) { toast("Sleep timer off"); return; }
     sleepEnd = Date.now() + mins * 60000;
-    sleepTimer = setTimeout(() => { player.pause(); toast("Sleep timer: music paused"); clearSleep(); }, mins * 60000);
+    sleepTimer = setTimeout(() => { player.pause(); toast("Sleep timer: playback paused", 3500); clearSleep(); }, mins * 60000);
     const btn = $("mSleep"); if (btn) btn.classList.add("on");
+    const sel = $("sleepSel"); if (sel) sel.value = String(mins);
     const tick = () => {
       const left = Math.max(0, sleepEnd - Date.now());
       const lbl = $("mSleepLabel");
@@ -2326,6 +2370,7 @@ function injectMusicUI() {
     const next = SLEEP_STEPS[(cur < 0 ? 0 : cur + 1) % SLEEP_STEPS.length];
     setSleep(next);
   });
+  sleepApi = { set: setSleep };
 
   const sec = document.createElement("div");
   sec.className = "dsec";
@@ -2366,6 +2411,8 @@ Object.assign(ICONS, {
   unlock: '<rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 7.4-2"/>',
   skipBack: '<path fill="currentColor" stroke="none" d="M19 5 9 12l10 7zM5 5h2.4v14H5z"/>',
   skipFwd: '<path fill="currentColor" stroke="none" d="M5 5l10 7-10 7zM16.6 5H19v14h-2.4z"/>',
+  back15: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5v4h4"/>',
+  fwd15: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 3.5v4h-4"/>',
   rotate: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M19 9v5a3 3 0 0 1-3 3M21 12l-2 2-2-2"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',

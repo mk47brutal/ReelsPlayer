@@ -253,13 +253,29 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
                     .ifBlank { "mp4" }
                 val output = File(cacheDir, "$id.$extension")
 
-                if (!output.exists() || output.length() == 0L) {
-                    val input = activity.contentResolver.openInputStream(sourceUri)
-                        ?: throw IllegalStateException("Android could not open this video")
-                    input.use { stream ->
-                        FileOutputStream(output).use { target ->
-                            stream.copyTo(target, 1024 * 1024)
+                // A copy only counts when it is complete. The copy is written to a ".part" file and renamed
+                // at the end, so an interrupted copy (app closed, storage full) is never played as a broken file.
+                val expected = querySize(sourceUri)
+                val complete = output.exists() && output.length() > 0L &&
+                    (expected <= 0L || output.length() == expected)
+                if (!complete) {
+                    output.delete()
+                    // keep at least 300 MB free on the phone; a huge movie is not worth filling the storage
+                    if (expected > 0L && expected > cacheDir.usableSpace - 300L * 1024L * 1024L) {
+                        throw IllegalStateException("not enough free space to prepare this video")
+                    }
+                    val part = File(cacheDir, "$id.$extension.part")
+                    try {
+                        val input = activity.contentResolver.openInputStream(sourceUri)
+                            ?: throw IllegalStateException("Android could not open this video")
+                        input.use { stream ->
+                            FileOutputStream(part).use { target ->
+                                stream.copyTo(target, 1024 * 1024)
+                            }
                         }
+                        if (!part.renameTo(output)) throw IllegalStateException("Could not finish the video copy")
+                    } finally {
+                        part.delete()
                     }
                 }
 
@@ -429,6 +445,16 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
             item.put("size", e.size)
             item.put("modified", e.modified)
             files.put(item)
+        }
+    }
+
+    private fun querySize(uri: Uri): Long {
+        return try {
+            activity.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L
+            } ?: -1L
+        } catch (e: Exception) {
+            -1L
         }
     }
 

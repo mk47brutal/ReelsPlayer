@@ -1,4 +1,3 @@
-﻿
 use serde::Serialize;
 use std::path::Path;
 
@@ -8,8 +7,19 @@ struct VideoFile {
     path: String,
 }
 
+// Folders that never hold a person's media but can be huge (and slow to walk).
+const SKIP_DIRS: &[&str] = &[
+    "node_modules",
+    "$recycle.bin",
+    "system volume information",
+    "appdata",
+    "windows",
+    "program files",
+    "program files (x86)",
+];
+
 fn walk(dir: &Path, exts: &[&str], out: &mut Vec<VideoFile>, depth: u32) {
-    if depth > 6 {
+    if depth > 12 {
         return;
     }
 
@@ -19,13 +29,19 @@ fn walk(dir: &Path, exts: &[&str], out: &mut Vec<VideoFile>, depth: u32) {
 
     for entry in rd.flatten() {
         let p = entry.path();
+        // file_type() does not follow links, so a linked folder can't send the scan in circles
+        let Ok(ft) = entry.file_type() else { continue };
 
-        if p.is_dir() {
+        if ft.is_dir() {
+            let name = entry.file_name().to_string_lossy().to_lowercase();
+            if name.starts_with('.') || SKIP_DIRS.contains(&name.as_str()) {
+                continue;
+            }
             walk(&p, exts, out, depth + 1);
         } else if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
             if exts.contains(&ext.to_lowercase().as_str()) {
                 out.push(VideoFile {
-                    name: p.file_name().unwrap().to_string_lossy().into_owned(),
+                    name: entry.file_name().to_string_lossy().into_owned(),
                     path: p.to_string_lossy().into_owned(),
                 });
             }
@@ -33,26 +49,31 @@ fn walk(dir: &Path, exts: &[&str], out: &mut Vec<VideoFile>, depth: u32) {
     }
 }
 
+// async + spawn_blocking: a big folder is walked on a worker thread, so the window never freezes
 #[tauri::command]
-fn scan_folder(path: String) -> Result<Vec<VideoFile>, String> {
-    let p = Path::new(&path);
+async fn scan_folder(path: String) -> Result<Vec<VideoFile>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = Path::new(&path);
 
-    if !p.is_dir() {
-        return Err(format!("Not a folder: {}", path));
-    }
+        if !p.is_dir() {
+            return Err(format!("Not a folder: {}", path));
+        }
 
-    // videos, music and photos (main.js sorts them into Videos / Music / Photos by file type)
-    let exts = [
-        "mp4", "mkv", "webm", "mov", "avi", "m4v",
-        "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "wma", "amr",
-        "jpg", "jpeg", "png", "webp", "gif", "bmp", "avif", "heic", "heif",
-    ];
-    let mut out = Vec::new();
+        // videos, music and photos (main.js sorts them into Videos / Music / Photos by file type)
+        let exts = [
+            "mp4", "mkv", "webm", "mov", "avi", "m4v", "mp3", "m4a", "aac", "flac", "wav", "ogg",
+            "oga", "opus", "wma", "amr", "jpg", "jpeg", "png", "webp", "gif", "bmp", "avif",
+            "heic", "heif",
+        ];
+        let mut out = Vec::new();
 
-    walk(p, &exts, &mut out, 0);
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        walk(p, &exts, &mut out, 0);
+        out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
 
-    Ok(out)
+        Ok(out)
+    })
+    .await
+    .map_err(|e| format!("Scan failed: {e}"))?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
