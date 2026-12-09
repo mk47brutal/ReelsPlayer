@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -67,12 +68,14 @@ class PlaybackService : Service() {
       (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
     }
 
-    session?.setMetadata(
-      MediaMetadata.Builder()
-        .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-        .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-        .build()
-    )
+    // the song's cover for the notification and the lock screen (saved by MainActivity.setArtUri)
+    val artPath = NowPlayingWidget.artPath(this)
+    val art = if (artPath.isNotEmpty()) try { BitmapFactory.decodeFile(artPath) } catch (e: Throwable) { null } else null
+    val meta = MediaMetadata.Builder()
+      .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+      .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+    if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
+    session?.setMetadata(meta.build())
     session?.setPlaybackState(
       PlaybackState.Builder()
         .setActions(
@@ -111,6 +114,7 @@ class PlaybackService : Service() {
       .setContentIntent(open)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOnlyAlertOnce(true)
+      .also { b -> if (art != null) b.setLargeIcon(art) }
       .setOngoing(playing)
       .addAction(action(android.R.drawable.ic_media_previous, "Previous", A_PREV))
       .addAction(
