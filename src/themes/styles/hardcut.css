@@ -33,61 +33,27 @@ html[data-theme="hardcut"] body #stage.music #seek::-webkit-slider-runnable-trac
 html[data-theme="hardcut"] body #stage.music #seek::-webkit-slider-thumb{width:12px;height:22px;margin-top:-8px;border-radius:0;border:3px solid #000;background:#fff}
 
 /* panels: yellow header slab, cream blocks with black edges */
-html[data-theme="hardcut"] body .dhead h3,
-html[data-theme="hardcut"] body .ghead h2,
-html[data-theme="hardcut"] body #docsApp .dx-h .ttl{font-weight:700;font-size:23px;text-transform:uppercase}
-html[data-theme="hardcut"] body #docsApp .dx-h{background:#ffdd00;border-bottom:4px solid #000}
-html[data-theme="hardcut"] body #docsApp .dx-h :is(.ttl,.dx-ib){color:#000}
-html[data-theme="hardcut"] body #docsApp .dx-h .dx-ib:active{background:#fff!important}
+html[data-theme="hardcut"] body .dhead h3,html[data-theme="hardcut"] body .ghead h2 {font-weight:700;font-size:23px;text-transform:uppercase}
+
 html[data-theme="hardcut"] body .dhead .mark{background:#ffdd00;color:#000;border:3px solid #000;border-radius:0}
-html[data-theme="hardcut"] body #docsApp .dx-sec{color:#ffdd00;font-weight:700;font-size:14px;text-transform:uppercase}
-html[data-theme="hardcut"] body #docsApp .dx-sec button{color:#fff!important;text-decoration:underline}
-html[data-theme="hardcut"] body .item,
-html[data-theme="hardcut"] body #docsApp .dx-row,
-html[data-theme="hardcut"] body #docsApp .dx-cat,
-html[data-theme="hardcut"] body #docsApp .dx-card{background:#fff7d1;color:#000;border:3px solid #000!important;border-radius:0;box-shadow:5px 5px 0 #000;margin:11px 5px 11px 0;padding:11px 12px}
+
+html[data-theme="hardcut"] body .item {background:#fff7d1;color:#000;border:3px solid #000!important;border-radius:0;box-shadow:5px 5px 0 #000;margin:11px 5px 11px 0;padding:11px 12px}
 html[data-theme="hardcut"] body #dlist .item{margin:11px 17px 11px 12px}
-html[data-theme="hardcut"] body #docsApp .dx-card .dx-row{box-shadow:none;border-width:0 0 2px!important;margin:0}
-html[data-theme="hardcut"] body .item .nm,
-html[data-theme="hardcut"] body #docsApp .dx-nm,
-html[data-theme="hardcut"] body #docsApp .dx-cat b,
-html[data-theme="hardcut"] body #docsApp .dx-card > b{color:#000;font-weight:700}
-html[data-theme="hardcut"] body .item .fd,
-html[data-theme="hardcut"] body #docsApp .dx-row .dx-sub,
-html[data-theme="hardcut"] body #docsApp .dx-card :is(.dx-sub,.dx-lbl),
-html[data-theme="hardcut"] body #docsApp .dx-cat span{color:#33322b}
-html[data-theme="hardcut"] body #docsApp :is(.dx-row,.dx-card) :is(.dx-snip,.dx-why,.dx-sum){color:#000}
-html[data-theme="hardcut"] body #docsApp :is(.dx-row,.dx-card) .dx-badge{background:#000;color:#fff}
-html[data-theme="hardcut"] body #docsApp .dx-card .dx-btn.danger{color:#a3150f}
-html[data-theme="hardcut"] body #docsApp .dx-fmt[data-f]{border:2px solid #000;border-radius:0}
+
+html[data-theme="hardcut"] body .item .nm {color:#000;font-weight:700}
+html[data-theme="hardcut"] body .item .fd {color:#33322b}
+
 html[data-theme="hardcut"] body .item .av{background:#1f3fd6;color:#fff;border:2px solid #000}
 html[data-theme="hardcut"] body .item.active{background:#ffdd00}
 html[data-theme="hardcut"] body .item.active .nm{color:#000}
-html[data-theme="hardcut"] body .item .hrt{color:#1f3fd6}
+
 html[data-theme="hardcut"] body .item .pb i{background:#1f3fd6}
-html[data-theme="hardcut"] body #searchIn,
-html[data-theme="hardcut"] body #docsApp .dx-search,
-html[data-theme="hardcut"] body #plName{background:#fff;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000}
-html[data-theme="hardcut"] body #searchIn::placeholder,
-html[data-theme="hardcut"] body #docsApp .dx-search::placeholder,
-html[data-theme="hardcut"] body #plName::placeholder{color:#45443d}
-html[data-theme="hardcut"] body #speedSel,
-html[data-theme="hardcut"] body #sleepSel,
-html[data-theme="hardcut"] body #sortSel,
-html[data-theme="hardcut"] body #docsApp :is(.dx-sel,.dx-in){background:#fff;color:#000;border:3px solid #000}
-html[data-theme="hardcut"] body .tab,
-html[data-theme="hardcut"] body .btn,
-html[data-theme="hardcut"] body #closeDrawer,
-html[data-theme="hardcut"] body .gbtn,
-html[data-theme="hardcut"] body #docsApp .dx-chip,
-html[data-theme="hardcut"] body #docsApp .dx-btn{border:3px solid #000!important;border-radius:0;box-shadow:3px 3px 0 #000;font-weight:700;text-transform:uppercase;font-size:12px}
-html[data-theme="hardcut"] body .btn.ghost,
-html[data-theme="hardcut"] body #closeDrawer,
-html[data-theme="hardcut"] body .gbtn,
-html[data-theme="hardcut"] body .tab:not(.active),
-html[data-theme="hardcut"] body #docsApp .dx-btn.ghost{background:#fff!important;color:#000}
-html[data-theme="hardcut"] body #docsApp .dx-btn.danger{background:#000!important;color:#ffd0cb}
-html[data-theme="hardcut"] body #docsApp .dx-h .dx-ib{border:0!important;box-shadow:none}
+html[data-theme="hardcut"] body #searchIn,html[data-theme="hardcut"] body #plName {background:#fff;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000}
+html[data-theme="hardcut"] body #searchIn::placeholder,html[data-theme="hardcut"] body #plName::placeholder {color:#45443d}
+html[data-theme="hardcut"] body #speedSel,html[data-theme="hardcut"] body #sleepSel,html[data-theme="hardcut"] body #sortSel {background:#fff;color:#000;border:3px solid #000}
+html[data-theme="hardcut"] body .tab,html[data-theme="hardcut"] body .btn,html[data-theme="hardcut"] body #closeDrawer,html[data-theme="hardcut"] body .gbtn {border:3px solid #000!important;border-radius:0;box-shadow:3px 3px 0 #000;font-weight:700;text-transform:uppercase;font-size:12px}
+html[data-theme="hardcut"] body .btn.ghost,html[data-theme="hardcut"] body #closeDrawer,html[data-theme="hardcut"] body .gbtn,html[data-theme="hardcut"] body .tab:not(.active) {background:#fff!important;color:#000}
+
 html[data-theme="hardcut"] body #plsheet{border-top:4px solid #000}
 html[data-theme="hardcut"] body #plsheet .plrow,
 html[data-theme="hardcut"] body #plsheet h3,
