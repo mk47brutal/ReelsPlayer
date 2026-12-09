@@ -12,25 +12,17 @@ html[data-theme]{
 html[data-theme][data-tone="light"]{--t-danger:#a3150f;--t-warn:#7a4a00;--t-ok:#17603a;color-scheme:light}
 
 html[data-theme] body{font-family:var(--t-font)}
-html[data-theme] body :is(#drawer,#plsheet,#gallery,#docsApp,#empty,#toast){font-family:var(--t-font)}
-html[data-theme] body #vtitle,
-html[data-theme] body #mTitle,
-html[data-theme] body .dhead h3,
-html[data-theme] body .ghead h2,
-html[data-theme] body .etitle,
-html[data-theme] body #plsheet h3,
-html[data-theme] body #docsApp .dx-h .ttl{font-family:var(--t-display)}
+html[data-theme] body :is(#drawer,#plsheet,#gallery,#empty,#toast) {font-family:var(--t-font)}
+html[data-theme] body #vtitle,html[data-theme] body #mTitle,html[data-theme] body .dhead h3,html[data-theme] body .ghead h2,html[data-theme] body .etitle,html[data-theme] body #plsheet h3 {font-family:var(--t-display)}
 html[data-theme] body #vsub,
 html[data-theme] body #time,
 html[data-theme] body #modebar button,
 html[data-theme] body .rbtn small{font-family:var(--t-font)}
 /* the reader looks the same in every theme */
-html[data-theme] body #docsApp .rr{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:400;letter-spacing:.1px;color-scheme:dark}
 
 /* ---------- Library panel ---------- */
 html[data-theme] body #drawer{background:var(--t-bg);color:var(--t-fg);border-right:1px solid var(--t-rule);border-radius:0 var(--t-radius) var(--t-radius) 0}
-html[data-theme] body #drawer :is(input,select),
-html[data-theme] body #docsApp :is(.dx-search,.dx-in,.dx-sel){font-family:var(--t-font)}
+html[data-theme] body #drawer :is(input,select) {font-family:var(--t-font)}
 html[data-theme] body .dhead h3{color:var(--t-fg)}
 html[data-theme] body #closeDrawer{color:var(--t-fg)}
 html[data-theme] body .toolsHead{color:var(--t-fg)}
@@ -73,8 +65,7 @@ html[data-theme] body :is(.plcount,.plempty){color:var(--t-dim)}
 html[data-theme] body .plrow .plchk{color:var(--t-ui-accent)}
 html[data-theme] body #plsheet .grab{background:var(--t-dim)}
 html[data-theme] body #plName{background:var(--t-bg)}
-html[data-theme] body #toast,
-html[data-theme] body .dx-toast{background:var(--t-fg);color:var(--t-bg);border-radius:var(--t-radius)}
+html[data-theme] body #toast {background:var(--t-fg);color:var(--t-bg);border-radius:var(--t-radius)}
 html[data-theme] body #empty{background:var(--t-bg)!important;color:var(--t-fg)}
 html[data-theme] body .elogo{background:var(--t-surface2);color:var(--t-fg);border-radius:var(--t-radius)}
 html[data-theme] body .etitle{-webkit-text-fill-color:var(--t-fg);color:var(--t-fg)}
@@ -123,48 +114,9 @@ html[data-theme] body #stage.music #bar #playBtn,html[data-theme] body #stage.mu
 html[data-theme] body .mnav:active{background:var(--t-surface2)}
 
 /* ---------- Docs ---------- */
-html[data-theme] body #docsApp{background:var(--t-bg);color:var(--t-fg)}
-html[data-theme] body #docsApp .dx-h{border-bottom-color:var(--t-rule)}
-html[data-theme] body #docsApp .dx-ib,
-html[data-theme] body #docsApp .dx-empty b{color:var(--t-fg)}
-html[data-theme] body #docsApp .dx-ib:active{background:var(--t-surface2)!important}
-html[data-theme] body #docsApp .dx-search{background:var(--t-surface);color:var(--t-fg);border:1px solid var(--t-rule);border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-search:focus{border-color:var(--t-ui-accent)}
-html[data-theme] body #docsApp .dx-search::placeholder{color:var(--t-dim);opacity:1}
-html[data-theme] body #docsApp .dx-sec,
-html[data-theme] body #docsApp .dx-sub,
-html[data-theme] body #docsApp .dx-lbl,
-html[data-theme] body #docsApp .dx-empty,
-html[data-theme] body #docsApp .dx-cat span{color:var(--t-dim)}
-html[data-theme] body #docsApp .dx-sec button{color:var(--t-ui-accent)!important}
-html[data-theme] body #docsApp .dx-snip,
-html[data-theme] body #docsApp .dx-why,
-html[data-theme] body #docsApp .dx-sum,
-html[data-theme] body #docsApp .dx-nm,
-html[data-theme] body #docsApp .dx-cat b,
-html[data-theme] body #docsApp .dx-card b{color:var(--t-fg)}
-html[data-theme] body #docsApp .dx-row{border-bottom-color:var(--t-rule)}
-html[data-theme] body #docsApp .dx-row:active{background:var(--t-surface)}
-html[data-theme] body #docsApp .dx-cat{color:var(--t-fg);border-bottom-color:var(--t-rule)}
-html[data-theme] body #docsApp .dx-card{background:var(--t-surface);border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-bar{background:var(--t-surface2)}
-html[data-theme] body #docsApp .dx-bar i{background:var(--t-ui-accent)}
-html[data-theme] body #docsApp .dx-badge{background:var(--t-surface2);color:var(--t-fg);border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-badge.warn{color:var(--t-warn)}
-html[data-theme] body #docsApp .dx-badge.bad{color:var(--t-danger)}
-html[data-theme] body #docsApp .dx-badge.ok{color:var(--t-ok)}
-html[data-theme] body #docsApp .dx-chip{color:var(--t-fg);border-color:var(--t-rule)!important;border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-chip.on{background:var(--t-ui-accent)!important;border-color:var(--t-ui-accent)!important;color:var(--t-on-accent)}
-html[data-theme] body #docsApp .dx-btn{background:var(--t-ui-accent)!important;color:var(--t-on-accent);border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-btn.ghost{background:var(--t-surface2)!important;color:var(--t-fg)}
-html[data-theme] body #docsApp .dx-btn.danger{background:none!important;color:var(--t-danger)}
-html[data-theme] body #docsApp :is(.dx-sel,.dx-in){background:var(--t-surface);color:var(--t-fg);border-color:var(--t-rule);border-radius:var(--t-radius)}
-html[data-theme] body #docsApp .dx-rd{background:var(--t-bg)}
-html[data-theme] body #docsApp .dx-text{color:var(--t-fg)}
 
 /* Light themes: Android may draw white status-bar icons, so the status-bar strip stays dark. */
-html[data-theme][data-tone="light"] body :is(#drawer,#docsApp,#themeSheet)::after,
-html[data-theme][data-tone="light"] body #stage:is(.music,.photos,.nomedia)::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#111;pointer-events:none;z-index:40}
+html[data-theme][data-tone="light"] body :is(#drawer,#themeSheet)::after,html[data-theme][data-tone="light"] body #stage:is(.music,.photos,.nomedia)::after {content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#111;pointer-events:none;z-index:40}
 
 /* over a very bright video the thin icons and small labels need a firmer edge */
 html[data-theme] body #stage:not(.music):not(.photos):not(.nomedia) #rail .rbtn svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.75)) drop-shadow(0 1px 4px rgba(0,0,0,.5))}

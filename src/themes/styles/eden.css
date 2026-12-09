@@ -27,30 +27,15 @@ html[data-theme="eden"] body #stage.music #seek::-webkit-slider-runnable-track{h
 html[data-theme="eden"] body #stage.music #seek::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:#1f5c38;box-shadow:0 0 0 2px #f2eedd}
 
 /* panels: soft grouped beds */
-html[data-theme="eden"] body .dhead h3,
-html[data-theme="eden"] body .ghead h2,
-html[data-theme="eden"] body #docsApp .dx-h .ttl,
-html[data-theme="eden"] body #plsheet h3{font-weight:500;font-size:23px}
+html[data-theme="eden"] body .dhead h3,html[data-theme="eden"] body .ghead h2,html[data-theme="eden"] body #plsheet h3 {font-weight:500;font-size:23px}
 html[data-theme="eden"] body .dhead .mark{background:#1f5c38;color:#e9f6d3;border-radius:10px 2px 10px 2px}
-html[data-theme="eden"] body #docsApp .dx-h{border-bottom:0}
-html[data-theme="eden"] body #docsApp .dx-sec{font-family:var(--t-display);font-size:16px;font-weight:500;color:#1f5c38}
-html[data-theme="eden"] body .item,
-html[data-theme="eden"] body #docsApp .dx-row,
-html[data-theme="eden"] body #docsApp .dx-cat{background:#faf7ea;border:1px solid var(--t-rule);border-radius:6px 22px 6px 22px;margin:7px 0;padding:11px 14px}
+
+html[data-theme="eden"] body .item {background:#faf7ea;border:1px solid var(--t-rule);border-radius:6px 22px 6px 22px;margin:7px 0;padding:11px 14px}
 html[data-theme="eden"] body #dlist .item{margin:7px 12px}
-html[data-theme="eden"] body #docsApp .dx-cat b{font-family:var(--t-display);font-weight:500;font-size:16.5px}
-html[data-theme="eden"] body #docsApp .dx-cat span{background:#dfe3c6;color:#17301f;border-radius:999px;padding:2px 11px;font-size:12px}
-html[data-theme="eden"] body #docsApp .dx-fmt[data-f]{border-radius:14px 3px 14px 3px}
+
 html[data-theme="eden"] body .item .av{border-radius:var(--e-leaf);background:#dfe3c6;color:#1f5c38}
 html[data-theme="eden"] body .item.active{background:#dfe3c6;border-color:#1f5c38}
-html[data-theme="eden"] body .tab,
-html[data-theme="eden"] body .btn,
-html[data-theme="eden"] body #docsApp .dx-chip,
-html[data-theme="eden"] body #docsApp .dx-btn,
-html[data-theme="eden"] body #searchIn,
-html[data-theme="eden"] body #docsApp .dx-search,
-html[data-theme="eden"] body #closeDrawer,
-html[data-theme="eden"] body .gbtn{border-radius:999px}
+html[data-theme="eden"] body .tab,html[data-theme="eden"] body .btn,html[data-theme="eden"] body #searchIn,html[data-theme="eden"] body #closeDrawer,html[data-theme="eden"] body .gbtn {border-radius:999px}
 html[data-theme="eden"] body .gbtn{background:#dfe3c6}
 html[data-theme="eden"] body #ggrid{gap:6px;padding:2px 8px 24px}
 html[data-theme="eden"] body #ggrid .gt{border-radius:4px 18px 4px 18px}

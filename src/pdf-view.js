@@ -38,7 +38,7 @@ export function mountPdfView({ host, doc, L, toast, onBack, onText, onPlainFail 
   let dead = false, handle = null, page = 1, total = 0;
 
   host.innerHTML = "";
-  const root = mk("div", "rr t-dusk pdf" + (S.pdfDark ? " dark" : ""));
+  const root = mk("div", "rr pdf" + (S.pdfDark ? " dark" : ""));
   const scroller = mk("div", "dx-rd rr-scroll");
   const pages = mk("div", "pdf-pages");
   scroller.appendChild(pages);

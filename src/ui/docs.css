@@ -1,0 +1,1122 @@
+/* Documents: one interface, five themes.
+   Every colour, font and corner in Docs comes from the --d-* tokens below. A theme only changes the
+   tokens (set by data-dt on #docsApp); the components further down never name a colour themselves.
+   Kept deliberately cheap for old phones: no blur, no gradients, no shadows beyond a hairline,
+   no animation, and no fonts to download (system serif, sans and monospace only). */
+
+/* ---------- tokens ---------- */
+#docsApp {
+  --d-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --d-serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Noto Serif","Droid Serif",serif;
+  --d-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono","Droid Sans Mono","Liberation Mono",monospace;
+  /* role fonts: the interface, the reading text (when the reader's font is "Theme"), headings, small labels */
+  --d-ui-font:var(--d-sans);
+  --d-read-font:var(--d-sans);
+  --d-head-font:var(--d-sans);
+  --d-label-font:var(--d-sans);
+  --d-radius:6px;
+  --d-gap:12px;
+}
+
+/* 1. Clean Light: bright, quiet, dark text */
+#docsApp[data-dt="light"] {
+  color-scheme:light;
+  --d-bg:#fafaf9;
+  --d-surface:#ffffff;
+  --d-surface-2:#f0f0ee;
+  --d-text:#1b1c1e;
+  --d-text-2:#3b3e43;
+  --d-muted:#6c7077;
+  --d-accent:#2457d1;
+  --d-on-accent:#ffffff;
+  --d-border:#e4e4e0;
+  --d-border-strong:#cdcdc8;
+  --d-code-bg:#f2f2ef;
+  --d-code-text:#26282c;
+  --d-selection:rgba(36,87,209,.18);
+  --d-link:#2457d1;
+  --d-warning:#94600a;
+  --d-success:#1f7a45;
+  --d-error:#bf3329;
+  --d-mark:rgba(255,204,51,.55);
+  --d-mark-cur:#ff9a3d;
+  --d-page:#ffffff;
+  --d-chrome:#fafaf9;
+}
+
+/* 2. Dark: charcoal, light text, restrained blue */
+#docsApp[data-dt="dark"] {
+  color-scheme:dark;
+  --d-bg:#1b1c1f;
+  --d-surface:#222327;
+  --d-surface-2:#2b2c31;
+  --d-text:#e6e6e2;
+  --d-text-2:#c3c4c8;
+  --d-muted:#8c8f96;
+  --d-accent:#86a8f5;
+  --d-on-accent:#0f1420;
+  --d-border:#303237;
+  --d-border-strong:#3e4046;
+  --d-code-bg:#141518;
+  --d-code-text:#d8d9dd;
+  --d-selection:rgba(134,168,245,.28);
+  --d-link:#93b3fa;
+  --d-warning:#e2aa4c;
+  --d-success:#62bf89;
+  --d-error:#f07368;
+  --d-mark:rgba(134,168,245,.34);
+  --d-mark-cur:#ffb057;
+  --d-page:#1b1c1f;
+  --d-chrome:#1b1c1f;
+}
+
+/* 3. Midnight: near-black, high contrast, deep indigo accent, almost no lines */
+#docsApp[data-dt="midnight"] {
+  color-scheme:dark;
+  --d-bg:#07080a;
+  --d-surface:#0d0f12;
+  --d-surface-2:#14161a;
+  --d-text:#f3f3f1;
+  --d-text-2:#d2d3d6;
+  --d-muted:#7c8089;
+  --d-accent:#6f78ff;
+  --d-on-accent:#ffffff;
+  --d-border:#16181c;
+  --d-border-strong:#24272c;
+  --d-code-bg:#0f1114;
+  --d-code-text:#e3e4e7;
+  --d-selection:rgba(111,120,255,.32);
+  --d-link:#a2a9ff;
+  --d-warning:#e6a64c;
+  --d-success:#52c08e;
+  --d-error:#ff6d6d;
+  --d-mark:rgba(111,120,255,.38);
+  --d-mark-cur:#ffb057;
+  --d-page:#07080a;
+  --d-chrome:#07080a;
+  --d-radius:4px;
+}
+
+/* 4. Paper: a technical manual. Warm stock, serif text and headings, plain rules */
+#docsApp[data-dt="paper"] {
+  color-scheme:light;
+  --d-bg:#f3eee3;
+  --d-surface:#f9f5ec;
+  --d-surface-2:#eae3d3;
+  --d-text:#2a2520;
+  --d-text-2:#463e35;
+  --d-muted:#786d5e;
+  --d-accent:#8b3a1e;
+  --d-on-accent:#fff8ee;
+  --d-border:#ddd3bf;
+  --d-border-strong:#c6b99f;
+  --d-code-bg:#ebe4d5;
+  --d-code-text:#352d25;
+  --d-selection:rgba(139,58,30,.17);
+  --d-link:#8b3a1e;
+  --d-warning:#875800;
+  --d-success:#3b6a39;
+  --d-error:#a2322a;
+  --d-mark:rgba(230,168,40,.45);
+  --d-mark-cur:#de7a2e;
+  --d-page:#f8f4ea;
+  --d-chrome:#f3eee3;
+  --d-read-font:var(--d-serif);
+  --d-head-font:var(--d-serif);
+  --d-radius:2px;
+}
+
+/* 5. Terminal: developer docs. Green accent, amber for hits and warnings, monospace for labels,
+   headings and code only. No glow, no scanlines. */
+#docsApp[data-dt="terminal"] {
+  color-scheme:dark;
+  --d-bg:#0e1211;
+  --d-surface:#131917;
+  --d-surface-2:#1a221f;
+  --d-text:#d8e1dc;
+  --d-text-2:#b6c3bc;
+  --d-muted:#7e8d85;
+  --d-accent:#52c98d;
+  --d-on-accent:#06120c;
+  --d-border:#202a26;
+  --d-border-strong:#2d3934;
+  --d-code-bg:#090c0b;
+  --d-code-text:#a6e3bf;
+  --d-selection:rgba(82,201,141,.24);
+  --d-link:#6fd6a2;
+  --d-warning:#e6b64b;
+  --d-success:#52c98d;
+  --d-error:#ef6f62;
+  --d-mark:rgba(230,182,75,.36);
+  --d-mark-cur:#e6b64b;
+  --d-page:#0e1211;
+  --d-chrome:#0e1211;
+  --d-head-font:var(--d-mono);
+  --d-label-font:var(--d-mono);
+  --d-radius:2px;
+  --d-gap:9px;
+}
+
+/* ---------- shell ---------- */
+#docsApp {
+  position:fixed;
+  inset:0;
+  z-index:3000;
+  display:none;
+  flex-direction:column;
+  background:var(--d-bg);
+  color:var(--d-text);
+  font-family:var(--d-ui-font);
+  -webkit-tap-highlight-color:transparent;
+}
+#docsApp.open {
+  display:flex;
+}
+#docsApp ::selection {
+  background:var(--d-selection);
+}
+#docsApp :where(button) {
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:0;
+  cursor:pointer;
+}
+/* the app's general button and field styles (rounded corners, colour transitions) stop at the
+   Documents screen: every Docs component sets its own corners, and nothing animates */
+#docsApp button,#docsApp input,#docsApp select {
+  border-radius:0;
+  transition:none;
+  box-shadow:none;
+  font-family:var(--d-ui-font)!important; /* the app forces its own font on every button with !important */
+}
+#docsApp button:active {
+  transform:none;
+}
+#docsApp .dx-ib.aa {
+  font-family:var(--d-serif)!important;
+}
+#docsApp .rr-find input,#docsApp .pdf-jump input {
+  font-family:var(--d-ui-font)!important;
+}
+/* thin scrollbars that take the theme's line colour (desktop; phones overlay their own) */
+#docsApp * {
+  scrollbar-width:thin;
+  scrollbar-color:var(--d-border-strong) transparent;
+}
+#docsApp ::-webkit-scrollbar {
+  width:8px;
+  height:8px;
+}
+#docsApp ::-webkit-scrollbar-thumb {
+  background:var(--d-border-strong);
+  border-radius:8px;
+  border:2px solid var(--d-bg);
+}
+#docsApp ::-webkit-scrollbar-track {
+  background:transparent;
+}
+#docsApp :focus-visible {
+  outline:2px solid var(--d-accent);
+  outline-offset:1px;
+}
+
+/* header */
+#docsApp .dx-h {
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  min-height:52px;
+  padding:calc(max(env(safe-area-inset-top,0px),8px) + 4px) 8px 6px;
+  background:var(--d-chrome);
+  border-bottom:1px solid var(--d-border);
+}
+#docsApp.rich .dx-h {
+  display:none;
+}
+#docsApp .dx-h .ttl {
+  flex:1;
+  min-width:0;
+  padding:0 6px;
+  font-family:var(--d-head-font);
+  font-size:18px;
+  font-weight:650;
+  letter-spacing:-.01em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#docsApp .dx-ib {
+  flex:none;
+  width:40px;
+  height:40px;
+  border-radius:var(--d-radius);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:19px;
+  line-height:1;
+  color:var(--d-text-2);
+}
+#docsApp .dx-ib:active {
+  background:var(--d-surface-2);
+}
+#docsApp .dx-ib.aa {
+  font-family:var(--d-serif);
+  font-size:17px;
+  font-weight:600;
+}
+
+/* body */
+#docsApp .dx-body {
+  flex:1;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:0 16px calc(env(safe-area-inset-bottom,0px) + 28px);
+}
+@media (min-width:900px) {
+  #docsApp .dx-body {
+    max-width:1100px;
+    width:100%;
+    margin:0 auto;
+    box-sizing:border-box;
+  }
+}
+
+/* search */
+#docsApp .dx-search {
+  display:block;
+  width:100%;
+  box-sizing:border-box;
+  height:42px;
+  margin:12px 0 10px;
+  padding:0 12px;
+  border-radius:var(--d-radius);
+  border:1px solid var(--d-border);
+  background:var(--d-surface);
+  color:var(--d-text);
+  font:inherit;
+  font-size:15px;
+  outline:none;
+}
+#docsApp .dx-search::placeholder {
+  color:var(--d-muted);
+}
+#docsApp .dx-search:focus {
+  border-color:var(--d-accent);
+}
+
+/* section labels */
+#docsApp .dx-sec {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin:20px 0 8px;
+  font-family:var(--d-label-font);
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--d-muted);
+}
+#docsApp .dx-sec button {
+  font-family:var(--d-ui-font);
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:0;
+  text-transform:none;
+  color:var(--d-link);
+}
+
+/* chips: keyword tags, suggestions, collections and small actions. Outlined, square-ish, wrapping */
+#docsApp .dx-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:8px 0;
+}
+#docsApp .dx-chip {
+  padding:5px 10px;
+  border:1px solid var(--d-border-strong);
+  border-radius:var(--d-radius);
+  font-size:13px;
+  font-weight:550;
+  color:var(--d-text-2);
+}
+#docsApp .dx-chip:active {
+  background:var(--d-surface-2);
+}
+#docsApp .dx-chip.on {
+  border-color:var(--d-accent);
+  color:var(--d-accent);
+}
+/* the type filter (All, PDF, Word…) is a row of text tabs with an underline */
+#docsApp .dx-tabs {
+  flex-wrap:nowrap;
+  gap:0;
+  margin:0 0 10px;
+  overflow:auto;
+  scrollbar-width:none;
+  border-bottom:1px solid var(--d-border);
+}
+#docsApp .dx-tabs::-webkit-scrollbar {
+  display:none;
+}
+#docsApp .dx-tabs .dx-chip {
+  flex:0 0 auto;
+  position:relative;
+  padding:9px 14px 10px;
+  border:0;
+  border-radius:0;
+  font-size:14px;
+  color:var(--d-muted);
+}
+#docsApp .dx-tabs .dx-chip:first-child {
+  padding-left:2px;
+}
+#docsApp .dx-tabs .dx-chip.on {
+  color:var(--d-text);
+}
+#docsApp .dx-tabs .dx-chip.on::after {
+  content:"";
+  position:absolute;
+  left:14px;
+  right:14px;
+  bottom:-1px;
+  height:2px;
+  background:var(--d-accent);
+}
+#docsApp .dx-tabs .dx-chip:first-child.on::after {
+  left:2px;
+}
+
+/* document grid: small page tiles with a format stripe */
+#docsApp .dx-doc-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px 12px;
+  margin-top:6px;
+}
+@media (min-width:900px) {
+  #docsApp .dx-doc-grid {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+}
+#docsApp .dx-row.dx-doc {
+  display:block;
+  align-self:start; /* a button centres its content: keep every tile's top edge in line */
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  text-align:left;
+  min-width:0;
+}
+#docsApp .dx-doc .dx-fmt {
+  position:relative;
+  display:block;
+  width:100%;
+  height:136px;
+  padding:0;
+  overflow:hidden;
+  border-radius:var(--d-radius);
+  background:var(--d-page);
+  border:1px solid var(--d-border-strong);
+  font-size:0;
+}
+#docsApp .dx-doc .dx-fmt::before {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  height:4px;
+  background:var(--d-muted);
+}
+#docsApp .dx-doc[data-format="pdf"] .dx-fmt::before { background:#d9473f; }
+#docsApp .dx-doc[data-format="docx"] .dx-fmt::before { background:#2f6be0; }
+#docsApp .dx-doc[data-format="xlsx"] .dx-fmt::before { background:#2c9a62; }
+#docsApp .dx-doc[data-format="pptx"] .dx-fmt::before { background:#e07a2f; }
+#docsApp .dx-doc[data-format="epub"] .dx-fmt::before { background:#8a5cd6; }
+/* text lines: one 1px line repeated with flat shadows (no gradient, no image) */
+#docsApp .dx-doc .dx-fmt::after {
+  content:"";
+  position:absolute;
+  left:12px;
+  right:12px;
+  top:26px;
+  height:1px;
+  background:var(--d-border-strong);
+  box-shadow:0 11px 0 var(--d-border),0 22px 0 var(--d-border),0 33px 0 var(--d-border),0 44px 0 var(--d-border),0 66px 0 var(--d-border),0 77px 0 var(--d-border);
+}
+#docsApp .dx-doc .dx-main {
+  display:block;
+  padding:7px 1px 0;
+}
+#docsApp .dx-doc .dx-nm {
+  font-size:13px;
+  font-weight:550;
+  line-height:1.25;
+}
+#docsApp .dx-doc .dx-sub {
+  margin-top:3px;
+  font-size:11px;
+}
+#docsApp .dx-doc .dx-bar {
+  margin-top:6px;
+  height:2px;
+}
+#docsApp .dx-doc .dx-badge,#docsApp .dx-doc .hrt {
+  display:none;
+}
+
+/* list rows (search results, review queue, duplicates): flat rows split by rules */
+#docsApp .dx-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+  padding:var(--d-gap) 2px;
+  border:0;
+  border-bottom:1px solid var(--d-border);
+  border-radius:0;
+  background:none;
+  text-align:left;
+  cursor:pointer;
+}
+#docsApp .dx-row:active {
+  background:var(--d-surface-2);
+}
+#docsApp .dx-fmt {
+  flex:none;
+  width:38px;
+  height:46px;
+  border-radius:var(--d-radius);
+  border:1px solid var(--d-border-strong);
+  background:var(--d-page);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--d-label-font);
+  font-size:9.5px;
+  font-weight:750;
+  letter-spacing:.04em;
+  color:var(--d-accent);
+}
+#docsApp .dx-main {
+  flex:1;
+  min-width:0;
+}
+#docsApp .dx-nm {
+  font-size:14.5px;
+  font-weight:600;
+  line-height:1.3;
+  color:var(--d-text);
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+}
+#docsApp .dx-sub {
+  margin-top:3px;
+  font-size:12px;
+  color:var(--d-muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#docsApp .dx-snip {
+  margin-top:4px;
+  font-size:13px;
+  line-height:1.45;
+  color:var(--d-text-2);
+}
+#docsApp .dx-snip mark,#docsApp .dx-nm mark {
+  background:var(--d-mark);
+  color:inherit;
+  border-radius:2px;
+}
+#docsApp .dx-bar {
+  height:3px;
+  margin-top:7px;
+  overflow:hidden;
+  background:var(--d-border);
+}
+#docsApp .dx-bar i {
+  display:block;
+  height:100%;
+  background:var(--d-accent);
+}
+
+/* status tags */
+#docsApp .dx-badge {
+  display:inline-block;
+  margin-left:6px;
+  padding:1px 6px;
+  border:1px solid var(--d-border-strong);
+  border-radius:var(--d-radius);
+  vertical-align:middle;
+  font-family:var(--d-label-font);
+  font-size:10.5px;
+  font-weight:650;
+  color:var(--d-text-2);
+}
+#docsApp .dx-badge.warn { color:var(--d-warning); border-color:currentColor; }
+#docsApp .dx-badge.bad { color:var(--d-error); border-color:currentColor; }
+#docsApp .dx-badge.ok { color:var(--d-success); border-color:currentColor; }
+
+/* panels (document details, review, collections): a hairline box, no floating cards */
+#docsApp .dx-card {
+  margin:10px 0;
+  padding:12px 14px;
+  border:1px solid var(--d-border);
+  border-radius:var(--d-radius);
+  background:var(--d-surface);
+  color:var(--d-text);
+}
+#docsApp .dx-card .dx-row:last-of-type {
+  border-bottom:0;
+}
+#docsApp .dx-sum {
+  font-size:14.5px;
+  line-height:1.55;
+  color:var(--d-text-2);
+}
+#docsApp .dx-why {
+  margin:6px 0 0;
+  padding-left:18px;
+  font-size:13px;
+  line-height:1.5;
+  color:var(--d-text-2);
+}
+#docsApp .dx-lbl {
+  font-family:var(--d-label-font);
+  font-size:12px;
+  color:var(--d-muted);
+}
+
+/* categories: a two-column index, rule-separated */
+#docsApp .dx-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 14px;
+}
+#docsApp .dx-cat {
+  width:100%;
+  padding:10px 2px;
+  border-bottom:1px solid var(--d-border);
+  text-align:left;
+}
+#docsApp .dx-cat:active {
+  background:var(--d-surface-2);
+}
+#docsApp .dx-cat b {
+  display:block;
+  font-size:14.5px;
+  font-weight:600;
+  color:var(--d-text);
+}
+#docsApp .dx-cat span {
+  font-size:12px;
+  color:var(--d-muted);
+}
+
+/* buttons */
+#docsApp .dx-acts {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:12px 0;
+}
+#docsApp .dx-btn {
+  min-height:40px;
+  padding:0 16px;
+  border-radius:var(--d-radius);
+  background:var(--d-accent);
+  color:var(--d-on-accent);
+  font-size:14px;
+  font-weight:650;
+}
+#docsApp .dx-btn:active {
+  opacity:.85;
+}
+#docsApp .dx-btn.ghost {
+  background:transparent;
+  color:var(--d-text);
+  border:1px solid var(--d-border-strong);
+}
+#docsApp .dx-btn.danger {
+  background:transparent;
+  color:var(--d-error);
+  border:1px solid currentColor;
+}
+
+/* forms */
+#docsApp .dx-sel,#docsApp .dx-in {
+  width:100%;
+  box-sizing:border-box;
+  margin:4px 0 10px;
+  padding:9px 10px;
+  border-radius:var(--d-radius);
+  border:1px solid var(--d-border-strong);
+  background:var(--d-surface);
+  color:var(--d-text);
+  font:inherit;
+  font-size:14px;
+}
+
+/* empty state */
+#docsApp .dx-empty {
+  padding:44px 18px;
+  text-align:center;
+  line-height:1.55;
+  color:var(--d-muted);
+}
+#docsApp .dx-empty b {
+  display:block;
+  margin-bottom:6px;
+  font-family:var(--d-head-font);
+  font-size:17px;
+  color:var(--d-text);
+}
+
+/* toast */
+#docsApp .dx-toast {
+  position:fixed;
+  left:50%;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  transform:translateX(-50%);
+  z-index:3100;
+  max-width:86vw;
+  padding:9px 14px;
+  border-radius:var(--d-radius);
+  background:var(--d-text);
+  color:var(--d-bg);
+  font-size:13px;
+  text-align:center;
+}
+
+/* plain-text view and the older page view */
+#docsApp .dx-rdwrap {
+  position:relative;
+  flex:1;
+  min-height:0;
+}
+#docsApp .dx-rd {
+  position:absolute;
+  inset:0;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--d-bg);
+}
+#docsApp .dx-pg {
+  position:relative;
+  max-width:100%;
+  margin:10px auto;
+  background:#fff;
+  outline:1px solid var(--d-border);
+}
+#docsApp .dx-pg canvas {
+  display:block;
+  width:100%;
+  height:auto;
+}
+#docsApp .dx-text {
+  max-width:760px;
+  margin:0 auto;
+  padding:18px 18px 80px;
+  font-family:var(--d-read-font);
+  line-height:1.7;
+  color:var(--d-text);
+  white-space:pre-wrap;
+  word-wrap:break-word;
+}
+#docsApp .dx-pgn {
+  position:absolute;
+  right:12px;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  padding:4px 9px;
+  border-radius:var(--d-radius);
+  background:var(--d-chrome);
+  border:1px solid var(--d-border);
+  color:var(--d-text-2);
+  font-family:var(--d-label-font);
+  font-size:12px;
+  pointer-events:none;
+}
+
+/* ---------- the reader (Word, EPUB, Markdown, text, sheets) and the PDF viewer ---------- */
+/* The reader keeps its own variable names; here they are fed from the Docs tokens. */
+#docsApp .rr {
+  --bg:var(--d-page);
+  --fg:var(--d-text);
+  --mut:var(--d-muted);
+  --link:var(--d-link);
+  --rule:var(--d-border-strong);
+  --mark:var(--d-mark);
+  --cur:var(--d-mark-cur);
+  --chrome:var(--d-chrome);
+  --cfg:var(--d-text);
+  --btn:var(--d-surface-2);
+  background:var(--d-page);
+  color:var(--d-text);
+}
+#docsApp .rr.pdf {
+  --bg:var(--d-bg);
+  background:var(--d-bg);
+}
+#docsApp.rich .rr-top {
+  padding-top:calc(max(env(safe-area-inset-top,0px),8px) + 4px);
+}
+#docsApp.rich .rr-find {
+  top:calc(max(env(safe-area-inset-top,0px),8px) + 55px);
+}
+#docsApp.rich .rr-page {
+  padding-top:calc(env(safe-area-inset-top,0px) + 80px);
+}
+#docsApp .rr-top,#docsApp .rr-find,#docsApp .rr-bot {
+  background:var(--d-chrome);
+  border-color:var(--d-border);
+}
+#docsApp .rr-b {
+  border-radius:var(--d-radius);
+  color:var(--d-text-2);
+  font-family:var(--d-ui-font);
+}
+#docsApp .rr-b:active,#docsApp .rr-b[aria-pressed="true"] {
+  background:var(--d-surface-2);
+  color:var(--d-text);
+}
+#docsApp .rr-ttl {
+  font-family:var(--d-head-font);
+  color:var(--d-text);
+  opacity:1;
+}
+#docsApp .rr-find input {
+  border-radius:var(--d-radius);
+  border-color:var(--d-border-strong);
+  background:var(--d-surface);
+  color:var(--d-text);
+}
+#docsApp .rr-find input:focus {
+  border-color:var(--d-accent);
+}
+#docsApp .rr-find .cnt,#docsApp .rr-prog {
+  font-family:var(--d-label-font);
+  color:var(--d-muted);
+}
+#docsApp .rr-prog input::-webkit-slider-runnable-track {
+  background:var(--d-border-strong);
+}
+#docsApp .rr-prog input::-webkit-slider-thumb {
+  background:var(--d-accent);
+  border-color:var(--d-chrome);
+  box-shadow:none;
+}
+#docsApp .rr-prog input::-moz-range-thumb {
+  background:var(--d-accent);
+}
+
+/* reading text */
+#docsApp .rr-page {
+  color:var(--d-text);
+}
+#docsApp .rr-page h1,#docsApp .rr-page h2,#docsApp .rr-page h3,#docsApp .rr-page h4,#docsApp .rr-page h5,#docsApp .rr-page h6 {
+  font-family:var(--d-head-font);
+  color:var(--d-text);
+  font-weight:700;
+  letter-spacing:-.005em;
+}
+#docsApp .rr-page h1 {
+  font-size:1.6em;
+}
+#docsApp .rr-page h2 {
+  font-size:1.3em;
+  padding-bottom:.25em;
+  border-bottom:1px solid var(--d-border);
+}
+#docsApp .rr-page h3 {
+  font-size:1.12em;
+}
+#docsApp .rr-page h4,#docsApp .rr-page h5,#docsApp .rr-page h6 {
+  font-size:1em;
+  color:var(--d-text-2);
+}
+#docsApp[data-dt="terminal"] .rr-page h1,#docsApp[data-dt="terminal"] .rr-page .ttl {
+  font-size:1.38em; /* monospace runs wide: keep titles from dominating */
+  letter-spacing:-.02em;
+}
+#docsApp .rr-page .ttl {
+  font-family:var(--d-head-font);
+  font-size:1.9em;
+}
+#docsApp .rr-page .sub,#docsApp .rr-page .mk,#docsApp .rr-page .alt,#docsApp .rr-page .note {
+  color:var(--d-muted);
+}
+#docsApp .rr-page a {
+  color:var(--d-link);
+}
+#docsApp .rr-page a:not([href]) {
+  color:inherit;
+}
+#docsApp .rr-page li::marker {
+  color:var(--d-muted);
+}
+#docsApp .rr-page hr,#docsApp .rr-page .pb {
+  border-color:var(--d-border-strong);
+}
+/* inline code and code blocks */
+#docsApp .rr-page code {
+  font-family:var(--d-mono);
+  background:var(--d-code-bg);
+  color:var(--d-code-text);
+  border-radius:3px;
+}
+#docsApp .rr-page pre {
+  background:var(--d-code-bg);
+  color:var(--d-code-text);
+  border:1px solid var(--d-border);
+  border-radius:var(--d-radius);
+  font-family:var(--d-mono);
+}
+#docsApp .rr-page pre code {
+  background:none;
+  border-radius:0;
+}
+/* notes and quotes: a rule on the left in the accent colour */
+#docsApp .rr-page blockquote {
+  margin:1em 0;
+  padding:.5em .9em;
+  border-left:3px solid var(--d-accent);
+  background:var(--d-surface-2);
+  color:var(--d-text-2);
+  border-radius:0 var(--d-radius) var(--d-radius) 0;
+}
+#docsApp .rr-page blockquote p:last-child {
+  margin-bottom:0;
+}
+/* tables */
+#docsApp .rr-page .tblwrap {
+  border-color:var(--d-border-strong);
+  border-radius:var(--d-radius);
+}
+#docsApp .rr-page th,#docsApp .rr-page td {
+  border-color:var(--d-border);
+  overflow-wrap:normal; /* break table cells between words, never inside one; wide tables scroll */
+  hyphens:manual;
+  -webkit-hyphens:manual;
+}
+#docsApp .rr-page td code,#docsApp .rr-page th code {
+  white-space:nowrap;
+}
+#docsApp .rr-page th {
+  background:var(--d-surface-2);
+  color:var(--d-text);
+  font-family:var(--d-ui-font);
+}
+#docsApp .rr-page tr:nth-child(even) td {
+  background:color-mix(in srgb,var(--d-surface-2) 45%,transparent);
+}
+#docsApp .rr-page img {
+  border-radius:var(--d-radius);
+}
+/* search hits and highlights */
+#docsApp .rr-page mark.f {
+  background:var(--d-mark);
+}
+#docsApp .rr-page mark.f.cur {
+  background:var(--d-mark-cur);
+  color:#1a0f08;
+}
+#docsApp .rr-hlbtn {
+  border-radius:var(--d-radius);
+  background:var(--d-text);
+  color:var(--d-bg);
+  box-shadow:none;
+}
+#docsApp .rr-quote {
+  border-left-color:var(--d-accent);
+}
+#docsApp .rr-empty {
+  font-family:var(--d-ui-font);
+  color:var(--d-muted);
+}
+
+/* settings and contents sheets */
+#docsApp .rr-sheet .bd {
+  background:rgba(0,0,0,.42);
+}
+#docsApp .rr-sheet .pn {
+  background:var(--d-surface);
+  color:var(--d-text);
+  border-color:var(--d-border-strong);
+  border-radius:var(--d-radius) var(--d-radius) 0 0;
+  box-shadow:none;
+}
+#docsApp .rr-sheet h3 {
+  font-family:var(--d-head-font);
+  font-size:18px;
+  font-weight:650;
+}
+#docsApp .rr-row > label {
+  font-family:var(--d-label-font);
+  color:var(--d-muted);
+}
+#docsApp .rr-seg button {
+  border-radius:var(--d-radius);
+  border-color:var(--d-border-strong);
+  color:var(--d-text);
+  font-family:var(--d-ui-font);
+}
+#docsApp .rr-seg button.on {
+  background:var(--d-accent);
+  border-color:var(--d-accent);
+  color:var(--d-on-accent);
+}
+#docsApp .rr-toc a {
+  color:var(--d-text);
+  border-color:var(--d-border);
+}
+#docsApp .rr-toc a:active,#docsApp .rr-toc a.on {
+  background:var(--d-surface-2);
+}
+#docsApp .rr-toc a.on {
+  box-shadow:inset 3px 0 0 var(--d-accent);
+}
+
+/* the theme list (in the reader's Aa sheet and the Documents Aa sheet) */
+#docsApp .dt-list {
+  display:flex;
+  flex-direction:column;
+  border-top:1px solid var(--d-border);
+}
+#docsApp .dt-opt {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:48px;
+  padding:6px 2px;
+  border-bottom:1px solid var(--d-border);
+  text-align:left;
+  color:var(--d-text);
+}
+#docsApp .dt-opt:active {
+  background:var(--d-surface-2);
+}
+/* each swatch shows its own theme's page and accent, whichever theme is in use */
+#docsApp .dt-sw {
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:32px;
+  border-radius:3px;
+  border:1px solid rgba(128,128,128,.35);
+  font-size:15px;
+  font-weight:700;
+}
+#docsApp .dt-sw i {
+  width:8px;
+  height:8px;
+  margin-left:6px;
+  border-radius:50%;
+}
+#docsApp .dt-nm {
+  flex:1;
+  font-size:15px;
+  font-weight:600;
+}
+#docsApp .dt-nm small {
+  display:block;
+  margin-top:1px;
+  font-size:12px;
+  font-weight:400;
+  color:var(--d-muted);
+}
+#docsApp .dt-opt[aria-checked="true"]::after {
+  content:"✓";
+  flex:none;
+  padding:0 4px;
+  color:var(--d-accent);
+  font-size:17px;
+  font-weight:700;
+}
+/* the Documents screen's own sheet for the theme list */
+#docsApp .dt-sheet {
+  position:absolute;
+  inset:0;
+  z-index:20;
+  display:none;
+}
+#docsApp .dt-sheet.on {
+  display:block;
+}
+#docsApp .dt-sheet .bd {
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.42);
+}
+#docsApp .dt-sheet .pn {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  max-height:80%;
+  overflow:auto;
+  padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px);
+  background:var(--d-surface);
+  border-top:1px solid var(--d-border-strong);
+  border-radius:var(--d-radius) var(--d-radius) 0 0;
+}
+#docsApp .dt-sheet h3 {
+  margin:2px 0 12px;
+  font-family:var(--d-head-font);
+  font-size:18px;
+  font-weight:650;
+}
+
+/* ---------- PDF pages ---------- */
+#docsApp .pdf-wait {
+  color:var(--d-muted);
+  font-family:var(--d-ui-font);
+}
+#docsApp .pdf-jump input {
+  border-radius:var(--d-radius);
+  border-color:var(--d-border-strong);
+  color:var(--d-text);
+}
+#docsApp .pdf-jump button {
+  border-radius:var(--d-radius);
+  background:var(--d-accent);
+  color:var(--d-on-accent);
+}
+#docsApp .textLayer ::selection {
+  background:var(--d-selection);
+}
+
+/* ---------- slides viewer chrome (the slides themselves keep their own design) ---------- */
+#docsApp .sv {
+  --bg:var(--d-bg);
+  --line:var(--d-border);
+  --card:var(--d-surface);
+  --accent:var(--d-accent);
+  background:var(--d-bg);
+  color:var(--d-text);
+  font-family:var(--d-ui-font);
+}
+#docsApp .sv-stage {
+  background:var(--d-bg);
+}
+#docsApp .sv-find input {
+  border-radius:var(--d-radius);
+  color:var(--d-text);
+}
+#docsApp .sv-sheet .pn {
+  background:var(--d-surface);
+  border-radius:var(--d-radius) var(--d-radius) 0 0;
+}

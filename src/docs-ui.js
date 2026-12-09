@@ -7,6 +7,8 @@ import { mountPdfView } from "./pdf-view.js";
 import { CATEGORIES, TYPES, ONTOLOGY } from "./classify.js";
 import { SUPPORTED, loadPdfJs } from "./extract.js";
 import { openWithViewer, NATIVE_EXTS } from "./doc-viewer.js";
+import { applyDocsTheme, themeList } from "./docs-theme.js";
+import DOCS_CSS from "./ui/docs.css?raw";
 
 const { lib } = L;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -19,128 +21,19 @@ let scanning = false;
 
 let root = null, body = null, titleEl = null, backBtn = null, stack = [{ t: "home" }], query = "", pdfDoc = null, readerCleanup = null, built = false;
 
-const CSS = `
-#docsApp{position:fixed;inset:0;z-index:3000;display:none;flex-direction:column;background:var(--bg,#0a0b10);color:#fff;font-family:inherit;-webkit-tap-highlight-color:transparent}
-#docsApp.open{display:flex}
-#docsApp.rich .dx-h{display:none}
-#docsApp.rich .rr-top{padding-top:calc(max(env(safe-area-inset-top,0px),10px) + 6px)}
-#docsApp.rich .rr-find{top:calc(max(env(safe-area-inset-top,0px),10px) + 61px)}
-#docsApp.rich .rr-page{padding-top:calc(env(safe-area-inset-top,0px) + 86px)}
-:where(#docsApp button){font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.dx-h{display:flex;align-items:center;gap:6px;padding:calc(max(env(safe-area-inset-top,0px),10px) + 6px) 10px 8px;border-bottom:1px solid var(--line,rgba(255,255,255,.08))}
-.dx-h .ttl{flex:1;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dx-ib{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--card,#14151d)!important}
-.dx-ib:active{filter:brightness(1.4)}
-.dx-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 28px)}
-.dx-search{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--card,#14151d);color:#fff;font:inherit;font-size:15px;outline:none}
-.dx-search:focus{border-color:var(--accent,#fe2c55)}
-.dx-sec{margin:18px 0 8px;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut,#9ba0b0);display:flex;justify-content:space-between;align-items:center}
-.dx-sec button{color:var(--accent,#fe2c55)!important;font-size:12px;text-transform:none;letter-spacing:0}
-.dx-card{background:var(--card,#14151d);border:1px solid var(--line,rgba(255,255,255,.07));border-radius:16px;padding:12px 14px;margin:8px 0}
-.dx-row{display:flex;gap:12px;align-items:center;padding:11px 12px;margin:7px 0;border-radius:14px;background:var(--card,#14151d);border:1px solid var(--line,rgba(255,255,255,.07));cursor:pointer;width:100%;text-align:left;box-sizing:border-box}
-.dx-row:active{filter:brightness(1.25)}
-.dx-fmt{flex:none;width:42px;height:50px;border-radius:9px;background:var(--card2,#1c1d27);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--accent,#fe2c55)}
-.dx-main{flex:1;min-width:0}
-.dx-nm{font-size:14.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
-.dx-sub{font-size:12px;color:var(--mut,#9ba0b0);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dx-snip{font-size:12.5px;color:#c9cbd6;margin-top:4px;line-height:1.35}
-.dx-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:7px;overflow:hidden}
-.dx-bar i{display:block;height:100%;background:var(--accent,#fe2c55)}
-.dx-badge{display:inline-block;padding:2px 7px;border-radius:8px;font-size:10.5px;font-weight:700;margin-left:6px;vertical-align:middle;background:rgba(255,255,255,.1)}
-.dx-badge.warn{background:rgba(255,176,32,.18);color:#ffb020}
-.dx-badge.bad{background:rgba(255,80,80,.2);color:#ff6b6b}
-.dx-badge.ok{background:rgba(70,200,120,.18);color:#58d68d}
-.dx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.dx-cat{padding:14px;border-radius:16px;background:var(--card,#14151d);border:1px solid var(--line,rgba(255,255,255,.07));text-align:left!important;width:100%}
-.dx-cat b{display:block;font-size:14.5px}.dx-cat span{font-size:12px;color:var(--mut,#9ba0b0)}
-.dx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.dx-chip{padding:6px 11px;border-radius:999px;background:var(--card2,#1c1d27)!important;font-size:12.5px;border:1px solid var(--line,rgba(255,255,255,.08))!important}
-.dx-chip.on{background:var(--accent,#fe2c55)!important;border-color:transparent!important}
-.dx-btn{padding:11px 16px;border-radius:12px;background:var(--accent,#fe2c55)!important;font-weight:700;font-size:14px}
-.dx-btn.ghost{background:var(--card2,#1c1d27)!important}
-.dx-btn.danger{background:rgba(255,80,80,.16)!important;color:#ff7b7b}
-.dx-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.dx-empty{text-align:center;padding:44px 18px;color:var(--mut,#9ba0b0);line-height:1.5}
-.dx-empty b{display:block;color:#fff;font-size:17px;margin-bottom:6px}
-.dx-sel,.dx-in{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--card2,#1c1d27);color:#fff;font:inherit;font-size:14px;margin:4px 0 10px}
-.dx-lbl{font-size:12px;color:var(--mut,#9ba0b0)}
-.dx-why{margin:6px 0 0;padding-left:18px;color:#c9cbd6;font-size:13px;line-height:1.45}
-.dx-sum{font-size:14px;line-height:1.5;color:#dcdde6}
-.dx-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;font-size:13px;z-index:3100;max-width:86vw;text-align:center}
-.dx-rd{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#101118}
-.dx-pg{margin:10px auto;background:#fff;position:relative;max-width:100%}
-.dx-pg canvas{display:block;width:100%;height:auto}
-.dx-text{max-width:760px;margin:0 auto;padding:18px 18px 80px;line-height:1.7;color:#e8e9ef;white-space:pre-wrap;word-wrap:break-word}
-.dx-rdwrap{position:relative;flex:1;min-height:0}
-.dx-pgn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:#000b;border-radius:10px;padding:5px 10px;font-size:12px;pointer-events:none}
-/* Mi Doc Viewer-inspired document browser */
-#docsApp{
- --mi-bg:#f7f7f8;--mi-surface:#fff;--mi-line:#e7e7e9;--mi-text:#17181b;--mi-muted:#7d7f86;--mi-blue:#1677ff;
- background:var(--mi-bg)!important;color:var(--mi-text)!important;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-}
-#docsApp .dx-h{height:64px;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;background:var(--mi-surface);border-bottom:1px solid var(--mi-line);gap:10px}
-#docsApp .dx-h .ttl{font-size:20px;font-weight:650;letter-spacing:-.02em;text-align:center}
-#docsApp .dx-ib{width:40px;height:40px;border-radius:20px;background:transparent!important;color:var(--mi-icon,#36383d)!important}
-#docsApp .dx-ib:hover{background:var(--mi-fill,#f0f1f3)!important}
-#docsApp .dx-body{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 30px);background:var(--mi-bg);color:var(--mi-text)}
-#docsApp .dx-search{margin:14px 0 12px;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--mi-fill,#ececef);color:var(--mi-text);font-size:14px}
-#docsApp .dx-search::placeholder{color:var(--mi-muted)}
-#docsApp .dx-sec{margin:20px 0 10px;color:var(--mi-muted);font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
-#docsApp .dx-sec button{color:var(--mi-blue)!important;font-weight:500}
-#docsApp .dx-chips{gap:0;margin:0 0 12px;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
-#docsApp .dx-chips::-webkit-scrollbar{display:none}
-#docsApp .dx-chip{flex:0 0 auto;padding:9px 17px;border:0!important;border-radius:0;background:transparent!important;color:var(--mi-muted)!important;font-size:14px;font-weight:500;position:relative}
-#docsApp .dx-chip:first-child{padding-left:0}
-#docsApp .dx-chip.on{color:var(--mi-blue)!important}
-#docsApp .dx-chip.on:after{content:"";position:absolute;left:50%;bottom:1px;width:20px;height:2px;transform:translateX(-50%);border-radius:2px;background:var(--mi-blue)}
-#docsApp .dx-doc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px;margin-top:4px}
-#docsApp .dx-doc-grid .dx-row{margin:0}
-#docsApp .dx-row.dx-doc{display:block;padding:0;border:0;background:transparent;border-radius:0;text-align:left;min-width:0}
-#docsApp .dx-doc .dx-fmt{width:100%;height:154px;border-radius:3px;background:#fff;border:1px solid #e2e3e6;box-shadow:0 1px 3px rgba(20,25,35,.08);position:relative;overflow:hidden;padding:0;display:block;font-size:0}
-#docsApp .dx-doc .dx-fmt:before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:#1677ff;opacity:.9}
-#docsApp .dx-doc[data-format="pdf"] .dx-fmt:before{background:#e74b4b}
-#docsApp .dx-doc[data-format="docx"] .dx-fmt:before{background:#2b6de5}
-#docsApp .dx-doc[data-format="xlsx"] .dx-fmt:before{background:#2da66b}
-#docsApp .dx-doc[data-format="pptx"] .dx-fmt:before{background:#e87932}
-#docsApp .dx-doc .dx-fmt:after{content:"";position:absolute;left:12px;right:12px;top:26px;height:82px;background:repeating-linear-gradient(to bottom,#e4e6ea 0,#e4e6ea 1px,transparent 1px,transparent 12px);opacity:.85}
-#docsApp .dx-doc .dx-main{display:block;padding:8px 1px 0}
-#docsApp .dx-doc .dx-nm{font-size:13px;font-weight:500;line-height:1.25;color:var(--mi-text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#docsApp .dx-doc .dx-sub{font-size:11px;color:var(--mi-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#docsApp .dx-doc .dx-bar{height:2px;margin-top:6px;background:var(--mi-line)}
-#docsApp .dx-doc .dx-bar i{background:var(--mi-blue)}
-#docsApp .dx-doc .dx-badge,#docsApp .dx-doc .hrt{display:none}
-#docsApp .dx-card{background:var(--mi-surface);border:1px solid var(--mi-line);border-radius:12px;padding:14px;margin:10px 0;color:var(--mi-text)}
-#docsApp .dx-btn{background:var(--mi-blue)!important;border-radius:10px;font-weight:600}
-#docsApp .dx-btn.ghost{background:var(--mi-fill,#ececef)!important;color:var(--mi-icon,#34363b)!important}
-#docsApp .dx-cat{background:var(--mi-surface);border:1px solid var(--mi-line);border-radius:10px;color:var(--mi-text)}
-#docsApp .dx-empty{color:var(--mi-muted)}
-#docsApp .dx-empty b{color:var(--mi-text)}
-#docsApp .dx-sel,#docsApp .dx-in{background:var(--mi-surface);color:var(--mi-text);border-color:var(--mi-line)}
-#docsApp .dx-toast{background:#222;color:#fff;border-radius:9px}
-#docsApp .dx-rd{background:var(--mi-bg)}
-#docsApp .dx-pg{box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#docsApp.rich .rr{background:#f7f7f8;color:#17181b}
-#docsApp.rich .rr-top{background:#fff;border-bottom:1px solid #e7e7e9}
-#docsApp.rich .rr-bot{background:rgba(255,255,255,.96);border-top:1px solid #e7e7e9}
-#docsApp.rich .rr-b{color:#24262a}
-#docsApp.rich .rr-page{background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.08)}
-#docsApp.rich .rr-find{background:#fff;border:1px solid #e7e7e9}
-@media (max-width:560px){#docsApp .dx-doc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}#docsApp .dx-doc .dx-fmt{height:138px}}
-@media (min-width:900px){#docsApp .dx-body{max-width:1100px;width:100%;margin:0 auto}#docsApp .dx-doc-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-`;
 
 function css() {
   if (document.getElementById("docsCss")) return;
   const s = document.createElement("style");
   s.id = "docsCss";
-  s.textContent = CSS;
+  s.textContent = DOCS_CSS;
   document.head.appendChild(s);
 }
 let toastT = 0;
 function toast(msg, ms = 2400) {
   document.querySelectorAll(".dx-toast").forEach((x) => x.remove());
   const t = el("div", "dx-toast", esc(msg));
-  document.body.appendChild(t);
+  (root || document.body).appendChild(t); // inside Documents, so it takes the Documents theme
   clearTimeout(toastT);
   toastT = setTimeout(() => t.remove(), ms);
   setTimeout(() => t.remove(), ms + 50);
@@ -153,8 +46,9 @@ function build() {
   css();
   root = el("div");
   root.id = "docsApp";
-  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button>' : ""}<button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple${IS_ANDROID ? "" : ` accept="${ACCEPT}"`} hidden>`;
+  root.innerHTML = `<div class="dx-h"><button class="dx-ib" id="dxBack" aria-label="Back">\u2190</button><div class="ttl" id="dxTitle">Documents</div>${IS_ANDROID ? '<button class="dx-ib" id="dxScan" aria-label="Scan a folder for documents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button>' : ""}<button class="dx-ib aa" id="dxTheme" aria-label="Documents theme">Aa</button><button class="dx-ib" id="dxAdd" aria-label="Add documents">\uFF0B</button><button class="dx-ib" id="dxClose" aria-label="Close">\u2715</button></div><div class="dx-body" id="dxBody"></div><input type="file" id="dxFile" multiple${IS_ANDROID ? "" : ` accept="${ACCEPT}"`} hidden>`;
   document.body.appendChild(root);
+  applyDocsTheme();
   body = root.querySelector("#dxBody");
   titleEl = root.querySelector("#dxTitle");
   backBtn = root.querySelector("#dxBack");
@@ -162,6 +56,7 @@ function build() {
   backBtn.onclick = back;
   root.querySelector("#dxClose").onclick = close;
   root.querySelector("#dxAdd").onclick = () => file.click();
+  root.querySelector("#dxTheme").onclick = openThemeSheet;
   const scanBtn = root.querySelector("#dxScan");
   if (scanBtn) scanBtn.onclick = scanFolder;
   file.onchange = async () => { const fs = [...file.files]; file.value = ""; await addFiles(fs); };
@@ -171,14 +66,15 @@ function build() {
   const phoneBack = window.__back;
   window.__back = () => {
     if (!root.classList.contains("open")) return phoneBack ? phoneBack() : false;
-    if (root.querySelector(".rr-sheet.on")) root.querySelector(".rr-sheet .bd").click();
+    if (root.querySelector(".dt-sheet.on")) closeThemeSheet();
+    else if (root.querySelector(".rr-sheet.on")) root.querySelector(".rr-sheet .bd").click();
     else if (root.querySelector(".rr-find.on")) root.querySelector('.rr-find [aria-label="Close search"]').click();
     else back();
     return true;
   };
   window.addEventListener("keydown", (e) => {
     if (!root.classList.contains("open")) return;
-    if (e.key === "Escape") { e.preventDefault(); back(); }
+    if (e.key === "Escape") { e.preventDefault(); if (root.querySelector(".dt-sheet.on")) closeThemeSheet(); else back(); }
   });
   // While files are being processed, changes arrive many times a second: redraw at most every 700 ms.
   let drawnAt = 0, drawT = 0;
@@ -189,6 +85,24 @@ function build() {
     if (!drawT) drawT = setTimeout(redraw, Math.max(0, drawnAt + 700 - Date.now()));
   });
 }
+// The Documents theme sheet (the reader's own Aa sheet shows the same list).
+function openThemeSheet() {
+  let sh = root.querySelector(".dt-sheet");
+  if (!sh) {
+    sh = el("div", "dt-sheet", '<div class="bd"></div><div class="pn" role="dialog" aria-label="Documents theme"><h3>Theme</h3></div>');
+    sh.querySelector(".bd").onclick = closeThemeSheet;
+    root.appendChild(sh);
+  }
+  const pn = sh.querySelector(".pn");
+  pn.querySelectorAll(".dt-list").forEach((x) => x.remove());
+  pn.appendChild(themeList());
+  sh.classList.add("on");
+}
+function closeThemeSheet() {
+  const sh = root && root.querySelector(".dt-sheet");
+  if (sh) sh.classList.remove("on");
+}
+
 async function addFiles(files) {
   if (!files.length) return;
   const { added, skipped } = await L.importFiles(files);
@@ -402,7 +316,7 @@ async function renderHome(out) {
     out.appendChild(el("div", "dx-card", `<b>Organizing ${working.length} document${working.length > 1 ? "s" : ""}…</b><div class="dx-sub">You can keep using the app while they finish.</div>`));
   }
 
-  const tabs = el("div", "dx-chips");
+  const tabs = el("div", "dx-chips dx-tabs");
   const types = [["all","All"],["pdf","PDF"],["docx","Word"],["xlsx","Excel"],["pptx","PPT"]];
   const currentType = window.__reelDocType || "all";
   types.forEach(([id,label]) => {
