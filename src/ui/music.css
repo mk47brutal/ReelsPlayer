@@ -7,7 +7,7 @@
   align-items:center;
   justify-content:center;
   flex-direction:column;
-  padding:70px 24px 190px;
+  padding:70px 24px 48px;
   text-align:center;
   overflow:hidden;
   background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--c1,#fe2c55) 40%,#0b0b10),#0b0b10 70%);
@@ -274,6 +274,12 @@
   margin-top:8px;
 }
 #stage.pip #bar,#stage.pip #rail,#stage.pip #info,#stage.pip #toast {
+  display:none!important;
+}
+/* The music screen is a full player of its own (waveform, seek, transport, time),
+   so the shared video control bar would just duplicate play / seek / time. Hide it;
+   on-device volume is the hardware buttons. */
+#stage.music #bar {
   display:none!important;
 }
 #sortSel {
