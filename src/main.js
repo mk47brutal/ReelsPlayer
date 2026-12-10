@@ -125,6 +125,21 @@ let ready = false;
 let lastSave = 0;
 let skipCount = 0;
 let lastDir = 1;
+let stallT = 0;
+
+// A local file should give us its duration within a second or two. If it hasn't after
+// this long, the decode is wedged (bad codec, a copy that never arrives, a huge file the
+// WebView chokes on) and the player would otherwise sit at 0:00 forever. Recover instead.
+const STALL_MS = 12000;
+function clearStall() { clearTimeout(stallT); stallT = 0; }
+function armStall(requestId) {
+  clearStall();
+  stallT = setTimeout(() => {
+    if (requestId !== playbackRequestId || !current || ready) return; // loaded, or moved on
+    if (isAndroid && !current._copyTried) { loadViaCopy(current, requestId); return; }
+    cantPlay(); // skips to the next track, so a stuck song never traps the queue
+  }, STALL_MS);
+}
 
 /* ---------- helpers ---------- */
 const fmt = (s) => {
@@ -332,6 +347,7 @@ function saveProgress(force) {
 
 function playVideo(v, dir) {
   hideCantPlay();
+  clearStall();
   saveProgress(true);
   ready = false;
   current = v;
@@ -351,6 +367,7 @@ function playVideo(v, dir) {
     if (v.filePath) {
       player.src = convertFileSrc(v.filePath); // setting src replaces the old video by itself
       tryPlay();
+      armStall(requestId);
     } else {
       player.pause();
       player.removeAttribute("src");
@@ -360,6 +377,7 @@ function playVideo(v, dir) {
   } else {
     player.src = convertFileSrc(v.filePath || v.path);
     tryPlay();
+    armStall(requestId);
   }
 }
 
@@ -371,6 +389,7 @@ function loadViaCopy(v, requestId) {
       if (requestId !== playbackRequestId || !current || current.path !== v.path) return;
       player.src = convertFileSrc(cachedPath);
       tryPlay();
+      armStall(requestId);
     })
     .catch((e) => {
       if (requestId !== playbackRequestId) return;
@@ -883,6 +902,7 @@ async function exitFullscreen() {
 
 /* ---------- video events ---------- */
 player.addEventListener("loadedmetadata", () => {
+  clearStall();
   if (pendingSeek) {
     player.currentTime = pendingSeek;
     toast("Resumed at " + fmt(pendingSeek));
@@ -890,6 +910,7 @@ player.addEventListener("loadedmetadata", () => {
   }
   ready = true;
   updateTime();
+  if (settings.mode === "music") waveLoop(); // now that it is loaded, let the bars move
 });
 player.addEventListener("timeupdate", () => { updateTime(); saveProgress(false); });
 player.addEventListener("play", updatePlayIcon);
@@ -897,6 +918,7 @@ player.addEventListener("pause", () => { updatePlayIcon(); saveProgress(true); }
 player.addEventListener("playing", () => { skipCount = 0; });
 player.addEventListener("ended", () => { if (settings.autoNext && !repeatOn()) go(1); });
 player.addEventListener("error", () => {
+  clearStall();
   if (!current) return;
   if (isAndroid && !current._copyTried) {
     loadViaCopy(current, playbackRequestId);
@@ -1852,11 +1874,12 @@ function waveLoop() {
   cancelAnimationFrame(wave.raf);
   wave.live = waveMotion();
   if (!wave.live) { drawWave(); return; } // still bars: timeupdate redraws them a few times a second
+  if (!ready) { drawWave(); return; } // still loading: draw static bars, don't spin the UI thread
   let odd = false;
   const tick = () => {
     odd = !odd;
     if (odd) drawWave(); // 30 frames a second is plenty for the moving bars and halves the work
-    if (!player.paused && settings.mode === "music" && !document.hidden) wave.raf = requestAnimationFrame(tick);
+    if (!player.paused && ready && settings.mode === "music" && !document.hidden) wave.raf = requestAnimationFrame(tick);
   };
   wave.raf = requestAnimationFrame(tick);
 }
