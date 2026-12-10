@@ -32,7 +32,12 @@
       el.appendChild(img);
     });
   };
-  if (reduce.matches) { root.classList.add("still"); stillShots(); return; }
+  // Phones and other touch screens get the clean stacked layout instead of the scroll-driven
+  // slide. The pinned animation leans on viewport-height math, and a mobile browser's address
+  // bar changes that height as it shows and hides mid-scroll, which jams the slide so only the
+  // first screen (Videos) shows and everything after it piles up.
+  const bigScreen = matchMedia("(min-width: 861px) and (pointer: fine)");
+  if (reduce.matches || !bigScreen.matches) { root.classList.add("still"); stillShots(); return; }
 
   /* ---------- 1. hero feed ---------- */
   const feed = $("feed");
