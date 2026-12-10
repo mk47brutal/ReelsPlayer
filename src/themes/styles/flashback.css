@@ -7,7 +7,7 @@ html[data-theme="flashback"]{
   --t-font:"RP Courier","Courier New",monospace;--t-display:"RP Instrument",Georgia,serif;
   --f-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-html[data-theme="flashback"] body :is(#drawer,#gallery,#docsApp,#empty){background-image:var(--f-grain)!important}
+html[data-theme="flashback"] body :is(#drawer,#gallery,#empty) {background-image:var(--f-grain)!important}
 html[data-theme="flashback"] body #music{background:var(--f-grain),radial-gradient(60% 38% at 50% 32%,#3a3a3a,#0c0c0c 75%)}
 html[data-theme="flashback"] body #modebar button{font-family:var(--t-display);font-weight:400;font-style:italic;font-size:21px}
 html[data-theme="flashback"] body #mind{height:2px;transform:rotate(-3deg);border-radius:0}
@@ -33,35 +33,19 @@ html[data-theme="flashback"] body #stage.music #seek::-webkit-slider-runnable-tr
 html[data-theme="flashback"] body #stage.music #seek::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6px;box-shadow:0 0 12px 3px rgba(255,255,255,.6)}
 
 /* panels: a photocopied club fanzine */
-html[data-theme="flashback"] body .dhead h3,
-html[data-theme="flashback"] body .ghead h2,
-html[data-theme="flashback"] body #docsApp .dx-h .ttl,
-html[data-theme="flashback"] body #plsheet h3{font-style:italic;font-weight:400;font-size:31px!important;line-height:1.1}
+html[data-theme="flashback"] body .dhead h3,html[data-theme="flashback"] body .ghead h2,html[data-theme="flashback"] body #plsheet h3 {font-style:italic;font-weight:400;font-size:31px!important;line-height:1.1}
 html[data-theme="flashback"] body .dhead .mark{background:#f4f4f0;color:#0c0c0c;transform:rotate(-6deg)}
-html[data-theme="flashback"] body #docsApp .dx-h{border-bottom:1px solid #f4f4f0}
-html[data-theme="flashback"] body #docsApp .dx-sec{color:#0c0c0c;background:#f4f4f0;display:inline-flex;gap:14px;padding:2px 8px;font-size:12px;font-weight:700;text-transform:uppercase;transform:rotate(-1.2deg);margin-bottom:8px}
-html[data-theme="flashback"] body #docsApp .dx-sec button{color:#0c0c0c!important;text-decoration:underline}
-html[data-theme="flashback"] body #docsApp .dx-sec + *{clear:both}
-html[data-theme="flashback"] body .item,
-html[data-theme="flashback"] body #docsApp .dx-row,
-html[data-theme="flashback"] body #docsApp .dx-cat{border-bottom:1px dashed var(--t-rule)}
-html[data-theme="flashback"] body #docsApp .dx-cat b{font-family:var(--t-display);font-style:italic;font-weight:400;font-size:23px}
-html[data-theme="flashback"] body .item .nm,
-html[data-theme="flashback"] body #docsApp .dx-nm{font-weight:700;font-size:14px}
-html[data-theme="flashback"] body #docsApp .dx-fmt[data-f]{background:#f4f4f0;color:#0c0c0c;border-radius:0;border-bottom:7px solid #b9b9b2}
-html[data-theme="flashback"] body #docsApp .dx-row:nth-of-type(even) .dx-fmt{transform:rotate(4deg)}
-html[data-theme="flashback"] body #docsApp .dx-row:nth-of-type(odd) .dx-fmt{transform:rotate(-3deg)}
-html[data-theme="flashback"] body #searchIn,
-html[data-theme="flashback"] body #docsApp .dx-search{background:#f4f4f0;color:#0c0c0c;border:0}
-html[data-theme="flashback"] body #searchIn::placeholder,
-html[data-theme="flashback"] body #docsApp .dx-search::placeholder{color:#4d4d49}
-html[data-theme="flashback"] body .btn,
-html[data-theme="flashback"] body .tab,
-html[data-theme="flashback"] body #docsApp .dx-btn,
-html[data-theme="flashback"] body #docsApp .dx-chip{font-weight:700;text-transform:uppercase;font-size:12px}
+
+html[data-theme="flashback"] body .item {border-bottom:1px dashed var(--t-rule)}
+
+html[data-theme="flashback"] body .item .nm {font-weight:700;font-size:14px}
+
+html[data-theme="flashback"] body #searchIn {background:#f4f4f0;color:#0c0c0c;border:0}
+html[data-theme="flashback"] body #searchIn::placeholder {color:#4d4d49}
+html[data-theme="flashback"] body .btn,html[data-theme="flashback"] body .tab {font-weight:700;text-transform:uppercase;font-size:12px}
 html[data-theme="flashback"] body .item .av{filter:grayscale(1)}
 html[data-theme="flashback"] body .item.active{background:#f4f4f0}
-html[data-theme="flashback"] body .item.active :is(.nm,.fd,.hrt){color:#0c0c0c}
+html[data-theme="flashback"] body .item.active :is(.nm,.fd) {color:#0c0c0c}
 /* gallery as black-and-white contact prints; opening a photo shows it in full colour */
 html[data-theme="flashback"] body #ggrid{gap:7px;padding:4px 9px 24px}
 html[data-theme="flashback"] body #ggrid .gt{border:3px solid #f1f0ea;box-sizing:border-box}

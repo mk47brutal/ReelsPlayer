@@ -560,9 +560,13 @@ function addListItems() {
     listObs.observe(sent);
   }
 }
-function renderDrawer() {
+function renderDrawer(opening) {
   renderGallery(); // shows the gallery in Photos mode and hides it again in every other mode
   renderModeControls();
+  const st0 = $("searchTop");
+  if (st0) st0.classList.toggle("on", !!searchQ);
+  // The menu is closed: building its tabs and list now would only be thrown away (openDrawer builds it).
+  if (!opening && !drawerOpen()) return;
   // folders
   const fl = $("folders");
   fl.innerHTML = "";
@@ -627,7 +631,7 @@ function renderDrawer() {
 }
 
 function openDrawer() {
-  renderDrawer();
+  renderDrawer(true);
   $("drawer").classList.add("open");
   $("scrim").classList.add("show");
   requestAnimationFrame(() => {
@@ -1657,6 +1661,7 @@ function updateMusicView() {
     const h2 = (h1 + 55) % 360;
     m.style.setProperty("--c1", `hsl(${h1} 75% 55%)`);
     m.style.setProperty("--c2", `hsl(${h2} 80% 42%)`);
+    wave.color = `hsl(${h1} 75% 55%)`;
   }
   $("mInit").textContent = (titleOf(current).trim()[0] || "\u266A").toUpperCase();
   const artistName = current.artist && current.artist !== "<unknown>" ? current.artist : "";
@@ -1725,6 +1730,7 @@ function tintFromCover(img, v) {
     if (artFor !== v.path || !best) return;
     const m = $("music");
     m.style.setProperty("--c1", `rgb(${best.join(",")})`);
+    wave.color = `rgb(${best.join(",")})`;
     m.style.setProperty("--c2", `rgb(${avg.join(",")})`);
     drawWave();
   } catch (e) { /* the cover comes from another origin: keep the colours made from the song name */ }
@@ -1732,7 +1738,9 @@ function tintFromCover(img, v) {
 
 // A waveform drawn from the song's name (the same song always gets the same shape).
 // The played part takes the cover colour; tap or drag it to seek.
-const wave = { key: "", bars: [], raf: 0, drag: false };
+const wave = { key: "", bars: [], raf: 0, drag: false, color: "#8b5cf6", live: false, w: 0, h: 0 };
+// Motion is looked up when playback starts, not on every frame.
+const waveMotion = () => document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function waveShape(seed, n) {
   let x = hueOf(seed) * 2654435761 % 4294967296 || 1;
   const rnd = () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -1741,8 +1749,10 @@ function waveShape(seed, n) {
 }
 function drawWave() {
   const c = $("mWave");
-  if (!c || !current || settings.mode !== "music" || !c.clientWidth) return;
-  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!c || !current || settings.mode !== "music") return;
+  if (!wave.w) { wave.w = c.clientWidth; wave.h = c.clientHeight; } // later sizes come from the ResizeObserver
+  if (!wave.w) return;
+  const dpr = window.devicePixelRatio || 1, w = wave.w, h = wave.h; // no layout reads on every frame
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const n = Math.max(28, Math.floor(w / 6));
   if (wave.key !== current.path + "|" + n) { wave.key = current.path + "|" + n; wave.bars = waveShape(current.path, n); }
@@ -1751,9 +1761,9 @@ function drawWave() {
   ctx.clearRect(0, 0, w, h);
   const d = player.duration;
   const prog = isFinite(d) && d > 0 ? player.currentTime / d : 0;
-  const live = !player.paused && document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = wave.live && !player.paused;
   const t = performance.now() / 1000;
-  const played = getComputedStyle($("music")).getPropertyValue("--c1").trim() || "#8b5cf6";
+  const played = wave.color;
   const step = w / n, bw = Math.max(2, step * 0.56);
   for (let i = 0; i < n; i++) {
     let a = wave.bars[i];
@@ -1766,8 +1776,12 @@ function drawWave() {
 }
 function waveLoop() {
   cancelAnimationFrame(wave.raf);
+  wave.live = waveMotion();
+  if (!wave.live) { drawWave(); return; } // still bars: timeupdate redraws them a few times a second
+  let odd = false;
   const tick = () => {
-    drawWave();
+    odd = !odd;
+    if (odd) drawWave(); // 30 frames a second is plenty for the moving bars and halves the work
     if (!player.paused && settings.mode === "music" && !document.hidden) wave.raf = requestAnimationFrame(tick);
   };
   wave.raf = requestAnimationFrame(tick);
@@ -1785,13 +1799,15 @@ function initWave() {
   const end = () => { wave.drag = false; };
   c.addEventListener("pointerup", end);
   c.addEventListener("pointercancel", end);
-  addEventListener("resize", drawWave);
+  // Reading the canvas size on every frame forced the page to recalculate styles 60 times a second.
+  if (window.ResizeObserver) new ResizeObserver((es) => { const r = es[0].contentRect; wave.w = r.width; wave.h = r.height; drawWave(); }).observe(c);
+  else addEventListener("resize", () => { wave.w = 0; drawWave(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) waveLoop(); });
 }
 
 function updateMusicProgress() {
   if (settings.mode !== "music") return;
-  if (player.paused) drawWave();
+  if (player.paused || !wave.live) drawWave();
   const s = $("mSeek"), c = $("mCur"), d = $("mDur");
   if (!s) return;
   const dur = player.duration;
@@ -1812,9 +1828,13 @@ function updateMusicProgress() {
 
 // On narrow phones, or with a large system font, the centred tabs can run under the search button.
 // Only then are they moved to the left and, if still needed, made a little tighter and smaller.
-function fitModeBar() {
+let fitW = -1, tabPos = null;
+function fitModeBar(force) {
+  if (!force && fitW === innerWidth) return; // nothing that changes the tab widths has happened
   const bar = $("modebar"), search = $("searchTop");
   if (!bar || !search || !bar.offsetWidth || !search.offsetWidth) return;
+  fitW = innerWidth;
+  tabPos = null;
   const tabs = [...bar.querySelectorAll("button")];
   bar.classList.remove("tight");
   bar.style.gap = "";
@@ -1829,14 +1849,17 @@ function fitModeBar() {
   let size = parseFloat(getComputedStyle(tabs[0]).fontSize) || 16.5;
   while (bar.offsetWidth > room && size > 11) { size -= 0.5; tabs.forEach((t) => (t.style.fontSize = size + "px")); }
 }
-function moveModeIndicator() {
+function moveModeIndicator(e) {
   const bar = $("modebar"), ind = $("mind");
   if (!bar || !ind) return;
-  fitModeBar();
-  const b = bar.querySelector("button.active");
-  if (!b || !b.offsetWidth) return;
-  ind.style.left = b.offsetLeft + b.offsetWidth * 0.22 + "px";
-  ind.style.width = b.offsetWidth * 0.56 + "px";
+  fitModeBar(!!e); // resize, fonts loaded or a theme change measure again; a mode switch does not
+  // tab positions are measured once per fit, so switching modes moves the line without a layout pass
+  const tabs = [...bar.querySelectorAll("button")];
+  if (!tabPos || tabPos.length !== tabs.length || !tabPos.some((p) => p[1])) tabPos = tabs.map((t) => [t.offsetLeft, t.offsetWidth]);
+  const i = tabs.findIndex((t) => t.classList.contains("active"));
+  if (i < 0 || !tabPos[i][1]) return;
+  ind.style.left = tabPos[i][0] + tabPos[i][1] * 0.22 + "px";
+  ind.style.width = tabPos[i][1] * 0.56 + "px";
 }
 function renderModeControls() {
   const bar = $("modebar");

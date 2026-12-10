@@ -9,7 +9,7 @@ html[data-theme="chrome"]{
   --c-lcd:#07131d;--c-ice:#9fe3ff;
 }
 /* brushed metal: very fine horizontal grain */
-html[data-theme="chrome"] body :is(#drawer,#gallery,#docsApp,#music){background:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 3px),var(--t-bg)}
+html[data-theme="chrome"] body :is(#drawer,#gallery,#music) {background:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 3px),var(--t-bg)}
 html[data-theme="chrome"] body #modebar button{font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
 html[data-theme="chrome"] body #mind{height:4px;background:var(--c-ice);box-shadow:0 0 8px var(--c-ice)}
 html[data-theme="chrome"] body #stage:is(.music,.photos,.nomedia) #mind{background:#0a79bb;box-shadow:0 0 6px #35c3ff}
@@ -36,33 +36,17 @@ html[data-theme="chrome"] body #stage.music #fsBtn{background:var(--c-metal);box
 html[data-theme="chrome"] body #stage.music #time{background:var(--c-lcd);color:var(--c-ice);padding:5px 6px;border-radius:4px;box-shadow:inset 0 1px 3px #000;font-size:11px}
 
 /* panels: title bar in metal, rows as slim modules */
-html[data-theme="chrome"] body .dhead,
-html[data-theme="chrome"] body #docsApp .dx-h,
-html[data-theme="chrome"] body .ghead{border-bottom:1px solid #6d7885}
-html[data-theme="chrome"] body #docsApp .dx-h{background:var(--c-metal);box-shadow:inset 0 1px 0 #fff}
-html[data-theme="chrome"] body .dhead h3,
-html[data-theme="chrome"] body .ghead h2,
-html[data-theme="chrome"] body #docsApp .dx-h .ttl{font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:17px}
+html[data-theme="chrome"] body .dhead,html[data-theme="chrome"] body .ghead {border-bottom:1px solid #6d7885}
+
+html[data-theme="chrome"] body .dhead h3,html[data-theme="chrome"] body .ghead h2 {font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:17px}
 html[data-theme="chrome"] body .dhead .mark{background:var(--c-lcd);color:var(--c-ice);border-radius:5px}
-html[data-theme="chrome"] body .tab,
-html[data-theme="chrome"] body .btn.ghost,
-html[data-theme="chrome"] body #closeDrawer,
-html[data-theme="chrome"] body .gbtn,
-html[data-theme="chrome"] body #docsApp .dx-chip,
-html[data-theme="chrome"] body #docsApp .dx-btn.ghost{background:var(--c-metal)!important;border:0!important;box-shadow:var(--c-bevel);color:var(--t-fg)}
-html[data-theme="chrome"] body .tab.active,
-html[data-theme="chrome"] body .btn:not(.ghost),
-html[data-theme="chrome"] body #docsApp .dx-chip.on,
-html[data-theme="chrome"] body #docsApp .dx-btn:not(.ghost):not(.danger){background:var(--c-lcd)!important;color:var(--c-ice);box-shadow:0 0 0 1px #6d7885,inset 0 0 12px rgba(80,200,255,.4)}
-html[data-theme="chrome"] body #searchIn,
-html[data-theme="chrome"] body #docsApp .dx-search{background:#f6fbff;box-shadow:inset 0 2px 4px rgba(20,40,60,.22);border:1px solid #6d7885}
-html[data-theme="chrome"] body .item,
-html[data-theme="chrome"] body #docsApp .dx-row,
-html[data-theme="chrome"] body #docsApp .dx-cat{margin:5px 0;padding:9px 10px;background:linear-gradient(#f4f7fa,#dde3ea);border:1px solid #8b96a3;border-radius:7px;box-shadow:inset 0 1px 0 #fff}
+html[data-theme="chrome"] body .tab,html[data-theme="chrome"] body .btn.ghost,html[data-theme="chrome"] body #closeDrawer,html[data-theme="chrome"] body .gbtn {background:var(--c-metal)!important;border:0!important;box-shadow:var(--c-bevel);color:var(--t-fg)}
+html[data-theme="chrome"] body .tab.active,html[data-theme="chrome"] body .btn:not(.ghost) {background:var(--c-lcd)!important;color:var(--c-ice);box-shadow:0 0 0 1px #6d7885,inset 0 0 12px rgba(80,200,255,.4)}
+html[data-theme="chrome"] body #searchIn {background:#f6fbff;box-shadow:inset 0 2px 4px rgba(20,40,60,.22);border:1px solid #6d7885}
+html[data-theme="chrome"] body .item {margin:5px 0;padding:9px 10px;background:linear-gradient(#f4f7fa,#dde3ea);border:1px solid #8b96a3;border-radius:7px;box-shadow:inset 0 1px 0 #fff}
 html[data-theme="chrome"] body #dlist .item{margin:5px 10px}
 html[data-theme="chrome"] body :is(.item.active){background:var(--c-lcd);border-color:#4fbdf0}
 html[data-theme="chrome"] body .item.active :is(.nm,.fd){color:var(--c-ice)}
-html[data-theme="chrome"] body #docsApp .dx-fmt{border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-html[data-theme="chrome"] body #docsApp .dx-sec{text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;border-bottom:1px solid var(--t-rule);padding-bottom:5px}
+
 html[data-theme="chrome"] body #ggrid{gap:6px;padding-left:6px;padding-right:6px}
 html[data-theme="chrome"] body #ggrid .gt{border-radius:6px;box-shadow:0 0 0 1px #6d7885}
