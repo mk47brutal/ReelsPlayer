@@ -390,6 +390,62 @@ export async function deleteCollection(cid) { lib.collections = lib.collections.
 export async function renameCollection(cid, name) { const c = lib.collections.find((x) => x.id === cid); if (c && name.trim()) { c.name = name.trim(); await kvSet("collections", lib.collections); emit(); } }
 
 // ---------- reading state ----------
+/* ---------- backup of what you did with your documents (not the files themselves) ---------- */
+// Documents are found again by content (hash), or by file name and size, so re-importing the same
+// files on another phone brings back their reading position, highlights and collections.
+const docKey = (d) => d.name + "|" + d.size;
+export async function exportDocsMeta() {
+  await init();
+  const docs = [...lib.docs.values()];
+  const ref = (d) => ({ hash: d.hash || null, key: docKey(d) });
+  const byId = new Map(docs.map((d) => [d.id, d]));
+  const marks = (await dbAll("marks")).filter((m) => byId.has(m.docId));
+  return {
+    docs: docs.filter((d) => d.progress || d.readFrac || d.userCorrected).map((d) => ({
+      ...ref(d), progress: d.progress, readFrac: d.readFrac || 0, lastOpened: d.lastOpened || 0,
+      filed: d.userCorrected ? { category: d.category, type: d.type, subject: d.subject || "" } : null,
+    })),
+    collections: lib.collections.map((c) => ({ name: c.name, docs: c.docIds.map((id) => byId.get(id)).filter(Boolean).map(ref) })),
+    marks: marks.map(({ id, docId, ...m }) => ({ doc: ref(byId.get(docId)), ...m })),
+  };
+}
+export async function importDocsMeta(data) {
+  if (!data || typeof data !== "object") return { docs: 0, marks: 0 };
+  await init();
+  const all = [...lib.docs.values()];
+  const byHash = new Map(all.filter((d) => d.hash).map((d) => [d.hash, d]));
+  const byKey = new Map(all.map((d) => [docKey(d), d]));
+  const find = (r) => (r && ((r.hash && byHash.get(r.hash)) || byKey.get(r.key))) || null;
+  let docs = 0, marks = 0;
+  for (const e of Array.isArray(data.docs) ? data.docs : []) {
+    const d = find(e);
+    if (!d) continue;
+    if ((e.lastOpened || 0) > (d.lastOpened || 0) && e.progress) { d.progress = e.progress; d.readFrac = e.readFrac || 0; d.lastOpened = e.lastOpened; }
+    if (e.filed && !d.userCorrected) await correctDoc(d.id, e.filed);
+    await dbPut("docs", d); docs++;
+  }
+  for (const c of Array.isArray(data.collections) ? data.collections : []) {
+    if (!c || typeof c.name !== "string") continue;
+    let mine = lib.collections.find((x) => x.name === c.name);
+    if (!mine) { await createCollection(c.name); mine = lib.collections.find((x) => x.name === c.name); }
+    if (!mine) continue;
+    for (const r of c.docs || []) { const d = find(r); if (d && !mine.docIds.includes(d.id)) mine.docIds.push(d.id); }
+  }
+  await kvSet("collections", lib.collections);
+  const markKey = (docId, m) => [docId, m.kind, JSON.stringify(m.at_pos || null), m.text || "", m.label || ""].join("|");
+  const have = new Set((await dbAll("marks")).map((m) => markKey(m.docId, m)));
+  for (const m of Array.isArray(data.marks) ? data.marks : []) {
+    const d = find(m.doc);
+    if (!d) continue;
+    const { doc, ...rest } = m;
+    if (have.has(markKey(d.id, rest))) continue;
+    have.add(markKey(d.id, rest));
+    await saveMark({ ...rest, docId: d.id }); marks++;
+  }
+  emit();
+  return { docs, marks };
+}
+
 export const statusOf = (d) => (!d.progress || (d.readFrac || 0) < 0.01 ? "unread" : d.readFrac >= 0.97 ? "finished" : "reading");
 let progT = 0;
 export function setProgress(id, p) {

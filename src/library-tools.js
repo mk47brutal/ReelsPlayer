@@ -1,4 +1,5 @@
-// Two library extras: hiding folders, and backing up / restoring likes and playlists.
+// Two library extras: hiding folders, and backing up / restoring what you made in ReelPlay
+// (likes, playlists, watch history, hidden folders, and reading progress, highlights and collections in Documents).
 
 const CSS = `
 #ltSheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55)}
@@ -21,22 +22,24 @@ html[data-motion="on"] #ltSheet:not([hidden]) .lt-pn{animation:moSheet .26s cubi
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const keyOf = (name, size) => `${name}|${size}`;
 
-export function makeBackup({ library, likes, playlists }) {
+export function makeBackup({ library, likes, playlists, history = {}, hidden = [] }) {
   const byPath = new Map(library.map((v) => [v.path, v]));
   // file name and size travel with each entry, so it can be found again if the phone renumbers its files
   const ref = (path) => { const v = byPath.get(path); return v ? { path, name: v.name, size: v.size } : { path }; };
   return {
     app: "ReelPlay",
     type: "likes-and-playlists",
-    version: 1,
+    version: 2,
     saved: new Date().toISOString(),
     likes: [...likes].map(ref),
     playlists: playlists.map((p) => ({ id: p.id, name: p.name, mode: p.mode, items: p.items.map(ref) })),
+    history: Object.entries(history).map(([path, h]) => ({ ...ref(path), pos: h.pos, dur: h.dur, ts: h.ts })),
+    hidden: [...hidden],
   };
 }
 
 // Adds what is in the backup to what is already here. Nothing is removed.
-export function mergeBackup(data, { library, likes, playlists }) {
+export function mergeBackup(data, { library, likes, playlists, history = {}, hidden = [] }) {
   if (!data || data.app !== "ReelPlay" || data.type !== "likes-and-playlists" || !Array.isArray(data.likes) || !Array.isArray(data.playlists)) throw new Error("not a ReelPlay backup");
   const byPath = new Map(library.map((v) => [v.path, v]));
   const byKey = new Map(library.map((v) => [keyOf(v.name, v.size), v]));
@@ -67,10 +70,18 @@ export function mergeBackup(data, { library, likes, playlists }) {
       if (p && !mine.items.includes(p)) mine.items.push(p);
     }
   }
-  return { newLikes, newLists };
+  // watch history: keep whichever position is newer
+  let newPlaces = 0;
+  for (const r of Array.isArray(data.history) ? data.history : []) {
+    const p = find(r);
+    if (!p || typeof r.pos !== "number") continue;
+    if (!history[p] || (history[p].ts || 0) < (r.ts || 0)) { history[p] = { pos: r.pos, dur: r.dur, ts: r.ts || 0 }; newPlaces++; }
+  }
+  for (const d of Array.isArray(data.hidden) ? data.hidden : []) if (typeof d === "string" && !hidden.includes(d)) hidden.push(d);
+  return { newLikes, newLists, newPlaces };
 }
 
-export function initLibraryTools({ getLibrary, getKind, likes, playlists, saveLikes, savePlaylists, settings, saveSettings, onChange, toast, isAndroid }) {
+export function initLibraryTools({ getLibrary, getKind, likes, playlists, saveLikes, savePlaylists, getHistory, saveHistory, settings, saveSettings, onChange, toast, isAndroid }) {
   const style = mk("style", "", CSS);
   document.head.appendChild(style);
   const body = document.getElementById("toolsBody") || document.getElementById("drawer");
@@ -130,11 +141,11 @@ export function initLibraryTools({ getLibrary, getKind, likes, playlists, saveLi
 
   /* ---- backup and restore ---- */
   const row = mk("div", "lt-row");
-  const out = mk("button", "btn ghost", "Back up likes");
+  const out = mk("button", "btn ghost", "Back up");
   out.id = "backupBtn";
   const into = mk("button", "btn ghost", "Restore backup");
   into.id = "restoreBtn";
-  out.setAttribute("aria-label", "Back up likes and playlists");
+  out.setAttribute("aria-label", "Back up likes, playlists, history and documents");
   const file = mk("input");
   file.type = "file";
   file.id = "restoreIn";
@@ -144,8 +155,11 @@ export function initLibraryTools({ getLibrary, getKind, likes, playlists, saveLi
   body.append(hideBtn, row);
 
   window.__backupSaved = (ok) => toast(ok ? "Backup saved" : "Backup wasn’t saved", 3000);
-  out.onclick = () => {
-    const text = JSON.stringify(makeBackup({ library: getLibrary(), likes, playlists }), null, 1);
+  out.onclick = async () => {
+    const data = makeBackup({ library: getLibrary(), likes, playlists, history: getHistory ? getHistory() : {}, hidden: settings.hidden || [] });
+    // what you did in Documents (not the files): loaded only now, so startup stays light
+    try { data.documents = await (await import("./lib.js")).exportDocsMeta(); } catch (e) { console.warn("documents not in backup", e); }
+    const text = JSON.stringify(data, null, 1);
     const name = `ReelPlay-backup-${new Date().toISOString().slice(0, 10)}.json`;
     if (window.ReelNative && window.ReelNative.saveBackup) { window.ReelNative.saveBackup(name, text); return; }
     if (isAndroid) { toast("Backup isn’t available in this version"); return; }
@@ -163,11 +177,19 @@ export function initLibraryTools({ getLibrary, getKind, likes, playlists, saveLi
     if (!f) return;
     try {
       if (f.size > 5 * 1024 * 1024) throw new Error("too big for a backup");
-      const r = mergeBackup(JSON.parse(await f.text()), { library: getLibrary(), likes, playlists });
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(settings.hidden)) settings.hidden = [];
+      const r = mergeBackup(data, { library: getLibrary(), likes, playlists, history: getHistory ? getHistory() : {}, hidden: settings.hidden });
       saveLikes();
       savePlaylists();
+      if (saveHistory) saveHistory();
+      saveSettings();
+      let docs = null;
+      if (data.documents) { try { docs = await (await import("./lib.js")).importDocsMeta(data.documents); } catch (e) { console.warn("documents not restored", e); } }
       onChange();
-      toast(`Restored: ${r.newLikes} new likes, ${r.newLists} new playlists`, 4000);
+      const parts = [`${r.newLikes} likes`, `${r.newLists} playlists`, `${r.newPlaces} watch positions`];
+      if (docs) parts.push(`${docs.docs} documents, ${docs.marks} highlights and notes`);
+      toast("Restored " + parts.join(", "), 5000);
     } catch (e) {
       console.warn("restore failed", e);
       toast("That isn’t a ReelPlay backup file", 4000);

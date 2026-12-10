@@ -1,59 +1,75 @@
-# ReelPlay: Offline Video, Music, Photo and Document App
+# ReelPlay
 
-ReelPlay brings your videos, music, photos and documents together in one app. Scroll through your videos in a Reels-style feed, play music, browse photos and read documents stored on your device. Built with Tauri 2, Rust, Vite and vanilla JavaScript.
+**Your videos, music, photos and documents, in one offline app.** Swipe through the videos on your phone like Reels, play your music on a record player, browse your photos and read your documents. Nothing is uploaded: everything stays on your device.
+
+Built with Tauri 2, Rust, Vite and plain JavaScript, for Android and Windows.
+
+**Website:** https://mk47brutal.github.io/ReelsPlayer/
 
 ## Download
 
-Get the files from the [v0.1.0 release](https://github.com/mk47brutal/ReelsPlayer/releases/tag/v0.1.0):
+Get the newest version from the **[latest release](https://github.com/mk47brutal/ReelsPlayer/releases/latest)**:
 
-- **Android (64-bit ARM):** [download the APK](https://github.com/mk47brutal/ReelsPlayer/releases/download/v0.1.0/ReelPlay_0.1.0_android-arm64-debug.apk). This is a debug build for testing. Your phone may ask you to allow installation from unknown sources.
-- **Windows (x64):** [download the installer](https://github.com/mk47brutal/ReelsPlayer/releases/download/v0.1.0/ReelPlay_0.1.0_x64-setup.exe).
+| File | For |
+|---|---|
+| `ReelPlay_<version>_android-arm64.apk` | Android 7.0 or newer, 64-bit phones. Signed; installs over earlier versions and keeps your likes, playlists and history |
+| `ReelPlay_<version>_x64-setup.exe` | Windows 10 and 11 (64-bit) |
 
-The Android APK was built from newer code than the Windows installer, so some features listed below may not be in the Windows download yet.
+For older or low-memory phones there are two lighter builds:
+
+- **Reels Lite** (`lite/`): the video feed only, for Android 7+ phones with about 1 GB of RAM. Build it with the **Build Reels Lite Android release** workflow; it isn't published as a release yet.
+- **Legacy Android 6** (`legacy-android6/`): a native video-feed app for Android 6.0. See the [Legacy Android 6 releases](https://github.com/mk47brutal/ReelsPlayer/releases?q=legacy).
+
+Android may ask you to allow installing apps from your browser or file manager the first time.
 
 ## Features
 
 **Videos**
-- Vertical feed: swipe up/down, mouse wheel, or Up/Down keys
-- Auto-plays the current video, loops it, or moves on automatically (Auto-next)
-- Resume where you left off, plus a "Continue" tab
-- Shorts tab (videos of 60 seconds or less)
-- Gestures: tap to play/pause, double-tap to like, double-tap the left/right edge to skip 10 s, hold for 2x speed
-- Playback speed, sleep timer, "Fill screen" mode, fullscreen on desktop
+- A vertical feed: swipe up and down, use the mouse wheel, or press Up/Down.
+- Auto-next or loop, resume where you stopped, and a "Continue" tab.
+- A Shorts tab for videos of 60 seconds or less.
+- Tap to pause. Double-tap to like, or double-tap an edge to skip 10 s. Hold for 2× speed.
+- Playback speed, a sleep timer, subtitles (`.srt` / `.vtt`) and "Fill screen".
+- Picture-in-Picture with previous, play/pause and next buttons when you leave the app.
 
-**Music and Photos**
-- Music mode with a record-sleeve and vinyl player, previous/next controls, artist/album info; background playback with notification and lock-screen controls on Android
-- Photos mode with a thumbnail grid, full-screen viewer, double-tap zoom and slideshow
+**Music**
+- The song's cover as a record sleeve, with the record sliding out while it plays.
+- A waveform you can tap or drag to seek.
+- Previous/next and ±15 s buttons, Repeat, Random and a sleep timer.
+- Background playback, plus the song's cover on the notification, the lock screen and the home-screen widget.
 
-**Documents (new)**
-- Tap **Docs** at the top to open a self-organizing document library: add PDF, Word (.docx), PowerPoint (.pptx, text and pictures), Excel (.xlsx, sheets as tables), EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files with the **+** button
-- Everything is read on your device and nothing is uploaded: each file is read, its language, keywords and a short summary are found, and it is filed automatically into a category (Education, Research, Manuals & Guides, Business, Books & Reading, and so on) and a subject
-- **Android:** tap the folder button (📂) in Docs to scan one folder. You choose it once; ReelPlay imports the supported documents inside it and its subfolders (up to 500 new files per scan, each under 200 MB), skips ones already in your library, and never gets access to the rest of your files
-- Search by words, topic or plain phrases such as "notes about networking" or "pdfs I haven't read" (it also searches inside the full text)
-- A **Needs review** list for files it isn't sure about: pick the right category once and it learns from your choice
-- Related documents, duplicate finder, your own collections, notes and bookmarks, and a reader that remembers where you stopped (page view with zoom for PDFs; formatted Word, EPUB, Markdown, web and CSV files with themes, text settings, contents and search; plain text view as an option)
+**Photos**
+- A thumbnail grid, a full-screen viewer, double-tap zoom and a slideshow.
+
+**Documents**
+- Add PDF, Word, PowerPoint, Excel, EPUB, Markdown, text, HTML, RTF, CSV, JSON and XML files, or scan a whole folder (📂).
+- Each file is read on your phone: its language, keywords and a short summary are found, and it is filed into a category and subject automatically. A **Needs review** list catches the ones it isn't sure about and learns from your choices.
+- Search by words, topic or phrases such as "pdfs I haven't read".
+- Related documents, a duplicate finder, collections, notes, highlights and bookmarks.
+- A reader that remembers where you stopped, with contents, in-document search, text size and spacing, and a slideshow for presentations.
+- **Five reading themes:** Clean Light, Dark, Midnight, Paper and Terminal (tap **Aa**).
 
 **Library**
-- Likes, playlists (separate for videos and music), search, folder tabs
-- Sorting: folder, newest, oldest, name, artist, longest, shortest, largest
-- Share any item with the Android share sheet
-- Picture-in-Picture when you leave the app while a video plays
-- Home-screen widgets (now-playing and quick launcher) on Android
+- Likes, playlists for videos and for music, search, folder tabs and hidden folders.
+- Sort by folder, newest, oldest, name, artist, length or size.
+- **Backups** of likes, playlists, watch history, hidden folders, and your reading progress, highlights, notes and collections in Documents (not the files themselves). Restoring adds to what is there, and matches files by name and size, so it works on a new phone.
+- If Android renumbers its media (after a reset, reinstall or rescan), likes, playlists and history find their files again by name and size.
+- Ten app themes, and an animations switch.
+- Home-screen widgets on Android: Now Playing and a quick launcher.
 
 ## Platform differences
 
 | | Windows | Android |
 |---|---|---|
-| Finding media | You add folders; they are scanned recursively | Reads the phone's media library automatically (asks for permission) |
-| Video / Music / Photos | All three in the latest source code (not yet tested in a new Windows build) | All three |
-| Duration, size, "newest" sorting, Shorts | Not available yet (the scanner only returns names and paths) | Available |
+| Finding media | You add folders; they are scanned with their subfolders | Reads the phone's media library (asks for permission) |
+| Duration, size, "newest" sorting, Shorts | Not yet (the folder scanner returns names and paths) | Yes |
+| Covers, notification, widgets, Picture-in-Picture | No | Yes |
 
-## Documents notes
+## Privacy and security
 
-- Scanned or image-only PDFs have no selectable text. They are put in "Needs review" because text recognition (OCR) is not included yet.
-- Only the first 150 pages of a PDF are analysed for filing and search; the full file is still readable.
-- Documents are stored inside the app's local database. Clearing the app's data removes them.
-- On Windows, drag-and-drop into the window may not work. Use the **+** button.
+- No network access is needed and nothing leaves your device.
+- The app can only show files from the phone's shared media storage, its own cache, and (on Windows) the folders you add. A content security policy blocks scripts that aren't part of the app.
+- Documents are kept in the app's own database, which asks Android not to clear it when space runs low. Clearing the app's data in Android settings still removes them, so keep a backup.
 
 ## Keyboard shortcuts (desktop)
 
@@ -64,49 +80,33 @@ The Android APK was built from newer code than the Windows installer, so some fe
 | Left / Right | Seek 5 s |
 | L (or double-click) | Like |
 | M | Mute |
-| R | Random mode |
+| R | Random |
 | F | Fullscreen |
-| B | Open / close library |
+| B | Open / close the library |
 | S | Share |
-| Esc | Close library / leave fullscreen |
+| Esc | Close panels / leave fullscreen |
 
-## Requirements
+## Build it yourself
 
-- Rust (stable) and Node.js 20 or newer
-- Tauri 2 prerequisites for your platform: https://v2.tauri.app/start/prerequisites/
-  - Windows: Microsoft C++ Build Tools and WebView2
-  - Android: Android Studio with SDK and NDK, `JAVA_HOME`, `ANDROID_HOME`, and the Rust Android targets (see the Tauri mobile guide)
-
-## Run on Windows
+You need Rust (stable), Node.js 20 or newer, and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform: on Windows, the Microsoft C++ Build Tools and WebView2; on Android, Android Studio with the SDK and NDK, `JAVA_HOME`, `ANDROID_HOME` and the Rust Android targets.
 
 ```powershell
 npm install
-npm run dev
+npm run dev                      # run on Windows
+npm run build                    # Windows installer, in src-tauri/target/release/bundle/
+npm run tauri android build      # Android
 ```
 
-The first Rust build can take several minutes.
+The first Rust build takes several minutes.
 
-## Build
+### Releases from GitHub Actions
 
-Windows installer:
+- **Build signed Android release** builds a signed APK and attaches it to a draft release for the version in `src-tauri/tauri.conf.json`, with release notes written from the commits since the last published release. It can be re-run while the release is a draft. It stops if that version is already published, so bump the version first.
+- **Build Android APK** builds a debug APK.
+- Pushing a tag that starts with `v` (for example `v0.2.0`) builds the Windows installer (`release.yml`).
+- **Build Reels Lite Android release** and **Reels Legacy Android 6 Build** build the two lighter apps.
 
-```powershell
-npm run build
-```
-
-The output is in `src-tauri/target/release/bundle/`.
-
-Android:
-
-```powershell
-npm run tauri android build
-```
-
-You can also build a debug APK on GitHub: open **Actions**, choose **Build Android APK**, then select **Run workflow**.
-
-### Signed Android release
-
-**Actions → Build signed Android release** builds an APK signed with your own key and attaches it to the release for the current version (a new release starts as a draft). Add these repository secrets first, under **Settings → Secrets and variables → Actions**:
+The signed Android build needs four repository secrets, under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 |---|---|
@@ -115,27 +115,33 @@ You can also build a debug APK on GitHub: open **Actions**, choose **Build Andro
 | `ANDROID_KEY_ALIAS` | Key alias |
 | `ANDROID_KEY_PASSWORD` | Key password |
 
-Never commit the keystore or passwords. Keep a private backup: future updates must be signed with the same key.
-
-A GitHub Actions workflow (`.github/workflows/release.yml`) builds a Windows installer and publishes a release whenever you push a tag that starts with `v`, for example `v0.1.1`.
+Never commit the keystore or passwords, and keep a private backup of the keystore: every update must be signed with the same key.
 
 ## Project layout
 
-- `index.html`, `src/main.js`: the whole interface (UI, feed, gestures, library, music and photo modes)
-- `src-tauri/src/lib.rs`: Rust entry point and the desktop folder scanner
-- `src-tauri/tauri-plugin-media-store/`: local plugin that reads the Android media library and prepares files for playback
-- `src-tauri/gen/android/`: the Android app shell (activity, background-playback service, widgets)
+| Path | What's there |
+|---|---|
+| `index.html`, `src/main.js` | The player, library, music and photo screens |
+| `src/ui/` | The app's styles, in cascade order: `player.css`, `music.css`, `look.css`, and `docs.css` (Documents, built on one set of theme tokens) |
+| `src/docs-ui.js`, `src/reader.js`, `src/pdf-view.js`, `src/slides.js`, `src/lib.js` | Documents: library, reader, PDF and slides viewers, filing and search |
+| `src/themes/` | The ten app themes |
+| `src/library-tools.js` | Hidden folders, backup and restore |
+| `src-tauri/src/lib.rs` | Rust entry point and the Windows folder scanner |
+| `src-tauri/tauri-plugin-media-store/` | Reads the Android media library and prepares files for playback |
+| `src-tauri/gen/android/` | The Android shell: activity, background playback, widgets, Picture-in-Picture |
+| `lite/`, `legacy-android6/` | The two lighter apps |
+| `site/` | The website, published to GitHub Pages |
 
 ## Known limitations
 
-- Library data (likes, playlists, watch history, folders) is stored in the webview's localStorage. Moving or deleting a source file breaks its saved entry. A database is planned.
-- Playback depends on the codecs of the system webview. MP4 (H.264 video, AAC audio) is the safest format; MKV and AVI may not play.
-- The asset protocol is enabled with a wide scope so the webview can load local files. Tighten it before wide distribution.
-- On Android, files the webview cannot open directly are copied into the app cache for playback (cleaned after 3 days).
+- Playback depends on the codecs of the system WebView. MP4 (H.264 video, AAC audio) is the safest; MKV and AVI may not play. Keep **Android System WebView** updated from the Play Store.
+- Scanned (image-only) PDFs have no text, so they can't be searched yet and land in Needs review. Only the first 150 pages of a PDF are analysed for filing and search; the whole file is still readable.
+- Imported documents are stored as a copy inside the app.
+- On Android, files the WebView can't open directly are copied into the app's cache for playback and cleaned up after 3 days.
 
 ## Roadmap
 
-- Desktop: duration and size metadata
-- SQLite database for library, likes and watch progress, with thumbnails
-- Subtitle and audio-track selection, drag-and-drop, better empty and error states
-- Installer signing, accessibility, performance profiling and a security review
+- Read aloud and text recognition (OCR) for scanned PDFs
+- Documents opened in place instead of copied
+- Duration and size on Windows
+- Audio-track selection
