@@ -20,7 +20,10 @@ import noir from "./styles/noir.css?inline";
 import { findTheme } from "./registry.js";
 import { mountPicker } from "./picker.js";
 
-const CSS = [fonts, base, chrome, archive, press, terminal, flashback, eden, hardcut, still, dream, noir, picker];
+// Only the theme in use is added to the page: every style rule on the page is checked again whenever
+// anything changes, so keeping ten unused themes loaded slowed every tap down.
+const SHARED = [fonts, base, picker].join("\n");
+const THEME_CSS = { chrome, archive, press, terminal, flashback, eden, hardcut, still, dream, noir };
 
 /**
  * settings / saveSettings: the app's own settings object and its save function.
@@ -31,20 +34,20 @@ export function initThemes({ settings, saveSettings, relayout }) {
   if (document.getElementById("themeCss")) return;
   const style = document.createElement("style");
   style.id = "themeCss";
-  style.textContent = CSS.join("\n");
   document.head.appendChild(style);
 
   const apply = (id) => {
     const theme = findTheme(id);
     const root = document.documentElement;
+    style.textContent = SHARED + "\n" + (THEME_CSS[theme.id] || "");
     if (theme.id === "default") { delete root.dataset.theme; delete root.dataset.tone; }
     else { root.dataset.theme = theme.id; root.dataset.tone = theme.tone; }
-    relayout();
+    relayout(true);
   };
 
   apply(settings.theme);
   // a theme's font can arrive a moment later and change how wide the tabs are
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout(true));
 
   mountPicker({
     current: () => findTheme(settings.theme).id,

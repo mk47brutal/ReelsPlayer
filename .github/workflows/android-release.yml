@@ -27,6 +27,19 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history and tags, for the release notes
+
+      - name: Refuse to overwrite a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          # a draft may be rebuilt as often as you like; a published release never changes under people
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+            echo "::error::v$VERSION is already published. Bump \"version\" in src-tauri/tauri.conf.json (and package.json) first."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -105,5 +118,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "ReelPlay v$VERSION" --notes "ReelPlay: videos, music, photos and documents."
+          # notes: every change since the last published release (merge commits and version bumps left out)
+          PREV=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '[.[] | select(.tagName | startswith("v"))][0].tagName')
+          {
+            echo "## What's new"
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+              git log --no-merges --pretty='- %s' "$PREV..$GITHUB_SHA" | grep -viE '^- (bump version|merge )' || true
+            else
+              git log --no-merges --pretty='- %s' -n 30 "$GITHUB_SHA" | grep -viE '^- (bump version|merge )' || true
+            fi
+            echo
+            echo "Install \`ReelPlay_${VERSION}_android-arm64.apk\` on a 64-bit Android phone. It installs over earlier versions; your likes, playlists and history stay."
+          } > notes.md
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release edit "v$VERSION" --notes-file notes.md
+          else
+            gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "ReelPlay v$VERSION" --notes-file notes.md
+          fi
           gh release upload "v$VERSION" "ReelPlay_${VERSION}_android-arm64.apk" --clobber

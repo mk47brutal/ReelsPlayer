@@ -18,7 +18,12 @@ function open() {
         m.createIndex("docId", "docId");
         db.createObjectStore("kv");
       };
-      rq.onsuccess = () => res(rq.result);
+      rq.onsuccess = () => {
+        // Ask the browser to keep this storage when the phone runs low on space. Without it, the
+        // WebView may clear the whole Documents library to free room. Harmless if refused.
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not supported */ }
+        res(rq.result);
+      };
       rq.onerror = () => rej(rq.error);
     } catch (e) { rej(e); }
   }).catch((e) => { useMem = true; console.warn("IndexedDB unavailable, using memory:", e); return null; });

@@ -57,9 +57,58 @@ const settings = Object.assign(
 const saveSettings = () => save("settings", settings);
 const repeatOn = () => !!settings.repeatOne && settings.mode === "music";
 const syncLoop = () => { player.loop = repeatOn() || !settings.autoNext; };
-const saveLikes = () => save("likes", [...likes]);
+const saveLikes = () => { save("likes", [...likes]); noteRefs(); };
 const playlists = load("playlists", []); // [{id, name, mode: "video"|"music", items: [path...]}]
-const savePlaylists = () => save("playlists", playlists);
+const savePlaylists = () => { save("playlists", playlists); noteRefs(); };
+
+// Likes, playlists and watch history are stored by file address. Android can renumber its media (after a
+// reset, a reinstall or a rescan), which used to leave them pointing at nothing. Each referenced file's
+// name and size are remembered too, and every library scan moves stale addresses to the file that matches.
+let refs = load("refs", {}); // address -> "name|size"
+const refKey = (v) => v.name + "|" + (v.size || 0);
+function noteRefs() {
+  if (!library.length) return;
+  const byPath = new Map(library.map((v) => [v.path, v]));
+  let added = false;
+  for (const p of [...likes, ...playlists.flatMap((l) => l.items)]) {
+    const v = byPath.get(p);
+    if (v && refs[p] !== refKey(v)) { refs[p] = refKey(v); added = true; }
+  }
+  if (added) save("refs", refs);
+}
+function healPaths() {
+  if (!library.length) return;
+  const byPath = new Map(library.map((v) => [v.path, v]));
+  const byKey = new Map();
+  library.forEach((v) => { const k = refKey(v); if (!byKey.has(k)) byKey.set(k, v); });
+  const moved = new Map(); // old address -> new address
+  const move = (p) => {
+    if (byPath.has(p)) return p;
+    const v = refs[p] && byKey.get(refs[p]);
+    if (!v) return p; // not on this phone right now: keep it, it may come back
+    moved.set(p, v.path);
+    return v.path;
+  };
+  for (const p of [...likes]) { const q = move(p); if (q !== p) { likes.delete(p); likes.add(q); } }
+  playlists.forEach((l) => { l.items = [...new Set(l.items.map(move))]; });
+  for (const p of Object.keys(history)) {
+    const q = move(p);
+    if (q !== p) { if (!history[q] || (history[q].ts || 0) < (history[p].ts || 0)) history[q] = history[p]; delete history[p]; }
+  }
+  // remember name and size for everything still referenced; forget addresses nothing refers to
+  const next = {};
+  for (const p of new Set([...likes, ...playlists.flatMap((l) => l.items), ...Object.keys(history)])) {
+    const v = byPath.get(p);
+    const k = v ? refKey(v) : refs[p];
+    if (k) next[p] = k;
+  }
+  refs = next;
+  save("refs", refs);
+  if (moved.size) {
+    save("likes", [...likes]); save("playlists", playlists); save("history", history);
+    console.info(`ReelPlay: found ${moved.size} moved file(s) again by name and size`);
+  }
+}
 let searchQ = "";
 let scanningLibrary = false; // true only while a scan runs and there is nothing to show yet
 let fsOn = false;
@@ -278,6 +327,7 @@ function saveProgress(force) {
   history[current.path] = { pos: pos > dur - 1 ? 0 : pos, dur, ts: now };
   pruneHistory(HISTORY_MAX);
   save("history", history);
+  if (refs[current.path] !== refKey(current)) { refs[current.path] = refKey(current); save("refs", refs); }
 }
 
 function playVideo(v, dir) {
@@ -560,9 +610,13 @@ function addListItems() {
     listObs.observe(sent);
   }
 }
-function renderDrawer() {
+function renderDrawer(opening) {
   renderGallery(); // shows the gallery in Photos mode and hides it again in every other mode
   renderModeControls();
+  const st0 = $("searchTop");
+  if (st0) st0.classList.toggle("on", !!searchQ);
+  // The menu is closed: building its tabs and list now would only be thrown away (openDrawer builds it).
+  if (!opening && !drawerOpen()) return;
   // folders
   const fl = $("folders");
   fl.innerHTML = "";
@@ -627,7 +681,7 @@ function renderDrawer() {
 }
 
 function openDrawer() {
-  renderDrawer();
+  renderDrawer(true);
   $("drawer").classList.add("open");
   $("scrim").classList.add("show");
   requestAnimationFrame(() => {
@@ -699,6 +753,7 @@ async function doRefresh() {
   library = tagLibrary([...map.values()]).sort(
     (a, b) => a.dir.localeCompare(b.dir) || b.name.localeCompare(a.name, undefined, { numeric: true })
   );
+  healPaths();
 
   if (!library.length) {
     current = null;
@@ -1101,7 +1156,7 @@ const THEME_CSS = PLAYER_CSS;
 const gTiles = new Map();
 let vScale = 1, vTx = 0, vTy = 0, vAxis = "";
 let resetZoom = () => {};
-let gKey = "", gShown = 0, gObs = null, vIdx = -1, vTimer = null, vZoom = false;
+let gKey = "", gShown = 0, gObs = null, gTileObs = null, vIdx = -1, vTimer = null, vZoom = false;
 const GCHUNK = 60;
 const nativeThumbs = () => !!(window.ReelNative && window.ReelNative.requestThumbs);
 const imgSrc = (v) => (v && v.filePath ? convertFileSrc(v.filePath) : null);
@@ -1110,7 +1165,7 @@ function tileHTML(v, i) {
   // On Android the grid only ever shows small cached thumbnails made by the app (see __thumb below);
   // loading the full-size photos here ran the WebView out of memory and crashed it.
   const src = nativeThumbs() ? null : imgSrc(v);
-  return `<div class="gt" data-i="${i}" data-u="${esc(v.path)}">${src ? `<img loading="lazy" decoding="async" src="${src}" alt="" onload="this.classList.add('loaded');this.parentNode.classList.add('ld')">` : `<span class="ph">${ico("image", 22)}</span>`}${likes.has(v.path) ? `<span class="hrt">${ico("heartFill", 16)}</span>` : ""}</div>`;
+  return `<div class="gt" data-i="${i}" data-u="${esc(v.path)}">${src ? `<img loading="lazy" decoding="async" src="${src}" alt="">` : `<span class="ph">${ico("image", 22)}</span>`}${likes.has(v.path) ? `<span class="hrt">${ico("heartFill", 16)}</span>` : ""}</div>`;
 }
 function renderGallery(force) {
   const g = $("gallery");
@@ -1132,11 +1187,20 @@ function renderGallery(force) {
   }
   grid.innerHTML = "";
   gTiles.clear();
+  if (gTileObs) gTileObs.disconnect();
   gShown = 0;
   addTiles();
 }
 function addTiles() {
   const grid = $("ggrid");
+  // one listener for every tile picture (inline onload= attributes are blocked by the app's security policy)
+  if (!grid.dataset.ld) {
+    grid.dataset.ld = "1";
+    grid.addEventListener("load", (e) => {
+      const img = e.target;
+      if (img.tagName === "IMG" && img.parentNode && img.parentNode.classList.contains("gt")) { img.classList.add("loaded"); img.parentNode.classList.add("ld"); }
+    }, true);
+  }
   const old = grid.querySelector(".gsent");
   if (old) old.remove();
   if (gObs) gObs.disconnect();
@@ -1145,8 +1209,22 @@ function addTiles() {
   for (let i = gShown; i < end; i++) html += tileHTML(queue[i], i);
   grid.insertAdjacentHTML("beforeend", html);
   const fresh = [...grid.querySelectorAll(".gt:not([data-seen])")];
+  // A tile asks for its picture only when it comes near the screen, so a fast scroll doesn't queue
+  // hundreds of photos the phone has to make before the ones you are looking at.
+  if (!gTileObs || gTileObs.root !== grid) {
+    if (gTileObs) gTileObs.disconnect();
+    gTileObs = window.IntersectionObserver ? new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting) continue;
+        gTileObs.unobserve(e.target);
+        const el = e.target, v = queue[Number(el.dataset.i)];
+        if (v) whenThumb(v, (p) => { setThumb(el, p); el.classList.add("ld"); });
+      }
+    }, { root: grid, rootMargin: "400px 0px" }) : null;
+  }
   fresh.forEach((el) => {
     el.dataset.seen = "1";
+    if (gTileObs) { gTileObs.observe(el); return; }
     const v = queue[Number(el.dataset.i)];
     if (v) whenThumb(v, (p) => { setThumb(el, p); el.classList.add("ld"); });
   });
@@ -1657,6 +1735,7 @@ function updateMusicView() {
     const h2 = (h1 + 55) % 360;
     m.style.setProperty("--c1", `hsl(${h1} 75% 55%)`);
     m.style.setProperty("--c2", `hsl(${h2} 80% 42%)`);
+    wave.color = `hsl(${h1} 75% 55%)`;
   }
   $("mInit").textContent = (titleOf(current).trim()[0] || "\u266A").toUpperCase();
   const artistName = current.artist && current.artist !== "<unknown>" ? current.artist : "";
@@ -1725,6 +1804,7 @@ function tintFromCover(img, v) {
     if (artFor !== v.path || !best) return;
     const m = $("music");
     m.style.setProperty("--c1", `rgb(${best.join(",")})`);
+    wave.color = `rgb(${best.join(",")})`;
     m.style.setProperty("--c2", `rgb(${avg.join(",")})`);
     drawWave();
   } catch (e) { /* the cover comes from another origin: keep the colours made from the song name */ }
@@ -1732,7 +1812,9 @@ function tintFromCover(img, v) {
 
 // A waveform drawn from the song's name (the same song always gets the same shape).
 // The played part takes the cover colour; tap or drag it to seek.
-const wave = { key: "", bars: [], raf: 0, drag: false };
+const wave = { key: "", bars: [], raf: 0, drag: false, color: "#8b5cf6", live: false, w: 0, h: 0 };
+// Motion is looked up when playback starts, not on every frame.
+const waveMotion = () => document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function waveShape(seed, n) {
   let x = hueOf(seed) * 2654435761 % 4294967296 || 1;
   const rnd = () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -1741,8 +1823,10 @@ function waveShape(seed, n) {
 }
 function drawWave() {
   const c = $("mWave");
-  if (!c || !current || settings.mode !== "music" || !c.clientWidth) return;
-  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!c || !current || settings.mode !== "music") return;
+  if (!wave.w) { wave.w = c.clientWidth; wave.h = c.clientHeight; } // later sizes come from the ResizeObserver
+  if (!wave.w) return;
+  const dpr = window.devicePixelRatio || 1, w = wave.w, h = wave.h; // no layout reads on every frame
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const n = Math.max(28, Math.floor(w / 6));
   if (wave.key !== current.path + "|" + n) { wave.key = current.path + "|" + n; wave.bars = waveShape(current.path, n); }
@@ -1751,9 +1835,9 @@ function drawWave() {
   ctx.clearRect(0, 0, w, h);
   const d = player.duration;
   const prog = isFinite(d) && d > 0 ? player.currentTime / d : 0;
-  const live = !player.paused && document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = wave.live && !player.paused;
   const t = performance.now() / 1000;
-  const played = getComputedStyle($("music")).getPropertyValue("--c1").trim() || "#8b5cf6";
+  const played = wave.color;
   const step = w / n, bw = Math.max(2, step * 0.56);
   for (let i = 0; i < n; i++) {
     let a = wave.bars[i];
@@ -1766,8 +1850,12 @@ function drawWave() {
 }
 function waveLoop() {
   cancelAnimationFrame(wave.raf);
+  wave.live = waveMotion();
+  if (!wave.live) { drawWave(); return; } // still bars: timeupdate redraws them a few times a second
+  let odd = false;
   const tick = () => {
-    drawWave();
+    odd = !odd;
+    if (odd) drawWave(); // 30 frames a second is plenty for the moving bars and halves the work
     if (!player.paused && settings.mode === "music" && !document.hidden) wave.raf = requestAnimationFrame(tick);
   };
   wave.raf = requestAnimationFrame(tick);
@@ -1785,13 +1873,15 @@ function initWave() {
   const end = () => { wave.drag = false; };
   c.addEventListener("pointerup", end);
   c.addEventListener("pointercancel", end);
-  addEventListener("resize", drawWave);
+  // Reading the canvas size on every frame forced the page to recalculate styles 60 times a second.
+  if (window.ResizeObserver) new ResizeObserver((es) => { const r = es[0].contentRect; wave.w = r.width; wave.h = r.height; drawWave(); }).observe(c);
+  else addEventListener("resize", () => { wave.w = 0; drawWave(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) waveLoop(); });
 }
 
 function updateMusicProgress() {
   if (settings.mode !== "music") return;
-  if (player.paused) drawWave();
+  if (player.paused || !wave.live) drawWave();
   const s = $("mSeek"), c = $("mCur"), d = $("mDur");
   if (!s) return;
   const dur = player.duration;
@@ -1812,9 +1902,13 @@ function updateMusicProgress() {
 
 // On narrow phones, or with a large system font, the centred tabs can run under the search button.
 // Only then are they moved to the left and, if still needed, made a little tighter and smaller.
-function fitModeBar() {
+let fitW = -1, tabPos = null;
+function fitModeBar(force) {
+  if (!force && fitW === innerWidth) return; // nothing that changes the tab widths has happened
   const bar = $("modebar"), search = $("searchTop");
   if (!bar || !search || !bar.offsetWidth || !search.offsetWidth) return;
+  fitW = innerWidth;
+  tabPos = null;
   const tabs = [...bar.querySelectorAll("button")];
   bar.classList.remove("tight");
   bar.style.gap = "";
@@ -1829,14 +1923,17 @@ function fitModeBar() {
   let size = parseFloat(getComputedStyle(tabs[0]).fontSize) || 16.5;
   while (bar.offsetWidth > room && size > 11) { size -= 0.5; tabs.forEach((t) => (t.style.fontSize = size + "px")); }
 }
-function moveModeIndicator() {
+function moveModeIndicator(e) {
   const bar = $("modebar"), ind = $("mind");
   if (!bar || !ind) return;
-  fitModeBar();
-  const b = bar.querySelector("button.active");
-  if (!b || !b.offsetWidth) return;
-  ind.style.left = b.offsetLeft + b.offsetWidth * 0.22 + "px";
-  ind.style.width = b.offsetWidth * 0.56 + "px";
+  fitModeBar(!!e); // resize, fonts loaded or a theme change measure again; a mode switch does not
+  // tab positions are measured once per fit, so switching modes moves the line without a layout pass
+  const tabs = [...bar.querySelectorAll("button")];
+  if (!tabPos || tabPos.length !== tabs.length || !tabPos.some((p) => p[1])) tabPos = tabs.map((t) => [t.offsetLeft, t.offsetWidth]);
+  const i = tabs.findIndex((t) => t.classList.contains("active"));
+  if (i < 0 || !tabPos[i][1]) return;
+  ind.style.left = tabPos[i][0] + tabPos[i][1] * 0.22 + "px";
+  ind.style.width = tabPos[i][1] * 0.56 + "px";
 }
 function renderModeControls() {
   const bar = $("modebar");
@@ -2203,6 +2300,8 @@ function whenThumb(v, cb) {
 function flushThumbs() {
   while (thumbQueue.length) native("requestThumbs", JSON.stringify(thumbQueue.splice(0, 60)));
 }
+// The phone couldn't make it (or dropped it after a fast scroll): allow asking again next time it's shown.
+window.__thumbFail = (uri) => { thumbAsked.delete(uri); thumbWaiters.delete(uri); };
 window.__thumb = (uri, path) => {
   thumbCache.set(uri, path);
   const set = thumbWaiters.get(uri);
@@ -2236,6 +2335,7 @@ applyLook(); // final visual system; overrides decorative theme treatments witho
 initMotion({ settings, saveSettings }); // animations, with an on/off switch in the Library
 initLibraryTools({
   getLibrary: () => library, getKind: () => MODE_KIND[settings.mode], likes, playlists, saveLikes, savePlaylists, settings, saveSettings, toast, isAndroid,
+  getHistory: () => history, saveHistory: () => save("history", history),
   onChange: libraryChanged,
 }); // hide folders, back up and restore
 player.addEventListener("pause", () => stage.classList.remove("idle"));

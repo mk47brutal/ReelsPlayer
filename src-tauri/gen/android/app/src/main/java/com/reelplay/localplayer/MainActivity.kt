@@ -1,7 +1,13 @@
 package com.reelplay.localplayer
 
 import android.Manifest
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.graphics.drawable.Icon
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -38,14 +44,32 @@ class MainActivity : TauriActivity() {
   private var askedNotifPermission = false
   // Only these section names are accepted from outside the app (widgets / other apps).
   private val validModes = setOf("video", "music", "photos")
-  private val thumbPool = Executors.newFixedThreadPool(3)
+  // Thumbnails: newest request first. After a fast scroll the photos now on screen are made before the
+  // ones already scrolled past, and work beyond the last 240 requests is dropped (the page asks again).
+  private val thumbQueue = object : java.util.concurrent.LinkedBlockingDeque<Runnable>() {
+    override fun offer(e: Runnable): Boolean {
+      while (size >= 240) pollLast()?.let { (it as? ThumbJob)?.dropped() }
+      return offerFirst(e)
+    }
+  }
+  private val thumbPool = java.util.concurrent.ThreadPoolExecutor(3, 3, 30L, java.util.concurrent.TimeUnit.SECONDS, thumbQueue)
+  private inner class ThumbJob(val uri: String) : Runnable {
+    override fun run() = makeThumb(uri)
+    fun dropped() = thumbFailed(uri)
+  }
+  // Everything else that runs off the page's thread (backups, opening shared files, covers), so it never
+  // waits behind a long row of thumbnails.
+  private val workPool = Executors.newFixedThreadPool(2)
+  // Widget and notification updates, in order, off the page's thread: a @JavascriptInterface call
+  // blocks the page until it returns, so slow work here made every play/pause tap feel late.
+  private val mediaWork = Executors.newSingleThreadExecutor()
 
   // ---------- Backup: the user picks where to save the file ----------
   private var backupText = ""
   private val backupSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
     val text = backupText
     backupText = ""
-    thumbPool.execute {
+    workPool.execute {
       var saved = false
       if (uri != null && text.isNotEmpty()) {
         try {
@@ -71,7 +95,7 @@ class MainActivity : TauriActivity() {
   private fun receiveDocument(uri: Uri) {
     // Only content:// from another app. A file:// path or one of our own providers could point at private data.
     if (uri.scheme != "content" || (uri.authority ?: "").contains(packageName)) return
-    thumbPool.execute {
+    workPool.execute {
       val result = JSONObject()
       try {
         var shown = ""
@@ -126,15 +150,20 @@ class MainActivity : TauriActivity() {
         val bmp: Bitmap? =
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.loadThumbnail(uri, Size(320, 320), null)
           else decodeSampled(uri, 320)
-        if (bmp == null) return
+        if (bmp == null) { thumbFailed(uriStr); return }
         FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
         bmp.recycle()
       }
       val js = "window.__thumb && window.__thumb(" + JSONObject.quote(uriStr) + "," + JSONObject.quote(f.absolutePath) + ")"
       runOnUiThread { webView?.evaluateJavascript(js, null) }
     } catch (e: Throwable) {
-      // skip this photo
+      thumbFailed(uriStr) // the page may ask again later
     }
+  }
+
+  private fun thumbFailed(uriStr: String) {
+    val js = "window.__thumbFail && window.__thumbFail(" + JSONObject.quote(uriStr) + ")"
+    runOnUiThread { webView?.evaluateJavascript(js, null) }
   }
 
   private fun decodeSampled(uri: Uri, target: Int): Bitmap? {
@@ -175,6 +204,7 @@ class MainActivity : TauriActivity() {
     webView.settings.mediaPlaybackRequiresUserGesture = false
     // Lets the page tell us when music is playing (see syncNative() in main.js)
     webView.addJavascriptInterface(NativeBridge(), "ReelNative")
+    registerPipReceiver()
     // Notification / lock-screen buttons -> page
     PlaybackService.onAction = { action ->
       runOnUiThread {
@@ -184,10 +214,42 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  // Buttons in the floating (PiP) window: previous, play/pause, next. They reach the page the same way
+  // as the notification buttons (window.__media).
+  private val pipActionName by lazy { "$packageName.PIP_ACTION" }
+  private var pipReceiver: BroadcastReceiver? = null
+
+  private fun registerPipReceiver() {
+    if (pipReceiver != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val r = object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) {
+        val a = intent.getStringExtra("a") ?: return
+        if (a !in listOf("prev", "toggle", "next")) return
+        webView?.evaluateJavascript("window.__media && window.__media('$a')", null)
+      }
+    }
+    val filter = IntentFilter(pipActionName)
+    if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
+    else registerReceiver(r, filter)
+    pipReceiver = r
+  }
+
+  private fun pipAction(a: String, icon: Int, label: String, code: Int): RemoteAction {
+    val intent = Intent(pipActionName).setPackage(packageName).putExtra("a", a)
+    val pi = PendingIntent.getBroadcast(this, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    return RemoteAction(Icon.createWithResource(this, icon), label, label, pi)
+  }
+
   private fun pipParams(): PictureInPictureParams {
     val ratio = (vidW.toFloat() / vidH.toFloat()).coerceIn(0.42f, 2.39f)
     val b = PictureInPictureParams.Builder().setAspectRatio(Rational((ratio * 1000).toInt(), 1000))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(videoPlaying)
+    b.setActions(listOf(
+      pipAction("prev", R.drawable.ic_w_prev, "Previous", 41),
+      if (videoPlaying) pipAction("toggle", R.drawable.ic_pip_pause, "Pause", 42)
+      else pipAction("toggle", R.drawable.ic_pip_play, "Play", 43),
+      pipAction("next", R.drawable.ic_w_next, "Next", 44),
+    ))
     return b.build()
   }
 
@@ -214,6 +276,8 @@ class MainActivity : TauriActivity() {
   override fun onDestroy() {
     super.onDestroy()
     PlaybackService.onAction = null
+    pipReceiver?.let { try { unregisterReceiver(it) } catch (e: Exception) { } }
+    pipReceiver = null
     // the player is gone: reset the widget so its buttons open the app again
     NowPlayingWidget.save(applicationContext, false, false, "", "")
     NowPlayingWidget.updateAll(applicationContext)
@@ -278,7 +342,7 @@ class MainActivity : TauriActivity() {
     // The page has imported it: remove the temporary copy
     @JavascriptInterface
     fun clearOpenDoc() {
-      thumbPool.execute { File(cacheDir, "reelplay_open").deleteRecursively() }
+      workPool.execute { File(cacheDir, "reelplay_open").deleteRecursively() }
     }
 
     @JavascriptInterface
@@ -315,7 +379,7 @@ class MainActivity : TauriActivity() {
         val arr = JSONArray(json)
         for (i in 0 until arr.length()) {
           val u = arr.getString(i)
-          thumbPool.execute { makeThumb(u) }
+          thumbPool.execute(ThumbJob(u))
         }
       } catch (e: Exception) { }
     }
@@ -356,7 +420,7 @@ class MainActivity : TauriActivity() {
     // Its cover is saved as a small JPEG for the home-screen widget, the notification and the lock screen.
     @JavascriptInterface
     fun setArtUri(uri: String) {
-      thumbPool.execute {
+      workPool.execute {
         var path = ""
         try {
           val dir = File(cacheDir, "nowplaying")
@@ -387,7 +451,8 @@ class MainActivity : TauriActivity() {
       videoPlaying = video
       musicPlaying = musicActive && playing
       if (w > 0 && h > 0) { vidW = w; vidH = h }
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      // keeps the floating window's play/pause button (and, on Android 12+, auto-enter) in step
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         runOnUiThread { try { setPictureInPictureParams(pipParams()) } catch (e: Exception) { } }
       }
       if (musicActive) askNotificationPermission()
@@ -397,16 +462,18 @@ class MainActivity : TauriActivity() {
       if (key == lastKey) return
       lastKey = key
       npTitle = t; npArtist = a; npPlaying = playing
-      // keep the home-screen "Now playing" widget in step with the player
-      NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
-      NowPlayingWidget.updateAll(applicationContext)
-      val intent = Intent(this@MainActivity, PlaybackService::class.java)
-        .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
-      try {
-        if (musicActive) ContextCompat.startForegroundService(this@MainActivity, intent)
-        else stopService(intent)
-      } catch (e: Exception) {
-        // never crash the app because of the notification helper
+      mediaWork.execute {
+        // keep the home-screen "Now playing" widget in step with the player
+        NowPlayingWidget.save(applicationContext, musicActive, playing, t, a)
+        NowPlayingWidget.updateAll(applicationContext)
+        val intent = Intent(this@MainActivity, PlaybackService::class.java)
+          .putExtra("title", t).putExtra("artist", a).putExtra("playing", playing)
+        try {
+          if (musicActive) ContextCompat.startForegroundService(this@MainActivity, intent)
+          else stopService(intent)
+        } catch (e: Exception) {
+          // never crash the app because of the notification helper
+        }
       }
     }
   }

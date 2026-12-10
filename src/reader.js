@@ -11,6 +11,7 @@
 export const RICH_FORMATS = new Set(["xlsx", "pptx", "docx", "epub", "html", "md", "txt", "csv", "json", "xml", "log", "rtf"]);
 
 import { offsetIn, wrapRange, unwrap } from "./marks.js";
+import { docsTheme, themeInfo, themeList } from "./docs-theme.js";
 import { readPptx, readXlsx } from "./extract.js";
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const mk = (tag, cls, text) => {
@@ -727,26 +728,23 @@ async function buildContent(d, L) {
 /* ====================================================================== */
 /*  Reader interface                                                      */
 /* ====================================================================== */
-const DEFAULTS = { theme: "dusk", size: 17, font: "sans", lh: 1.6, margin: "normal", justify: false, awake: true, flow: "scroll" };
+const DEFAULTS = { theme: "dark", size: 17, font: "auto", lh: 1.6, margin: "normal", justify: false, awake: true, flow: "scroll" };
 const KEY = "reelplay.reader";
-// "look: 2" marks settings saved since the plain redesign. Older ones had the serif font saved
-// automatically, so they move to the new default once; choosing Serif afterwards is kept.
+// "look" marks which defaults a saved setting has seen. Before 2 the serif font was saved automatically;
+// in 2 the automatic font was Sans. Both move once to "auto" (the Documents theme's reading font);
+// a font chosen on purpose afterwards is kept. The theme is the Documents theme (docs-theme.js).
 function loadSettings() {
   try {
     const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
-    if (s.look !== 2) { s.font = DEFAULTS.font; s.look = 2; }
+    if (s.look !== 3) { if (s.look !== 2 || s.font === "sans") s.font = DEFAULTS.font; s.look = 3; }
+    s.theme = docsTheme();
     return s;
-  } catch (e) { return { ...DEFAULTS, look: 2 }; }
+  } catch (e) { return { ...DEFAULTS, theme: docsTheme(), look: 3 }; }
 }
 function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ } }
 
-const THEMES = [
-  { id: "paper", name: "Paper", bg: "#fbf8f2", fg: "#2a2520" },
-  { id: "sepia", name: "Sepia", bg: "#f0e2c4", fg: "#3b2d1b" },
-  { id: "dusk", name: "Dark", bg: "#121212", fg: "#e0e0e0" },
-  { id: "black", name: "Black", bg: "#000000", fg: "#c9c4bb" },
-];
 const FONTS = {
+  auto: "var(--d-read-font)", // whatever the Documents theme reads in (serif on Paper, sans elsewhere)
   serif: 'ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Noto Serif",serif',
   sans: 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',
   mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace',
@@ -773,9 +771,6 @@ export const ICO = {
 const RR_CSS = `
 .rr{--bg:#121212;--fg:#e0e0e0;--mut:#9aa0a6;--link:#8ab4f8;--rule:rgba(255,255,255,.12);--mark:rgba(138,180,248,.35);--cur:#8ab4f8;--chrome:#1e1e1e;--cfg:#e8eaed;--btn:rgba(255,255,255,.07);
   position:absolute;inset:0;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-tap-highlight-color:transparent}
-.rr.t-paper{--bg:#fbf8f2;--fg:#2a2520;--mut:#7a7066;--link:#b4491f;--rule:rgba(40,30,20,.16);--mark:rgba(255,205,60,.55);--cur:#ff8a3d;--chrome:rgba(255,251,242,.95);--cfg:#2a2520;--btn:rgba(40,30,20,.07)}
-.rr.t-sepia{--bg:#f0e2c4;--fg:#3b2d1b;--mut:#7d6a4f;--link:#9a4a1c;--rule:rgba(59,45,27,.18);--mark:rgba(255,190,50,.55);--cur:#ff8a3d;--chrome:rgba(246,235,211,.95);--cfg:#3b2d1b;--btn:rgba(59,45,27,.08)}
-.rr.t-black{--bg:#000;--fg:#c9c4bb;--mut:#827b72;--link:#e6a94f;--rule:rgba(255,255,255,.15);--chrome:rgba(14,14,14,.95);--cfg:#e8e2d8}
 .rr-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-behavior:auto}
 .rr-page{max-width:var(--w,720px);margin:0 auto;padding:70px var(--pad,22px) 120px;font-family:var(--ff);font-size:var(--fs,18px);line-height:var(--lh,1.7);color:var(--fg);word-wrap:break-word;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
 .rr.j .rr-page p{text-align:justify}
@@ -845,8 +840,6 @@ const RR_CSS = `
 .rr-seg{display:flex;flex:1;gap:6px}
 .rr-seg button{flex:1;height:38px;border:1px solid var(--rule);border-radius:11px;background:transparent;color:var(--fg);font:600 14px system-ui,sans-serif}
 .rr-seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.rr-sw{width:100%;height:46px;border-radius:12px;border:2px solid var(--rule);font:700 15px ${FONTS.serif};display:flex;align-items:center;justify-content:center}
-.rr-sw.on{border-color:var(--cur)}
 .rr-toc a{display:block;padding:11px 4px;border-bottom:1px solid var(--rule);color:var(--fg);font-size:15px;line-height:1.35;text-decoration:none}
 .rr-toc a:active{background:var(--btn)}
 .rr-page,.rr-page *{-webkit-user-select:text;user-select:text}
@@ -971,14 +964,14 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     update();
   };
   const fixColors = () => {
-    const th = THEMES.find((t) => t.id === S.theme) || THEMES[2];
-    page.querySelectorAll("[data-rc]").forEach((e) => { e.style.color = contrast(e.dataset.rc, th.bg.slice(1)) >= 3.2 ? "#" + e.dataset.rc : ""; });
+    const bg = themeInfo(S.theme).page.slice(1);
+    page.querySelectorAll("[data-rc]").forEach((e) => { e.style.color = contrast(e.dataset.rc, bg) >= 3.2 ? "#" + e.dataset.rc : ""; });
   };
   const applyLook = (keepPos) => {
     const f = keepPos ? frac() : null;
     root.className = "rr t-" + S.theme + (S.justify ? " j" : "") + (root.classList.contains("hide") ? " hide" : "") + (root.classList.contains("paged") ? " paged" : "");
     page.style.setProperty("--fs", S.size + "px");
-    page.style.setProperty("--ff", FONTS[S.font] || FONTS.serif);
+    page.style.setProperty("--ff", FONTS[S.font] || FONTS.auto);
     page.style.setProperty("--lh", String(S.lh));
     page.style.setProperty("--pad", PADS[S.margin] + "px");
     fixColors();
@@ -1073,17 +1066,8 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   };
   bAa.onclick = () => openSheet((p) => {
     p.appendChild(mk("h3", "", "Reading"));
-    const tr = mk("div", "rr-row");
-    tr.appendChild(mk("label", "", "Theme"));
-    const sg = mk("div", "rr-seg");
-    THEMES.forEach((t) => {
-      const b = mk("button", "rr-sw" + (t.id === S.theme ? " on" : ""), "Aa");
-      b.style.background = t.bg; b.style.color = t.fg; b.title = t.name; b.setAttribute("aria-label", t.name);
-      b.onclick = () => { S.theme = t.id; sg.querySelectorAll("button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); applyLook(false); };
-      sg.appendChild(b);
-    });
-    tr.appendChild(sg);
-    p.appendChild(tr);
+    // the Documents theme: changes the whole Documents screen at once (library, reader, PDF, slides)
+    p.appendChild(themeList((id) => { S.theme = id; applyLook(true); }));
     const sr = mk("div", "rr-row");
     sr.appendChild(mk("label", "", "Text size"));
     const dec = mk("button", "rr-b", "A−"), inc = mk("button", "rr-b", "A+");
@@ -1093,7 +1077,7 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
     dec.onclick = () => bump(-1); inc.onclick = () => bump(1);
     sr.append(dec, val, inc);
     p.appendChild(sr);
-    p.appendChild(seg("Font", [["serif", "Serif"], ["sans", "Sans"], ["mono", "Mono"]], S.font, (x) => { S.font = x; applyLook(true); }));
+    p.appendChild(seg("Font", [["auto", "Theme"], ["serif", "Serif"], ["sans", "Sans"], ["mono", "Mono"]], S.font, (x) => { S.font = x; applyLook(true); }));
     p.appendChild(seg("Spacing", [[1.45, "Tight"], [1.7, "Normal"], [2.0, "Roomy"]], S.lh, (x) => { S.lh = Number(x); applyLook(true); }));
     p.appendChild(seg("Margins", [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]], S.margin, (x) => { S.margin = x; applyLook(true); }));
     p.appendChild(seg("Align", [[false, "Left"], [true, "Justified"]], S.justify, (x) => { S.justify = x === true || x === "true"; applyLook(true); }));
@@ -1243,6 +1227,10 @@ export function mountRichReader({ host, doc, v, L, toast, onPlain, onBack }) {
   const onResize = () => { if (!root.classList.contains("paged")) return; const f = frac(); layout(); setFrac(f); update(); };
   window.addEventListener("resize", onResize);
   cleanups.push(() => window.removeEventListener("resize", onResize));
+  // the theme was changed from another sheet: recheck document colours against the new page colour
+  const onTheme = (e) => { if (!dead) { S.theme = e.detail; applyLook(true); } };
+  window.addEventListener("docs-theme", onTheme);
+  cleanups.push(() => window.removeEventListener("docs-theme", onTheme));
 
   /* ---- build and show the content ---- */
   const ready = (async () => {

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelPlay: your videos, music, photos and documents, offline</title>
+<meta name="description" content="ReelPlay turns the videos, music, photos and documents already on your phone into one offline, swipeable app. For Android and Windows.">
+<meta property="og:title" content="ReelPlay">
+<meta property="og:description" content="Your videos, music, photos and documents, one swipe apart. Offline, for Android and Windows.">
+<meta property="og:image" content="img/video-1.webp">
+<meta name="theme-color" content="#EEEAF6">
+<link rel="icon" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="ReelPlay, back to top">
+    <img src="img/icon-96.webp" alt="" width="28" height="28">ReelPlay
+  </a>
+  <nav aria-label="Sections">
+    <a href="#modes">What it does</a>
+    <a href="#themes">Documents</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/mk47brutal/ReelsPlayer">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- hero: the phone swipes through the feed on its own, the way you'd use it -->
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <h1>Everything on your phone, one swipe away.</h1>
+      <p class="lede">ReelPlay turns the videos, music, photos and documents already on your phone into one app you can swipe through. It works offline and uploads nothing.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/mk47brutal/ReelsPlayer/releases/latest">Download for Android</a>
+        <a class="btn" href="https://github.com/mk47brutal/ReelsPlayer/releases/latest">Get it for Windows</a>
+      </div>
+      <p class="fine">Free. Android 7 or newer, and Windows 10 and 11.</p>
+    </div>
+
+    <div class="hero-phone" aria-label="ReelPlay's video feed, swiping from one video to the next">
+      <div class="phone">
+        <div class="screen">
+          <div class="feed" id="feed">
+            <img src="img/video-1.webp" alt="A sunset video in ReelPlay's feed, with Like, Random, Auto-next, Share and Save buttons on the right" width="600" height="1298">
+            <img src="img/video-2.webp" alt="The next video: a forest walk, already liked" width="600" height="1298" loading="lazy">
+            <img src="img/video-3.webp" alt="The third video: morning in the Alps" width="600" height="1298" loading="lazy">
+            <img src="img/video-1.webp" alt="" aria-hidden="true" width="600" height="1298" loading="lazy">
+          </div>
+        </div>
+      </div>
+      <p class="swipe-hint" aria-hidden="true"><span class="thumb"></span>Swipe up for the next one</p>
+    </div>
+  </section>
+
+  <!-- the four modes: scrolling slides the phone's screen sideways from one mode to the next -->
+  <section class="modes" id="modes" aria-label="The four parts of ReelPlay">
+    <div class="modes-pin">
+      <div class="modes-copy" id="modesCopy">
+        <article class="mode" data-i="0">
+          <h2>Videos</h2>
+          <p>Every video on your phone becomes a full-screen feed. Swipe for the next, double-tap to like, hold for double speed, and pick up where you stopped.</p>
+          <ul>
+            <li>Auto-next or loop, Shorts, and a Continue tab</li>
+            <li>Picture-in-picture when you leave the app</li>
+            <li>Subtitles, playback speed and a sleep timer</li>
+          </ul>
+        </article>
+        <article class="mode" data-i="1">
+          <h2>Music</h2>
+          <p>Each song gets its record sleeve. Press play and the record slides out and spins; the waveform shows where you are and lets you jump anywhere.</p>
+          <ul>
+            <li>Keeps playing with the screen off</li>
+            <li>The cover on your lock screen and home-screen widget</li>
+            <li>Playlists, Repeat, Random and a sleep timer</li>
+          </ul>
+        </article>
+        <article class="mode" data-i="2">
+          <h2>Photos</h2>
+          <p>A grid of everything in your camera roll, a full-screen viewer with double-tap zoom, and a slideshow for when friends are over.</p>
+          <ul>
+            <li>Thumbnails load as you scroll, even with thousands of photos</li>
+            <li>Hide folders you'd rather not see</li>
+          </ul>
+        </article>
+        <article class="mode" data-i="3">
+          <h2>Documents</h2>
+          <p>PDFs, Word, PowerPoint, Excel, EPUB and Markdown, filed into subjects for you and searchable by what's inside, read on your phone without uploading a page.</p>
+          <ul>
+            <li>Highlights, notes, bookmarks and collections</li>
+            <li>A reader that remembers your page</li>
+            <li>Five reading themes</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="modes-phone">
+        <div class="phone">
+          <div class="screen">
+            <div class="strip" id="strip">
+              <img src="img/video-2.webp" alt="Videos: the swipeable feed" width="600" height="1298" loading="lazy">
+              <img src="img/music.webp" alt="Music: a song's cover as a record sleeve, with the record beside it and a waveform underneath" width="600" height="1298" loading="lazy">
+              <img src="img/photos.webp" alt="Photos: a grid of fifteen photos" width="600" height="1298" loading="lazy">
+              <img src="img/docs-light.webp" alt="Documents: a developer guide open in the reader, with a code sample and a note" width="600" height="1298" loading="lazy">
+            </div>
+          </div>
+        </div>
+        <ol class="ticks" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- documents themes: the row of phones drifts sideways as you scroll past -->
+  <section class="themes" id="themes">
+    <div class="themes-head">
+      <h2>Read in the light that suits the hour.</h2>
+      <p>The document reader comes in five themes, and the whole Documents screen changes with it: library, reader, PDFs and slides. Tap <b>Aa</b> to switch.</p>
+    </div>
+    <div class="shelf-wrap">
+      <div class="shelf" id="shelf">
+        <figure><div class="phone small"><div class="screen"><img src="img/docs-light.webp" alt="Clean Light theme" width="600" height="1298" loading="lazy"></div></div><figcaption><b>Clean Light</b>Bright and quiet</figcaption></figure>
+        <figure><div class="phone small"><div class="screen"><img src="img/docs-paper.webp" alt="Paper theme, with serif type on warm paper" width="600" height="1298" loading="lazy"></div></div><figcaption><b>Paper</b>Like a printed manual</figcaption></figure>
+        <figure><div class="phone small"><div class="screen"><img src="img/docs-dark.webp" alt="Dark theme" width="600" height="1298" loading="lazy"></div></div><figcaption><b>Dark</b>Charcoal, easy at night</figcaption></figure>
+        <figure><div class="phone small"><div class="screen"><img src="img/docs-midnight.webp" alt="Midnight theme, near-black with an indigo accent" width="600" height="1298" loading="lazy"></div></div><figcaption><b>Midnight</b>Near-black, high contrast</figcaption></figure>
+        <figure><div class="phone small"><div class="screen"><img src="img/docs-terminal.webp" alt="Terminal theme, with green accents and monospace headings" width="600" height="1298" loading="lazy"></div></div><figcaption><b>Terminal</b>For developer docs</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="facts" aria-labelledby="factsTitle">
+    <h2 id="factsTitle">It stays on your phone.</h2>
+    <dl>
+      <div><dt>No account, no upload</dt><dd>ReelPlay reads your files where they are. Documents are filed and searched on the phone itself.</dd></div>
+      <div><dt>Backups you hold</dt><dd>Save your likes, playlists, watch history, highlights and notes to a file, and bring them back on a new phone.</dd></div>
+      <div><dt>Light on old phones</dt><dd>No blur or heavy effects, and separate lighter builds for phones with 1 GB of memory and for Android 6.</dd></div>
+    </dl>
+  </section>
+
+  <section class="download" id="download" aria-labelledby="dlTitle">
+    <h2 id="dlTitle">Download</h2>
+    <p>All builds are on the <a href="https://github.com/mk47brutal/ReelsPlayer/releases">releases page</a>. The first time, Android may ask you to allow installing apps from your browser.</p>
+    <ul class="builds">
+      <li>
+        <div><b>ReelPlay for Android</b><span>Android 7 or newer, 64-bit phones. Installs over earlier versions and keeps your library.</span></div>
+        <a class="btn primary" href="https://github.com/mk47brutal/ReelsPlayer/releases/latest">Download APK</a>
+      </li>
+      <li>
+        <div><b>ReelPlay for Windows</b><span>Windows 10 and 11, 64-bit. Add your folders and the feed builds itself.</span></div>
+        <a class="btn" href="https://github.com/mk47brutal/ReelsPlayer/releases/latest">Download installer</a>
+      </li>
+      <li>
+        <div><b>Reels Lite</b><span>Just the video feed, for Android 7 phones with about 1 GB of memory.</span></div>
+        <a class="btn" href="https://github.com/mk47brutal/ReelsPlayer/tree/main/lite">About Lite</a>
+      </li>
+      <li>
+        <div><b>Legacy for Android 6</b><span>A native video feed for Android 6.0 phones.</span></div>
+        <a class="btn" href="https://github.com/mk47brutal/ReelsPlayer/releases?q=legacy">See Android 6 builds</a>
+      </li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p><b>ReelPlay</b> is built with Tauri 2, Rust and plain JavaScript. The source is on <a href="https://github.com/mk47brutal/ReelsPlayer">GitHub</a>.</p>
+  <p>Sample videos, photos and album covers on this page were made for it.</p>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
