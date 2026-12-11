@@ -1,5 +1,8 @@
-name: Build Reels Lite Android release
+name: Build ReelPlay Lite Android release
 
+# Run it by hand: GitHub -> Actions -> "Build ReelPlay Lite Android release" -> Run workflow.
+# Builds a signed ARM64 APK from lite/ and attaches it to a DRAFT release named after the
+# version in lite/src-tauri/tauri.conf.json. Publish the draft yourself after testing it.
 on:
   workflow_dispatch:
 
@@ -7,8 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  reels-lite:
-    name: Build signed Reels Lite APK
+  lite:
+    name: Build signed ReelPlay Lite APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -18,6 +21,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check signing secrets
+        env:
+          A: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          B: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          C: ${{ secrets.ANDROID_KEY_ALIAS }}
+          D: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$A" ] || [ -z "$B" ] || [ -z "$C" ] || [ -z "$D" ]; then
+            echo "::error::Add the four ANDROID_ signing secrets first (see README)."
+            exit 1
+          fi
+
+      - name: Refuse to overwrite a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=lite-v$VERSION" >> "$GITHUB_ENV"
+          if gh release view "lite-v$VERSION" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then
+            echo "::error::ReelPlay Lite v$VERSION is already published. Raise the version in lite/src-tauri/tauri.conf.json and lite/package.json first."
+            exit 1
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -54,23 +83,18 @@ jobs:
           targets: aarch64-linux-android
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Initialize Android project
-        run: npx tauri android init
+      - name: Generate the Android project
+        run: npx tauri android init --ci
 
-      - name: Check signing secrets
-        working-directory: lite
-        env:
-          A: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          B: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          C: ${{ secrets.ANDROID_KEY_ALIAS }}
-          D: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: App icons and release signing
         run: |
-          if [ -z "$A" ] || [ -z "$B" ] || [ -z "$C" ] || [ -z "$D" ]; then
-            echo "::error::Missing Android signing secrets."
-            exit 1
-          fi
+          # the ReelPlay launcher icons, same as the main app
+          for d in src-tauri/icons/android/mipmap-*; do
+            cp "$d"/*.png "src-tauri/gen/android/app/src/main/res/$(basename "$d")/"
+          done
+          node scripts/android-signing.mjs
 
       - name: Restore keystore
         env:
@@ -85,28 +109,46 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: npx tauri android build --apk --target aarch64
 
-      - name: Verify and rename APK
+      - name: Verify signature and name the APK
         run: |
-          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          mapfile -t apks < <(find src-tauri/gen/android -name "*release*.apk" -path "*outputs*")
-          test "${#apks[@]}" -eq 1
+          mapfile -t apks < <(find src-tauri/gen/android -name "*release*.apk" -path "*outputs*" ! -name "*unsigned*")
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected one signed release APK, found ${#apks[@]}:"
+            find src-tauri/gen/android -name "*.apk" -path "*outputs*"
+            exit 1
+          fi
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs "${apks[0]}"
-          cp "${apks[0]}" "ReelPlay_ReelsLite_${VERSION}_android-arm64.apk"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp "${apks[0]}" "ReelPlay_Lite_${VERSION}_android-arm64.apk"
+          ls -la "ReelPlay_Lite_${VERSION}_android-arm64.apk"
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ReelPlay-Reels-Lite-android-arm64
-          path: lite/ReelPlay_ReelsLite_*_android-arm64.apk
+          name: ReelPlay-Lite-android-arm64
+          path: lite/ReelPlay_Lite_*_android-arm64.apk
           if-no-files-found: error
 
-      - name: Create separate GitHub release
-        working-directory: lite
+      - name: Attach to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="reels-lite-v$VERSION"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "ReelPlay Reels Lite v$VERSION" --notes "Reels-only Android build for low-memory devices. Android 7.0/API 24+; ARM64."
-          gh release upload "$TAG" "ReelPlay_ReelsLite_${VERSION}_android-arm64.apk" --clobber
+          cat > notes.md <<NOTES
+          ReelPlay Lite for low-memory Android phones (Android 7.0 or newer, ARM64).
+
+          - Videos: full-screen feed, swipe up for the next one; controls fade away after 3 seconds.
+          - Music: album art, a waveform you tap to jump, previous / play / next.
+          - Photos: a fast grid of small thumbnails; tap for full screen.
+          - Library: Documents (PDF, Word, slides, spreadsheets, EPUB, text), Liked, and Settings.
+          - Like, Share and More on every video, song and photo.
+
+          Everything stays on your phone: nothing is uploaded and there is no account.
+
+          Install: download ReelPlay_Lite_${VERSION}_android-arm64.apk on the phone and open it.
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "ReelPlay Lite v$VERSION" --notes-file notes.md
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "ReelPlay Lite v$VERSION" --notes-file notes.md
+          fi
+          gh release upload "$TAG" "ReelPlay_Lite_${VERSION}_android-arm64.apk" --clobber

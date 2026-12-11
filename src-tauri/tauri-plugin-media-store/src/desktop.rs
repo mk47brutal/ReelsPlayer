@@ -29,6 +29,15 @@ impl<R: Runtime> MediaStore<R> {
         Ok(CopyDocumentResponse { path: uri })
     }
 
+    pub fn thumbnail(&self, uri: String, _size: u32) -> crate::Result<String> {
+        // Desktop shows the file itself; there is no thumbnail cache.
+        Ok(uri)
+    }
+
+    pub fn share(&self, _uri: String, _mime: String) -> crate::Result<()> {
+        Ok(())
+    }
+
     pub fn clear_document_copies(&self) -> crate::Result<()> {
         Ok(())
     }

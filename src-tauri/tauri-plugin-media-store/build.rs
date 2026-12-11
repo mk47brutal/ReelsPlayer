@@ -5,6 +5,8 @@ const COMMANDS: &[&str] = &[
     "pick_document_folder",
     "copy_document",
     "clear_document_copies",
+    "thumbnail",
+    "share",
 ];
 
 fn main() {

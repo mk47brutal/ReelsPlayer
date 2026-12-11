@@ -1,2 +1,2 @@
 #[cfg_attr(mobile,tauri::mobile_entry_point)]
-pub fn run(){tauri::Builder::default().plugin(tauri_plugin_media_store::init()).run(tauri::generate_context!()).expect("error while running ReelPlay Reels Lite");}
+pub fn run(){tauri::Builder::default().plugin(tauri_plugin_media_store::init()).run(tauri::generate_context!()).expect("error while running ReelPlay Lite");}
