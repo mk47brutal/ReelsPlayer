@@ -43,6 +43,20 @@ pub(crate) async fn copy_document<R: Runtime>(
 }
 
 #[command]
+pub(crate) async fn thumbnail<R: Runtime>(
+    app: AppHandle<R>,
+    uri: String,
+    size: Option<u32>,
+) -> Result<String> {
+    app.media_store().thumbnail(uri, size.unwrap_or(320))
+}
+
+#[command]
+pub(crate) async fn share<R: Runtime>(app: AppHandle<R>, uri: String, mime: Option<String>) -> Result<()> {
+    app.media_store().share(uri, mime.unwrap_or_else(|| "*/*".to_string()))
+}
+
+#[command]
 pub(crate) async fn clear_document_copies<R: Runtime>(app: AppHandle<R>) -> Result<()> {
     app.media_store().clear_document_copies()
 }

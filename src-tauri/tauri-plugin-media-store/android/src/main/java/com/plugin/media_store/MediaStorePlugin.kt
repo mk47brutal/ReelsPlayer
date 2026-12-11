@@ -2,12 +2,19 @@ package com.plugin.media_store
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
 import android.content.ContentUris
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.util.Size
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -28,6 +35,18 @@ import org.json.JSONArray
 @InvokeArg
 class PrepareVideoArgs {
     lateinit var uri: String
+}
+
+@InvokeArg
+class ThumbnailArgs {
+    var uri: String = ""
+    var size: Int = 320
+}
+
+@InvokeArg
+class ShareArgs {
+    var uri: String = ""
+    var mime: String = "*/*"
 }
 
 @InvokeArg
@@ -283,6 +302,139 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
             } catch (e: Exception) {
                 invoke.reject("Could not prepare video for playback: ${e.message}")
             }
+        }
+    }
+
+    // ---- Thumbnails: a small picture of a photo, a video frame, or a song's album art ----
+    // Grids and covers use these instead of decoding full-size files, which keeps memory low on cheap phones.
+    @Command
+    fun thumbnail(invoke: Invoke) {
+        val args = invoke.parseArgs(ThumbnailArgs::class.java)
+        scope.launch {
+            try {
+                val uri = Uri.parse(args.uri)
+                require(uri.scheme == "content") { "Unsupported URI" }
+                val size = args.size.coerceIn(64, 2048)
+                val dir = File(activity.cacheDir, "reelplay_thumbs")
+                if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("Could not create thumbnail cache")
+                val key = (uri.path ?: args.uri).replace(Regex("[^A-Za-z0-9_-]"), "_").takeLast(100)
+                val output = File(dir, "${size}_$key.jpg")
+                if (!output.exists() || output.length() == 0L) {
+                    val bitmap = loadThumbnail(uri, size) ?: throw IllegalStateException("No picture for this file")
+                    val part = File(dir, "${size}_$key.jpg.part")
+                    try {
+                        FileOutputStream(part).use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out) }
+                        if (!part.renameTo(output)) throw IllegalStateException("Could not save thumbnail")
+                    } finally {
+                        part.delete()
+                        bitmap.recycle()
+                    }
+                }
+                invoke.resolveObject(output.absolutePath)
+            } catch (e: Exception) {
+                invoke.reject("No thumbnail: ${e.message}")
+            }
+        }
+    }
+
+    private fun loadThumbnail(uri: Uri, size: Int): Bitmap? {
+        val resolver = activity.contentResolver
+        if (Build.VERSION.SDK_INT >= 29) {
+            return try { resolver.loadThumbnail(uri, Size(size, size), null) } catch (e: Exception) { null }
+        }
+        val path = uri.path ?: ""
+        return when {
+            path.contains("/video/") -> {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(activity, uri)
+                    retriever.getFrameAtTime(1_000_000L)?.let { scaleDown(it, size) }
+                } catch (e: Exception) {
+                    null
+                } finally {
+                    retriever.release()
+                }
+            }
+            path.contains("/audio/") -> {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(activity, uri)
+                    retriever.embeddedPicture?.let { bytes -> decodeSampled(size) { opts -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) } }
+                } catch (e: Exception) {
+                    null
+                } finally {
+                    retriever.release()
+                }
+            }
+            else -> {
+                val bitmap = try {
+                    decodeSampled(size) { opts -> resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } }
+                } catch (e: Exception) {
+                    null
+                }
+                bitmap?.let { rotateForExif(uri, it) }
+            }
+        }
+    }
+
+    // Decode at a power-of-two reduction so the picture is never much bigger than asked for.
+    private fun decodeSampled(size: Int, decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        decode(bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return decode(opts)?.let { scaleDown(it, size) }
+    }
+
+    private fun scaleDown(bitmap: Bitmap, size: Int): Bitmap {
+        val longest = maxOf(bitmap.width, bitmap.height)
+        if (longest <= size) return bitmap
+        val ratio = size.toFloat() / longest
+        val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * ratio).toInt().coerceAtLeast(1), (bitmap.height * ratio).toInt().coerceAtLeast(1), true)
+        if (scaled != bitmap) bitmap.recycle()
+        return scaled
+    }
+
+    // Android 10+ rotates thumbnails itself; older versions need the photo's EXIF orientation applied.
+    private fun rotateForExif(uri: Uri, bitmap: Bitmap): Bitmap {
+        if (Build.VERSION.SDK_INT < 24) return bitmap
+        val degrees = try {
+            activity.contentResolver.openInputStream(uri)?.use { stream ->
+                when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (e: Exception) {
+            0f
+        }
+        if (degrees == 0f) return bitmap
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees) }, true)
+        if (rotated != bitmap) bitmap.recycle()
+        return rotated
+    }
+
+    // ---- Share: hand one phone file to another app through Android's share sheet ----
+    @Command
+    fun share(invoke: Invoke) {
+        val args = invoke.parseArgs(ShareArgs::class.java)
+        try {
+            val uri = Uri.parse(args.uri)
+            require(uri.scheme == "content") { "Only files on the phone can be shared" }
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = args.mime.ifBlank { "*/*" }
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(null, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(Intent.createChooser(send, null))
+            invoke.resolve(JSObject())
+        } catch (e: Exception) {
+            invoke.reject("Could not share: ${e.message}")
         }
     }
 

@@ -39,6 +39,20 @@ struct PrepareVideoArgs {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct ThumbnailArgs {
+    uri: String,
+    size: u32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShareArgs {
+    uri: String,
+    mime: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct PickFolderArgs {
     extensions: Vec<String>,
 }
@@ -75,6 +89,19 @@ impl<R: Runtime> MediaStore<R> {
     pub fn copy_document(&self, uri: String) -> crate::Result<CopyDocumentResponse> {
         self.0
             .run_mobile_plugin("copyDocument", PrepareVideoArgs { uri })
+            .map_err(crate::Error::from)
+    }
+
+    pub fn thumbnail(&self, uri: String, size: u32) -> crate::Result<String> {
+        self.0
+            .run_mobile_plugin("thumbnail", ThumbnailArgs { uri, size })
+            .map_err(crate::Error::from)
+    }
+
+    pub fn share(&self, uri: String, mime: String) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin::<serde_json::Value>("share", ShareArgs { uri, mime })
+            .map(|_| ())
             .map_err(crate::Error::from)
     }
 
