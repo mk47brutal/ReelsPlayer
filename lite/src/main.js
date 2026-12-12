@@ -128,6 +128,7 @@ function setTab(t) {
     video.pause();
     app.classList.remove("nochrome");
   }
+  if (t === "music" && lib.songs.length > 1 && !store.get("hintMusic", false)) { store.set("hintMusic", true); toast("Swipe up for the next song"); }
 }
 document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 
@@ -169,7 +170,7 @@ async function playVideo(i) {
   video.pause();
   video.removeAttribute("src");
   video.load();
-  $("vBar").style.width = "0";
+  setBar(0);
   vUi();
   try {
     let url = v.filePath ? fileUrl(v.filePath) : null;
@@ -235,15 +236,73 @@ function nextVideo(d) {
 video.addEventListener("loadedmetadata", () => clearTimeout(stallT));
 video.addEventListener("playing", () => { brokenRun = 0; });
 video.addEventListener("play", () => { vPlayIcon(); if (!audio.paused) audio.pause(); hideSoon(); });
-video.addEventListener("pause", () => { vPlayIcon(); if (tab === "videos") showChrome(true); });
+video.addEventListener("pause", () => { vPlayIcon(); if (tab === "videos" && !scrubbing) showChrome(true); });
 video.addEventListener("timeupdate", () => {
-  if (video.duration > 0) $("vBar").style.width = (video.currentTime / video.duration) * 100 + "%";
+  if (!scrubbing && video.duration > 0) setBar(video.currentTime / video.duration);
 });
 video.addEventListener("ended", () => { if (settings.autoNext) nextVideo(1); else { video.currentTime = 0; video.play().catch(() => {}); } });
 video.addEventListener("error", () => {
   if (!video.getAttribute("src")) return;
   clearTimeout(stallT);
   recover(vReq);
+});
+
+// ---- Reels-style seek bar: press, and the video follows your finger; let go and it plays on ----
+const seekEl = $("vSeek");
+let scrubbing = false, scrubWasPlaying = false, lastSeek = 0, pendingT = null, seekT = 0;
+function setBar(f) {
+  f = Math.min(1, Math.max(0, f || 0));
+  $("vBar").style.width = f * 100 + "%";
+  $("vKnob").style.left = f * 100 + "%";
+  seekEl.setAttribute("aria-valuenow", String(Math.round(f * 100)));
+}
+function scrubTo(e) {
+  const d = video.duration;
+  if (!(d > 0)) return;
+  const r = seekEl.getBoundingClientRect();
+  const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const t = f * d;
+  setBar(f);
+  $("vScrubTime").innerHTML = `${fmtTime(t)} <small>/ ${fmtTime(d)}</small>`;
+  // seek a few times a second while dragging, so a slow phone keeps up; when the finger stops,
+  // the latest spot still lands a moment later, so the picture always matches where you are
+  const now = performance.now();
+  clearTimeout(seekT);
+  if (now - lastSeek > 90) { video.currentTime = t; lastSeek = now; pendingT = null; }
+  else {
+    pendingT = t;
+    seekT = setTimeout(() => { if (pendingT != null) { video.currentTime = pendingT; lastSeek = performance.now(); pendingT = null; } }, 90 - (now - lastSeek));
+  }
+}
+function endScrub() {
+  if (!scrubbing) return;
+  scrubbing = false;
+  clearTimeout(seekT);
+  if (pendingT != null) { video.currentTime = pendingT; pendingT = null; }
+  app.classList.remove("scrubbing");
+  if (scrubWasPlaying) startVideo(); else showChrome(true);
+}
+seekEl.addEventListener("pointerdown", (e) => {
+  if (!curVideo || !(video.duration > 0)) return;
+  e.preventDefault();
+  scrubbing = true;
+  scrubWasPlaying = !video.paused;
+  clearTimeout(hideT);
+  app.classList.add("scrubbing");
+  try { seekEl.setPointerCapture(e.pointerId); } catch {}
+  video.pause();
+  scrubTo(e);
+});
+seekEl.addEventListener("pointermove", (e) => { if (scrubbing) scrubTo(e); });
+seekEl.addEventListener("pointerup", endScrub);
+seekEl.addEventListener("pointercancel", endScrub);
+seekEl.addEventListener("lostpointercapture", endScrub);
+// keep the drag from also counting as a swipe to the next video
+for (const t of ["touchstart", "touchend"]) seekEl.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+seekEl.addEventListener("keydown", (e) => {
+  if (!(video.duration > 0)) return;
+  if (e.key === "ArrowRight") { video.currentTime = Math.min(video.duration, video.currentTime + 5); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { video.currentTime = Math.max(0, video.currentTime - 5); e.preventDefault(); }
 });
 
 $("vPlay").onclick = () => { if (!curVideo) return; video.paused ? startVideo() : video.pause(); showChrome(true); };
@@ -275,6 +334,9 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") nextVideo(1);
   else if (e.key === "ArrowUp") nextVideo(-1);
   else if (e.key === " ") { e.preventDefault(); video.paused ? startVideo() : video.pause(); }
+  else if (e.target === seekEl) return;
+  else if (e.key === "ArrowRight" && video.duration > 0) video.currentTime = Math.min(video.duration, video.currentTime + 5);
+  else if (e.key === "ArrowLeft" && video.duration > 0) video.currentTime = Math.max(0, video.currentTime - 5);
 });
 let wasPlaying = false;
 document.addEventListener("visibilitychange", () => {
@@ -429,6 +491,62 @@ $("mList").onclick = () => {
     else if (e.key === "ArrowLeft") audio.currentTime = Math.max(0, audio.currentTime - 5);
   });
 })();
+// ---- swipe up / down through songs: the cover and title follow your finger, then the next one slides in ----
+function swapSong(d) {
+  const stage = $("mStage");
+  if (lib.songs.length < 2) { snapBack(); return; }
+  stage.style.transition = "transform .17s ease-in, opacity .17s ease-in";
+  stage.style.transform = `translateY(${d > 0 ? -45 : 45}%)`;
+  stage.style.opacity = "0";
+  setTimeout(() => {
+    nextSong(d);
+    stage.style.transition = "none";
+    stage.style.transform = `translateY(${d > 0 ? 45 : -45}%)`;
+    void stage.offsetHeight; // start the slide-in from the other side
+    stage.style.transition = "transform .26s cubic-bezier(.2,.8,.2,1), opacity .26s ease-out";
+    stage.style.transform = "none";
+    stage.style.opacity = "1";
+  }, 170);
+}
+function snapBack() {
+  const stage = $("mStage");
+  stage.style.transition = "transform .22s ease-out, opacity .22s ease-out";
+  stage.style.transform = "none";
+  stage.style.opacity = "1";
+}
+(() => {
+  const wrap = document.querySelector("#music .mwrap");
+  const stage = $("mStage");
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, mode = null;
+  const scrollable = () => wrap.scrollHeight > wrap.clientHeight + 4;
+  wrap.addEventListener("touchstart", (e) => {
+    if (e.target.closest("#mWave, button")) { mode = "off"; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; mode = null;
+    stage.style.transition = "none";
+  }, { passive: true });
+  wrap.addEventListener("touchmove", (e) => {
+    if (mode === "off") return;
+    const ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
+    if (mode === null && (Math.abs(ddy) > 10 || Math.abs(ddx) > 10)) mode = Math.abs(ddy) > Math.abs(ddx) * 1.2 && !scrollable() ? "drag" : "off";
+    if (mode !== "drag") return;
+    dy = ddy;
+    stage.style.transform = `translateY(${dy * 0.55}px)`;
+    stage.style.opacity = String(1 - Math.min(0.6, Math.abs(dy) / 480));
+  }, { passive: true });
+  wrap.addEventListener("touchend", () => {
+    if (mode !== "drag") { mode = null; return; }
+    mode = null;
+    const flick = Math.abs(dy) > 40 && Date.now() - t0 < 300;
+    if (Math.abs(dy) > 90 || flick) swapSong(dy < 0 ? 1 : -1); else snapBack();
+  }, { passive: true });
+  let wheelAt = 0;
+  wrap.addEventListener("wheel", (e) => {
+    if (scrollable() || Math.abs(e.deltaY) < 30 || Date.now() - wheelAt < 500) return;
+    wheelAt = Date.now();
+    swapSong(e.deltaY > 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
 function setSleep(label, minutes, endOfSong) {
   clearTimeout(sleepT);
   sleepEnd = !!endOfSong;

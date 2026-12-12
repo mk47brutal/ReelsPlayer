@@ -27,7 +27,10 @@
       <div id="vMeta" class="vmeta"></div>
     </div>
     <button id="vNext" class="swipehint chrome" aria-label="Next video"><span class="ico"></span>Swipe up</button>
-    <div class="vprog"><div id="vBar"></div></div>
+    <div id="vSeek" class="vseek" role="slider" aria-label="Video position" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="track"><div id="vBar" class="fill"></div><div id="vKnob" class="knob"></div></div>
+    </div>
+    <div id="vScrubTime" class="scrubtime" aria-hidden="true"></div>
     <div id="vEmpty" class="empty" hidden></div>
   </section>
 
@@ -35,12 +38,14 @@
   <section id="music" class="screen" aria-label="Music" hidden>
     <div id="mGlow" class="glow"></div>
     <div class="mwrap">
-      <div id="mCover" class="cover"></div>
-      <div class="mhead">
-        <div class="mtext"><div id="mTitle" class="mtitle"></div><div id="mArtist" class="martist"></div></div>
-        <button id="mLike" class="iconbtn" aria-label="Like"></button>
-        <button id="mShare" class="iconbtn" aria-label="Share"></button>
-        <button id="mMore" class="iconbtn" aria-label="More options"></button>
+      <div id="mStage" class="mstage">
+        <div id="mCover" class="cover"></div>
+        <div class="mhead">
+          <div class="mtext"><div id="mTitle" class="mtitle"></div><div id="mArtist" class="martist"></div></div>
+          <button id="mLike" class="iconbtn" aria-label="Like"></button>
+          <button id="mShare" class="iconbtn" aria-label="Share"></button>
+          <button id="mMore" class="iconbtn" aria-label="More options"></button>
+        </div>
       </div>
       <div id="mWave" class="wave" role="slider" aria-label="Seek" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
       <div class="mtimes"><span id="mCur">0:00</span><span id="mDur">0:00</span></div>

@@ -41,18 +41,27 @@ h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 .rail{position:absolute;right:8px;bottom:calc(var(--bot) + 150px);display:flex;flex-direction:column;gap:16px;align-items:center;z-index:2}
 .railbtn{width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:650;text-shadow:0 1px 4px #000a}
 .railbtn .ico{width:44px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 3px #0008)}
-.vinfo{position:absolute;left:18px;right:92px;bottom:calc(var(--bot) + 64px);text-shadow:0 1px 6px #000c;pointer-events:none}
+.vinfo{position:absolute;left:18px;right:92px;bottom:calc(var(--bot) + 76px);text-shadow:0 1px 6px #000c;pointer-events:none}
 .vtitle{font-size:19px;font-weight:750;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vmeta{font-size:14px;color:#ffffffc8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.swipehint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 12px);height:40px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:12px;color:#ffffffb8}
-.vprog{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff26}
-#vBar{height:3px;width:0;background:var(--accent)}
+.swipehint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 30px);height:40px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:12px;color:#ffffffb8}
+/* Reels-style bar: thin while watching; touch it and it thickens, the video follows your finger */
+.vseek{position:absolute;left:0;right:0;bottom:var(--bot);height:30px;z-index:3;touch-action:none;cursor:pointer}
+.vseek .track{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff33;transition:height .15s ease}
+.vseek .fill{height:100%;width:0;background:var(--accent)}
+.vseek .knob{position:absolute;top:50%;left:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:8px;background:#fff;box-shadow:0 1px 6px #0008;opacity:0;transition:opacity .15s}
+.scrubtime{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 64px);text-align:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px #000d;opacity:0;pointer-events:none;transition:opacity .15s}
+.scrubtime small{font-size:18px;font-weight:600;color:#ffffffb8}
+#app.scrubbing .vseek .track{height:8px}
+#app.scrubbing .vseek .knob,#app.scrubbing .scrubtime{opacity:1}
+#app.scrubbing .rail,#app.scrubbing .vinfo,#app.scrubbing .swipehint,#app.scrubbing .bigplay,#app.scrubbing #top{opacity:0;pointer-events:none}
 
 /* ---------- music ---------- */
 #music{background:#15111f}
 .glow{position:absolute;inset:0;pointer-events:none;transition:background .6s ease}
 .mwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--top) + 78px) 26px calc(var(--bot) + 18px);overflow-y:auto}
 .cover{width:min(300px,74vw,33vh);height:min(300px,74vw,33vh);aspect-ratio:1/1;border-radius:22px;flex-shrink:0;background:#2a2340 center/cover no-repeat;box-shadow:0 22px 50px #0009;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#ffffffd8}
+.mstage{align-self:stretch;display:flex;flex-direction:column;align-items:center;will-change:transform}
 .mhead{align-self:stretch;display:flex;align-items:center;gap:4px;margin-top:26px}
 .mtext{flex:1;min-width:0}
 .mtitle{font-size:24px;font-weight:800;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
