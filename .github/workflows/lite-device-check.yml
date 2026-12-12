@@ -25,6 +25,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download lite-v0.2.0 -p "*.apk" -D apk && ls -la apk
+      - name: Image tools for the log
+        run: pip install --quiet pillow
       - name: Run on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

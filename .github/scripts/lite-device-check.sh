@@ -31,7 +31,7 @@ shot() {
   adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1
   echo "=================== SCREEN: $1 ==================="
   # a small copy of the screenshot, printed into the log (artifacts can't always be downloaded)
-  echo "IMG-BEGIN $1"; convert "out/$1.png" -resize 300x -quality 55 jpg:- | base64 -w0; echo; echo "IMG-END $1"
+  echo "IMG-BEGIN $1"; python3 -c "import sys,io,base64; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((300,700)); b=io.BytesIO(); im.save(b,'JPEG',quality=55); print(base64.b64encode(b.getvalue()).decode())" "out/$1.png"; echo "IMG-END $1"
   python3 /tmp/ui.py print "out/$1.xml"
 }
 tap() {  # tap <screen-name> <label> [other labels...]
