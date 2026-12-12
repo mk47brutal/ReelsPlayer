@@ -47,25 +47,11 @@ printf 'Plain text from the Lite device check.\n' > /tmp/readme.txt
 adb shell mkdir -p /sdcard/Download/LiteDocs
 adb push /tmp/notes.md /tmp/readme.txt /sdcard/Download/LiteDocs/ >/dev/null
 adb logcat -c
-# Wait for the home screen to settle, and dismiss a launcher ANR if one pops up, so the
-# app actually comes to the foreground instead of sitting behind a system dialog.
-adb shell input keyevent KEYCODE_HOME; sleep 3
-for _ in 1 2 3; do
-  if adb shell dumpsys window windows | grep -q "Application Not Responding\|aerr"; then
-    adb shell "uiautomator dump /sdcard/anr.xml >/dev/null 2>&1; cat /sdcard/anr.xml" 2>/dev/null | grep -qi "wait" \
-      && adb shell input tap $(adb shell "uiautomator dump /sdcard/anr.xml >/dev/null 2>&1" ; echo 540 1100)
-    adb shell input keyevent KEYCODE_HOME; sleep 2
-  fi
-done
-adb shell am force-stop $PKG; sleep 1
+# Give the freshly-booted home screen a moment to settle before launching, so a transient
+# launcher ANR doesn't sit in front of the app. One launch, then drive it.
+adb shell input keyevent KEYCODE_HOME; sleep 5
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 shot 01-start 15
-# if the app isn't frontmost (a system ANR dialog stole focus), close dialogs and relaunch
-if ! adb shell dumpsys window windows | grep -q "mCurrentFocus.*$PKG"; then
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
-  sleep 6
-fi
 # a playing video keeps the screen "busy" for Android's UI reader: show the controls, then pause
 read W H < <(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr x " ")
 adb shell input tap $((W / 2)) $((H / 2)); sleep 1
