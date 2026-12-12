@@ -739,8 +739,16 @@ async function showDocs() {
   try {
     const m = await import("./docs.js");
     if (tab === "docs") m.showDocuments();
-  } catch {
-    toast("Couldn't open Documents");
+  } catch (e) {
+    // say what went wrong on the screen itself (a toast is gone before anyone can read it)
+    const list = $("docList");
+    list.textContent = "";
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = "Documents couldn't start on this phone. " + String((e && (e.message || e)) || "Unknown error");
+    const b = document.createElement("button");
+    b.className = "pill"; b.textContent = "Try again"; b.onclick = showDocs;
+    list.append(p, b);
   }
 }
 function itemRow(item, act) {
