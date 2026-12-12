@@ -56,7 +56,8 @@ adb shell input tap $((W / 2)) $((H / 2)); sleep 1
 shot 01b-paused 2
 tap 01b-paused "Library" && shot 02-library
 tap 02-library "Documents" && shot 03-documents
-tap 03-documents "Choose a folder" "Choose folder" && shot 04-after-choose 5
+tap 03-documents "Try again" && shot 03b-try-again 4
+tap 03b-try-again "Choose a folder" "Choose folder" && shot 04-after-choose 5
 # the system folder picker: try to reach Download/LiteDocs and allow it
 tap 04-after-choose "Download" "Downloads" && shot 05-picker-download
 tap 05-picker-download "LiteDocs" && shot 06-picker-folder
