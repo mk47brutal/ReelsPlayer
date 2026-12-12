@@ -4,8 +4,11 @@ export function loadPdfJs() {
   if (!pdfP) {
     pdfP = (async () => {
       const lib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-      const worker = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
-      lib.GlobalWorkerOptions.workerSrc = worker;
+      // Run pdf.js on the main thread: no real Worker is spawned and workerSrc is never
+      // fetched (the WebView can't fetch a chunk at runtime, and chrome70 has no module
+      // workers). pdf.js uses globalThis.pdfjsWorker.WorkerMessageHandler when it's set.
+      const { WorkerMessageHandler } = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs");
+      globalThis.pdfjsWorker = { WorkerMessageHandler };
       return lib;
     })();
   }

@@ -9,7 +9,8 @@ svg{display:block}
 h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 
 :root{
-  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+  /* the app draws under the status bar; many Android WebViews report no inset, so keep at least 32px clear */
+  --top:max(env(safe-area-inset-top,0px),32px);--bot:env(safe-area-inset-bottom,0px);
   --bg:#0d0b14;--card:#1a1625;--sheet:#1d1829;--line:#ffffff17;--dim:#ffffffa8;--faint:#ffffff70;
   --accent:#a78bfa;--like:#ff4d6d;
 }
@@ -39,6 +40,7 @@ h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 .scrim.top{top:0;height:150px;background:linear-gradient(#000a,#0000)}
 .scrim.bottom{bottom:0;height:300px;background:linear-gradient(#0000,#000c)}
 #app.nochrome .scrim{opacity:0}
+#app.novideo #videos .rail,#app.novideo #videos .vinfo,#app.novideo #videos .swipehint,#app.novideo #videos .bigplay,#app.novideo #videos .vseek,#app.novideo #videos .scrim{display:none}
 .bigplay{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:40px;background:#0007;display:flex;align-items:center;justify-content:center}
 .rail{position:absolute;right:8px;bottom:calc(var(--bot) + 150px);display:flex;flex-direction:column;gap:16px;align-items:center;z-index:2}
 .railbtn{width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:650;text-shadow:0 1px 4px #000a}
@@ -61,8 +63,8 @@ h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 /* ---------- music ---------- */
 #music{background:#15111f}
 .glow{position:absolute;inset:0;pointer-events:none;transition:background .6s ease}
-.mwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--top) + 78px) 26px calc(var(--bot) + 18px);overflow-y:auto}
-.cover{width:min(300px,74vw,33vh);height:min(300px,74vw,33vh);aspect-ratio:1/1;border-radius:22px;flex-shrink:0;background:#2a2340 center/cover no-repeat;box-shadow:0 22px 50px #0009;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#ffffffd8}
+.mwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--top) + 64px) 26px calc(var(--bot) + 18px);overflow-y:auto}
+.cover{width:min(300px,74vw,31vh);height:min(300px,74vw,31vh);aspect-ratio:1/1;border-radius:22px;flex-shrink:0;background:#2a2340 center/cover no-repeat;box-shadow:0 22px 50px #0009;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#ffffffd8}
 .mstage{align-self:stretch;display:flex;flex-direction:column;align-items:center;will-change:transform}
 .mhead{align-self:stretch;display:flex;align-items:center;gap:4px;margin-top:26px}
 .mtext{flex:1;min-width:0}
