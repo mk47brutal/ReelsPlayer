@@ -39,7 +39,7 @@ tap() {  # tap <screen-name> <label> [other labels...]
 }
 
 adb install -r apk/*.apk || { echo "INSTALL FAILED"; exit 1; }
-for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES; do adb shell pm grant $PKG android.permission.$p 2>/dev/null; done
+for p in READ_EXTERNAL_STORAGE READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES; do adb shell pm grant $PKG android.permission.$p 2>/dev/null; done
 printf '# Notes\n\nHello from the Lite device check.\n' > /tmp/notes.md
 printf 'Plain text from the Lite device check.\n' > /tmp/readme.txt
 adb shell mkdir -p /sdcard/Download/LiteDocs
