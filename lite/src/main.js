@@ -3,6 +3,7 @@
 import "./style.css";
 import { $, call, fileUrl, store, toast, fmtTime, fmtSize, baseName, known, hash, share, ico,
   openLayer, closeLayer, closeAllLayers, layersOpen, openSheet } from "./core.js";
+import { showDocuments } from "./docs.js";
 
 const app = $("app");
 const VERSION = "0.2.0";
@@ -99,6 +100,7 @@ function emptyHtml(el, title, text, btn, act) {
   if (btn) { const b = document.createElement("button"); b.textContent = btn; b.onclick = act; el.append(b); }
 }
 function renderEmpties() {
+  app.classList.toggle("novideo", !(scanState === "ready" && lib.videos.length > 0));
   const sets = [["vEmpty", lib.videos, "videos", "Videos you record or download show up here."],
     ["mEmpty", lib.songs, "songs", "Music files on your phone show up here."],
     ["pEmpty", lib.photos, "photos", "Photos on your phone show up here."]];
@@ -733,14 +735,10 @@ function renderLibrary() {
     card(ico.gear(), "#475569", "Settings", "Auto-play, hidden folders, rescan", openSettings),
   );
 }
-// Documents live in their own tab; the reader and pdf.js load only the first time it's opened
-async function showDocs() {
-  try {
-    const m = await import("./docs.js");
-    if (tab === "docs") m.showDocuments();
-  } catch {
-    toast("Couldn't open Documents");
-  }
+// Documents live in their own tab. docs.js is bundled into the main entry (see vite.config:
+// inlineDynamicImports) because the Android WebView can't fetch a split chunk at runtime.
+function showDocs() {
+  if (tab === "docs") showDocuments();
 }
 function itemRow(item, act) {
   const b = document.createElement("button");
