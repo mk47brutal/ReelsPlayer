@@ -30,6 +30,8 @@ shot() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1
   echo "=================== SCREEN: $1 ==================="
+  # a small copy of the screenshot, printed into the log (artifacts can't always be downloaded)
+  echo "IMG-BEGIN $1"; convert "out/$1.png" -resize 300x -quality 55 jpg:- | base64 -w0; echo; echo "IMG-END $1"
   python3 /tmp/ui.py print "out/$1.xml"
 }
 tap() {  # tap <screen-name> <label> [other labels...]
@@ -47,7 +49,12 @@ adb push /tmp/notes.md /tmp/readme.txt /sdcard/Download/LiteDocs/ >/dev/null
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 shot 01-start 15
-tap 01-start "Library" && shot 02-library
+# a playing video keeps the screen "busy" for Android's UI reader: show the controls, then pause
+read W H < <(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr x " ")
+adb shell input tap $((W / 2)) $((H / 2)); sleep 1
+adb shell input tap $((W / 2)) $((H / 2)); sleep 1
+shot 01b-paused 2
+tap 01b-paused "Library" && shot 02-library
 tap 02-library "Documents" && shot 03-documents
 tap 03-documents "Choose a folder" "Choose folder" && shot 04-after-choose 5
 # the system folder picker: try to reach Download/LiteDocs and allow it
