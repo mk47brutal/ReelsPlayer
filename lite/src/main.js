@@ -3,6 +3,7 @@
 import "./style.css";
 import { $, call, fileUrl, store, toast, fmtTime, fmtSize, baseName, known, hash, share, ico,
   openLayer, closeLayer, closeAllLayers, layersOpen, openSheet } from "./core.js";
+import { showDocuments } from "./docs.js";
 
 const app = $("app");
 const VERSION = "0.2.0";
@@ -734,36 +735,10 @@ function renderLibrary() {
     card(ico.gear(), "#475569", "Settings", "Auto-play, hidden folders, rescan", openSettings),
   );
 }
-// Documents live in their own tab; the reader and pdf.js load only the first time it's opened
-async function showDocs() {
-  let m, err;
-  for (let attempt = 0; attempt < 2 && !m; attempt++) {
-    try { m = await import("./docs.js"); } catch (e) { err = e; await new Promise((r) => setTimeout(r, 300)); }
-  }
-  try {
-    if (!m) throw err;
-    if (tab === "docs") m.showDocuments();
-  } catch (e) {
-    // say what went wrong on the screen itself (a toast is gone before anyone can read it)
-    const msg = String((e && (e.message || e)) || "Unknown error");
-    let probe = "";
-    const url = /https?:\/\/\S+?\.js/.exec(msg)?.[0];
-    if (url) {
-      try {
-        const r = await fetch(url, { cache: "no-store" });
-        const body = await r.text();
-        probe = ` [check: HTTP ${r.status}, ${r.headers.get("content-type") || "no type"}, ${body.length} bytes, starts "${body.slice(0, 24)}"]`;
-      } catch (f) { probe = ` [check: fetch failed: ${f && f.message}]`; }
-    }
-    const list = $("docList");
-    list.textContent = "";
-    const p = document.createElement("p");
-    p.className = "note";
-    p.textContent = "Documents couldn't start on this phone. " + msg + probe;
-    const b = document.createElement("button");
-    b.className = "pill"; b.textContent = "Try again"; b.onclick = showDocs;
-    list.append(p, b);
-  }
+// Documents live in their own tab. docs.js is bundled into the main entry (see vite.config:
+// inlineDynamicImports) because the Android WebView can't fetch a split chunk at runtime.
+function showDocs() {
+  if (tab === "docs") showDocuments();
 }
 function itemRow(item, act) {
   const b = document.createElement("button");
