@@ -99,6 +99,7 @@ function emptyHtml(el, title, text, btn, act) {
   if (btn) { const b = document.createElement("button"); b.textContent = btn; b.onclick = act; el.append(b); }
 }
 function renderEmpties() {
+  app.classList.toggle("novideo", !(scanState === "ready" && lib.videos.length > 0));
   const sets = [["vEmpty", lib.videos, "videos", "Videos you record or download show up here."],
     ["mEmpty", lib.songs, "songs", "Music files on your phone show up here."],
     ["pEmpty", lib.photos, "photos", "Photos on your phone show up here."]];
