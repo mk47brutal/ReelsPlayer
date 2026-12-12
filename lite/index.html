@@ -69,12 +69,19 @@
     <div id="pEmpty" class="empty" hidden></div>
   </section>
 
-  <!-- Top bar: 3 tabs + Library -->
+  <!-- Documents (tab) -->
+  <section id="docs" class="screen docscreen" aria-label="Documents" hidden>
+    <header class="pagehead"><h2>Documents</h2><button id="docPick" class="pill">Choose folder</button></header>
+    <div id="docList" class="list"></div>
+  </section>
+
+  <!-- Top bar: 4 tabs + Library -->
   <nav id="top" class="chrome" aria-label="Sections">
     <div class="tabs">
       <button class="tab" data-tab="videos">Videos</button>
       <button class="tab" data-tab="music">Music</button>
       <button class="tab" data-tab="photos">Photos</button>
+      <button class="tab" data-tab="docs">Docs</button>
     </div>
     <button id="libBtn" class="iconbtn" aria-label="Library"></button>
   </nav>
@@ -110,10 +117,6 @@
   <section id="settings" class="layer page" aria-label="Settings" hidden>
     <header class="pagehead"><button class="iconbtn back" aria-label="Back"></button><h2>Settings</h2></header>
     <div id="setList" class="list"></div>
-  </section>
-  <section id="docs" class="layer page" aria-label="Documents" hidden>
-    <header class="pagehead"><button class="iconbtn back" aria-label="Back"></button><h2>Documents</h2><button id="docPick" class="pill">Choose folder</button></header>
-    <div id="docList" class="list"></div>
   </section>
   <section id="reader" class="layer" aria-label="Reader" hidden>
     <header class="readhead"><button id="rBack" class="iconbtn" aria-label="Back to documents"></button><div id="rTitle" class="rtitle"></div><button id="rSize" class="iconbtn" aria-label="Text size"></button><button id="rShare" class="iconbtn" aria-label="Share"></button></header>

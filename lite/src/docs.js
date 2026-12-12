@@ -56,10 +56,9 @@ function noteOpened(file, cached) {
 }
 
 // ---------- list ----------
-export function openDocuments() {
+export function showDocuments() {
   $("docPick").onclick = pick;
   render();
-  if ($("docs").hidden) openLayer($("docs"));
 }
 async function pick() {
   try {

@@ -15,7 +15,8 @@ const hidden = new Set(store.get("hidden", []));
 const settings = Object.assign({ autoNext: true, shuffle: false, muted: false, repeat: false }, store.get("settings", {}));
 const saveSettings = () => store.set("settings", settings);
 const saveLikes = () => store.set("likes", [...liked]);
-let tab = ["videos", "music", "photos"].includes(store.get("tab")) ? store.get("tab") : "videos";
+const TABS = ["videos", "music", "photos", "docs"];
+let tab = TABS.includes(store.get("tab")) ? store.get("tab") : "videos";
 let scanState = "scanning"; // scanning | ready | denied
 
 const kindOf = (x) => (x.kind === "audio" ? "song" : x.kind === "image" ? "photo" : "video");
@@ -116,7 +117,7 @@ function setTab(t) {
   tab = t;
   store.set("tab", t);
   app.dataset.tab = t;
-  for (const id of ["videos", "music", "photos"]) $(id).hidden = id !== t;
+  for (const id of TABS) $(id).hidden = id !== t;
   document.querySelectorAll(".tab").forEach((b) => {
     b.classList.toggle("on", b.dataset.tab === t);
     b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false");
@@ -128,6 +129,7 @@ function setTab(t) {
     video.pause();
     app.classList.remove("nochrome");
   }
+  if (t === "docs") showDocs();
   if (t === "music" && lib.songs.length > 1 && !store.get("hintMusic", false)) { store.set("hintMusic", true); toast("Swipe up for the next song"); }
 }
 document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
@@ -726,15 +728,16 @@ function renderLibrary() {
   const likedCount = all.filter((x) => liked.has(x.path)).length;
   const docCount = (store.get("docs", null)?.files || []).length;
   rows.append(
-    card(ico.doc(), "#7c3aed", "Documents", docCount ? `${docCount} files` : "PDFs, Word, slides and books", openDocs),
+    card(ico.doc(), "#7c3aed", "Documents", docCount ? `${docCount} files` : "PDFs, Word, slides and books", () => closeAllLayers(() => setTab("docs"))),
     card(ico.heartSm(), "#e11d48", "Liked", likedCount ? `${likedCount} ${likedCount === 1 ? "item" : "items"}` : "Tap the heart on anything you love", openLiked),
     card(ico.gear(), "#475569", "Settings", "Auto-play, hidden folders, rescan", openSettings),
   );
 }
-async function openDocs() {
+// Documents live in their own tab; the reader and pdf.js load only the first time it's opened
+async function showDocs() {
   try {
     const m = await import("./docs.js");
-    m.openDocuments();
+    if (tab === "docs") m.showDocuments();
   } catch {
     toast("Couldn't open Documents");
   }
